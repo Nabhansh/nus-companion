@@ -1,41 +1,13 @@
 const base = require('./electron-builder.config.js');
 const path = require('path');
-const { execFileSync } = require('child_process');
-// The base config's afterPack leaves a bundle alone when `codesign -dv` finds any signature, and
-// Electron's executable arrives linker-signed (the executable only, no sealed resources). So the Mac
-// app went out with a bundle signature that does not verify ("code has no resources but signature
-// indicates they must be present"), and a downloaded copy was "damaged and can't be opened", with no
-// Open Anyway (a MacBook Air, 2026-12-01). The Companion seals the whole bundle ad hoc unless it
-// already verifies whole (a Developer ID run, or a pass already made), and checks the seal after.
-// Windows builds go to the base hook as before (it does nothing off darwin).
-function sealMacApp(context) {
-  if (context.electronPlatformName !== 'darwin') return base.afterPack(context);
-  const appPath = path.join(context.appOutDir, context.packager.appInfo.productFilename + '.app');
-  try {
-    execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'ignore' });
-    console.log('[electron-builder] ' + path.basename(appPath) + ' verifies whole; leaving it.');
-    return;
-  } catch (_) { /* not sealed yet: seal it */ }
-  execFileSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { stdio: 'inherit' });
-  execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'inherit' });
-  console.log('[electron-builder] ad-hoc sealed ' + path.basename(appPath) + ' (no Developer ID in the environment).');
-}
 // No third-party AI build: there is no gate, no third-party provider, and the folder and
 // the app token stay out of the installer.
 const THIRD_PARTY_AI = false;
-// The host decides which native binaries go in the asar: macOS arm64 on a Mac,
-// Windows x64 on Windows, Linux x64 on Linux. Each platform keeps only its own
-// ONNX Runtime and sherpa-onnx native binaries; the others stay out of the asar.
-const PLATFORM = process.platform;
-const ONNX_KEEP = PLATFORM === 'darwin'
-  ? ['!node_modules/onnxruntime-node/bin/napi-v*/win32/**', '!node_modules/onnxruntime-node/bin/napi-v*/linux/**', '!node_modules/onnxruntime-node/bin/napi-v*/darwin/x64/**']
-  : PLATFORM === 'win32'
-    ? ['!node_modules/onnxruntime-node/bin/napi-v*/darwin/**', '!node_modules/onnxruntime-node/bin/napi-v*/linux/**', '!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**',
-      // CPU only: the GPU (DirectML) libraries are not loaded for this model.
-      '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/DirectML.dll', '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/dx*.dll']
-    : ['!node_modules/onnxruntime-node/bin/napi-v*/darwin/**', '!node_modules/onnxruntime-node/bin/napi-v*/win32/**',
-      // CPU only: the GPU (DirectML) libraries are not loaded for this model.
-      '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/DirectML.dll', '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/dx*.dll'];
+// Windows x64 is the only build target. Keep only the Windows ONNX Runtime and
+// sherpa-onnx native binaries in the asar; macOS and Linux binaries stay out.
+const ONNX_KEEP = ['!node_modules/onnxruntime-node/bin/napi-v*/darwin/**', '!node_modules/onnxruntime-node/bin/napi-v*/linux/**', '!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**',
+  // CPU only: the GPU (DirectML) libraries are not loaded for this model.
+  '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/DirectML.dll', '!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/dx*.dll'];
 module.exports = {
   appId: 'com.nus.companion',
   productName: 'Nus Companion',
@@ -51,65 +23,18 @@ module.exports = {
     '!**/*.test.js', '!**/*.bak-*', '!companion/test/**', '!docs/**', '!scripts/**', '!supabase/**',
     // Developer-only checks and the unused 3D Knot stay out of the asar.
     '!companion/verify-focus-guard.cjs', '!companion/renderer/knot3d.js', '!companion/installer/**',
-    // The Mac's Hands helper ships compiled (Resources/hands), never as source.
+    // The Mac's Hands helper ships compiled (Resources/hands), never as source; it is not part of a Windows build.
     '!companion/src/mac/**',
     '!renderer/**', '!src/config.js', '!electron-builder*.config.js',
     '!node_modules/@supabase/**', '!node_modules/electron-updater/**',
-    // Local embeddings (companion/src/recall/embed.js): this host's runtime only (Windows x64, or Mac arm64).
+    // Local embeddings (companion/src/recall/embed.js): Windows x64 runtime only.
     ...ONNX_KEEP,
-    // Windows PowerShell helpers and the Windows sherpa-onnx native stay out of
-    // non-Windows builds (Mac and Linux alike).
-    ...(PLATFORM === 'win32' ? [] : ['!companion/src/win/*.ps1', '!companion/src/reflex/hands.ps1', '!node_modules/sherpa-onnx-win-*/**'])],
+    // The Mac sherpa-onnx native and the Mac Hands helper stay out of the Windows build.
+    '!node_modules/sherpa-onnx-darwin-arm64/**', '!node_modules/sherpa-onnx-linux-x64/**',
+    '!companion/src/mac/**'],
   // The voice runtime (sherpa-onnx, N-API) must sit on disk, not inside the asar, to load.
-  // Each platform unpacks its own sherpa-onnx native addon and shared libraries.
-  asarUnpack: PLATFORM === 'darwin'
-    ? ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-darwin-arm64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js']
-    : PLATFORM === 'win32'
-      ? ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-win-x64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js']
-      : ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-linux-x64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js'],
-  afterPack: sealMacApp,
-  // The Mac beta: an ad-hoc signed dmg (sealMacApp above), arm64 first.
-  // No Developer ID yet, so Gatekeeper asks once (Open Anyway). No zip and no latest-mac.yml:
-  // the updater is off on a Mac. Fable's voice files and whisper are not bundled yet.
-  mac: {
-    target: [{ target: 'dmg', arch: ['arm64'] }],
-    icon: 'build/icon.png',
-    category: 'public.app-category.productivity',
-    artifactName: 'Nus-Companion-mac-${arch}.${ext}',
-    darkModeSupport: true,
-    // The second Mac build of 0.1.41 (2026-12-02: quick commands and Hands). The version stays the
-    // Windows one it is built from; this number tells the two Mac builds apart in Get Info.
-    bundleVersion: '0.1.41.2',
-    hardenedRuntime: false,
-    gatekeeperAssess: false,
-    identity: null,
-    // Speech to text on the Mac: whisper.cpp (MIT) built on the macOS runner from the same release
-    // as the Windows binaries (b4938, CPU only), and the base English model (MIT). The workflow
-    // puts them in vendor/whisper-mac and vendor/whisper-models before this build runs.
-    extraResources: [
-      { from: 'vendor/whisper-mac', to: 'whisper', filter: ['whisper-cli', 'whisper-server', 'LICENSE'] },
-      { from: 'vendor/whisper-models', to: 'whisper-models', filter: ['ggml-base.en-q5_1.bin'] },
-      // Hands on a Mac: the Swift helper that clicks and types (companion/src/mac/nus-hands), built and
-      // ad-hoc signed by the workflow into vendor/hands-mac. A build whose compile failed has an empty
-      // folder there, and Hands then says it is not in this build.
-      { from: 'vendor/hands-mac', to: 'hands', filter: ['nus-hands'] },
-      // Fable, the Knot's own voice, as on Windows (Kokoro v1.0 through sherpa-onnx; the English files
-      // only). Proved on Apple Silicon in run 43778103154. a tester, 2026-11-15: the Mac spoke in the
-      // system voice and he expected the Knot's own.
-      { from: 'vendor/voice/kokoro-multi-lang-v1_0', to: 'voice/kokoro-multi-lang-v1_0', filter: ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-gb-en.txt', 'lexicon-us-en.txt', 'LICENSE', 'espeak-ng-data/**'] }],
-    extendInfo: {
-      // The words in macOS's microphone question, asked on the first press of the talk key.
-      NSMicrophoneUsageDescription: 'Nūs listens only while you use the talk key, and turns your words into text on this Mac.',
-      // The first-run hello types into a new TextEdit document (companion/src/mac-hello.js): macOS asks once.
-      NSAppleEventsUsageDescription: 'Nūs opens one new TextEdit document on your first start and types a hello into it. It does not read or change your other documents.',
-      NSCameraUsageDescription: 'Nūs does not use the camera. macOS asks because screen capture shares the permission group.',
-      NSAudioCaptureUsageDescription: 'Nūs can hear a lecture or meeting only while you turn it on.',
-    },
-  },
-  dmg: {
-    artifactName: 'Nus-Companion-mac-${arch}.${ext}',
-    contents: [{ x: 130, y: 220 }, { x: 410, y: 220, type: 'link', path: '/Applications' }],
-  },
+  // Windows unpacks its own sherpa-onnx native addon and shared libraries.
+  asarUnpack: ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-win-x64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js'],
   win: {
     target: base.win.target, icon: 'build/icon.ico', artifactName: 'Nus-Companion-Setup.${ext}',
     extraResources: [...base.win.extraResources,
@@ -118,25 +43,13 @@ module.exports = {
       // GPL-3.0, see THIRD-PARTY.md), so the first word is Fable with no download. The English files only.
       { from: 'vendor/voice/kokoro-multi-lang-v1_0', to: 'voice/kokoro-multi-lang-v1_0', filter: ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-gb-en.txt', 'lexicon-us-en.txt', 'LICENSE', 'espeak-ng-data/**'] },
       // The Knot's fixed lines in Fable, made at build time (scripts/make-voice-lines.js, which
-      // dist:companion runs first), so a new install makes none of them on its own processor.
+      // dist:companion:win runs first), so a new install makes none of them on its own processor.
       { from: 'vendor/voice-lines', to: 'voice-lines', filter: ['*.wav', 'lines.json'] },
+      // Windows whisper.cpp binaries (setup:voice), spawned as a real exe outside the asar.
+      { from: 'vendor/whisper', to: 'whisper', filter: ['**/*'] },
       { from: 'vendor/whisper-models', to: 'whisper-models', filter: ['ggml-base.en-q5_1.bin'] },
       // all-MiniLM-L6-v2, int8 ONNX (Apache-2.0): search by meaning. npm run setup:embed fetches it.
       { from: 'vendor/embed-models', to: 'embed-models', filter: ['all-MiniLM-L6-v2/model_quantized.onnx', 'all-MiniLM-L6-v2/vocab.txt'] }],
-  },
-  // Fedora Linux: AppImage and RPM (RPM is Fedora's native package format).
-  // The Kokoro voice model is not bundled: it downloads to userData at runtime
-  // (companion/src/voice/index.js install()). Windows .ps1 scripts and the
-  // Windows sherpa-onnx native stay out of the Linux build.
-  linux: {
-    target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'rpm', arch: ['x64'] }],
-    icon: 'build/icon.png',
-    artifactName: 'Nus-Companion-linux-${arch}.${ext}',
-    category: 'Productivity',
-    extraResources: [
-      // Local embedding model for recall/search (npm run setup:embed fetches it).
-      { from: 'vendor/embed-models', to: 'embed-models', filter: ['all-MiniLM-L6-v2/model_quantized.onnx', 'all-MiniLM-L6-v2/vocab.txt'] },
-    ],
   },
   portable: { artifactName: 'Nus-Companion-Portable.${ext}' },
   // 0.1.38: on uninstall (never on an update), one anonymous app_exit {reason: uninstall}

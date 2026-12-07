@@ -5041,6 +5041,9 @@ const PTT_TAP_MS = 300;
 const PTT_MAX_MS = 20000;
 const PTT_MIN_BYTES = Math.floor(16000 * 2 * 0.35);
 const VK_SPACE = 32;
+// Parakeet, warmed when the talk key goes down, has this long to load after it
+// comes up before whisper carries on. Measured load is about 3.5 s.
+const PARAKEET_LOAD_WAIT_MS = 15000;
 const ptt = { held: false, chunks: [], startedAt: 0, timer: null, accelerator: null, vk: VK_SPACE, chord: null, streaming: false, finals: 0, press: 0, lastPressAt: 0 };
 // Open mic for the reflex layer: one press starts listening, the next ends it.
 let OPEN_MIC = process.env.NUS_REFLEX_OPENMIC === '1';
@@ -5369,12 +5372,14 @@ async function pttStop(reason) {
   }
   if (pcm.length < PTT_MIN_BYTES || rms16(pcm) < RMS_GATE) { flash(PTT_MISSED, 3000); restoreKnotState(); return; }
   const settings = store.getSettings();
-  const stt = createSTT(settings);
-  if (!stt.available) { flash(STANDALONE ? 'Add a Gemini key in Settings, or reinstall to restore the local speech model.' : 'No transcription yet. Run voice setup in the desktop app, or add a Gemini key.', 5000); restoreKnotState(); return; }
   sayNeutral(null, keyUpAt);
   let res = null;
   const t0 = Date.now();
-  try { res = await stt.transcribe(pcm); } catch (e) { res = { text: '', error: { message: e.message } }; }
+  if (!res) {
+    const stt = createSTT(settings);
+    if (!stt.available) { flash(STANDALONE ? 'Add a Gemini key in Settings, or reinstall to restore the local speech model.' : 'No transcription yet. Run voice setup in the desktop app, or add a Gemini key.', 5000); restoreKnotState(); return; }
+    try { res = await stt.transcribe(pcm); } catch (e) { res = { text: '', error: { message: e.message } }; }
+  }
   const text = cleanTranscript(res && res.text);
   console.log('[ptt] ' + (Date.now() - t0) + 'ms via ' + (res && res.provider || '?') + ': ' + (text ? JSON.stringify(text) : '(nothing)') + (reason ? ' [' + reason + ']' : ''));
   if (!text && res && res.error) routeLog('ptt: transcription failed via ' + (res.error.provider || '?') + ': ' + String(res.error.message || '').slice(0, 200));

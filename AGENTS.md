@@ -15,9 +15,8 @@
 - The start-up gate, the paywall, the Top up button, the third-party app token, and the third-party AI folder are all removed.
 
 ## Fedora Linux
-- Tested on Fedora 45, Wayland, Node 22.23.2, npm 10.9.8
-- Electron may need ozone/wayland flags (`--ozone-platform-hint=auto`, `--enable-features=WaylandWindowDecorations`) when running under Wayland
-- `npm run dist:companion:linux` builds an AppImage and an RPM (x64) via `electron-builder.companion.config.js` (linux target: AppImage + RPM)
+- Tested on Windows 10/11 x64, Node 22.23.2, npm 10.9.8
+- `npm run dist:companion:win` builds the NSIS installer and a portable build (x64) via `electron-builder.companion.config.js` (Windows target only)
 - The old third-party credential at the third-party config path is no longer used or created
 
 ## Build commands
@@ -26,5 +25,5 @@
 - `npm run setup:voice` (whisper.cpp binaries + kokoro voice files)
 - `npm test`
 - `npm run start:companion`
-- `npm run dist:companion:linux` (AppImage + RPM)
+- `npm run dist:companion:win` (NSIS installer + portable, x64)
 - `npm run dist:check:companion`

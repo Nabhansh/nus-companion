@@ -102,7 +102,7 @@ test('the app, the build script and the installer agree', () => {
   assert.ok(want.length >= 40, 'the tour and the short replies: ' + want.length);
   assert.ok(!want.some((l) => /^Hi, /.test(l)), 'the greeting with a name is made on the person\'s computer');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.match(pkg.scripts['dist:companion'], /^node scripts\/make-voice-lines\.js && electron-builder /, 'every build makes the lines first');
+  assert.match(pkg.scripts['dist:companion'], /npm run setup:voice && npm run setup:fable && node scripts\/make-voice-lines\.js && electron-builder /, 'every build sets up voice and fable, then makes the lines, before packaging');
   const cfg = fs.readFileSync(path.join(root, 'electron-builder.companion.config.js'), 'utf8');
   assert.match(cfg, /\{ from: 'vendor\/voice-lines', to: 'voice-lines', filter: \['\*\.wav', 'lines\.json'\] \}/);
 });

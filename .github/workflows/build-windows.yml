@@ -1,0 +1,60 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Windows NSIS target is configured (no Linux/macOS)
+        run: |
+          node -e "
+            const cfg = require('./electron-builder.companion.config.js');
+            const targets = cfg.win.target.map(t => t.target).join(', ');
+            if (!cfg.win.target.some(t => t.target === 'nsis')) {
+              throw new Error('NSIS Windows installer target is not configured');
+            }
+            if (cfg.mac || cfg.linux) {
+              throw new Error('Refusing to build: macOS or Linux target present');
+            }
+            console.log('Windows targets: ' + targets);
+            console.log('No macOS/Linux/AppImage/RPM targets configured.');
+          "
+
+      - name: Build Windows installer (voice provisioning included)
+        run: npm run dist:companion:win
+
+      - name: Verify an .exe was produced, fail otherwise
+        shell: pwsh
+        run: |
+          $exes = Get-ChildItem -Path dist-companion -Filter *.exe -File -ErrorAction SilentlyContinue
+          if ($null -eq $exes -or $exes.Count -eq 0) {
+            Write-Error 'No .exe installer was generated in dist-companion/'
+            exit 1
+          }
+          $exes | ForEach-Object { Write-Host ("Built: {0} ({1} bytes)" -f $_.Name, $_.Length) }
+
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nus-companion-windows-installer
+          path: dist-companion/*.exe
+          if-no-files-found: error

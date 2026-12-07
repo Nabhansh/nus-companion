@@ -14,9 +14,10 @@ test('standalone archive includes only its entry point and isolated home', () =>
   assert.equal(c.publish[0].repo,'nus-companion');
   assert.ok(!c.files.includes('src/**/*'));assert.ok(!c.files.includes('renderer/**/*'));assert.ok(c.files.includes('!src/config.js'));
   assert.ok(!c.protocols);
-  // The Mac beta (2026-11-15): an ad-hoc signed arm64 dmg, never notarized or hardened from this config.
-  assert.deepEqual(c.mac.target, [{ target: 'dmg', arch: ['arm64'] }]);
-  assert.equal(c.mac.identity, null); assert.equal(c.mac.hardenedRuntime, false); assert.equal(typeof c.afterPack, 'function');
+  // Windows-only build: no mac target, Windows NSIS + portable.
+  assert.ok(!c.mac, 'no mac target in the Windows build');
+  assert.ok(Array.isArray(c.win.target) && c.win.target.some(t=>t.target==='nsis'), 'Windows NSIS target present');
+  assert.equal(typeof c.win.identity, 'undefined'); assert.equal(typeof c.afterPack, 'function');
   assert.ok(c.win.extraResources.some(r=>r.filter.includes('hands.ps1')));
   assert.ok(c.win.extraResources.some(r=>r.to==='whisper-models'));
   // The host packs its own native binaries: Windows keeps the OCR script unpacked, a Mac leaves the Windows helpers out.

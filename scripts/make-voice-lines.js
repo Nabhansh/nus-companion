@@ -33,7 +33,7 @@ async function main() {
   const voice = createVoice({ userData: scratch, settings: { get: () => ({}) }, log: () => {} });
   const st = voice.status();
   const v = voice.VOICES[st.voice];
-  if (!st.installed || !v || st.voice === 'system') { console.error('The voice is not on disk (vendor/voice). Run: npm run setup:voice'); process.exit(2); }
+  if (!st.installed || !v || st.voice === 'system') { console.error('The voice is not on disk (vendor/voice). Run: npm run setup:fable'); process.exit(2); }
   const key = voiceKeyOf(st.voice, v);
   const want = wantedLines();
   const names = new Map(want.map((l) => [fileName(key, l), l]));

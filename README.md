@@ -19,28 +19,6 @@ or from https://potlakai.github.io/nus.
 Windows 10 and 11, x64. The installer is not code-signed yet, so Windows
 SmartScreen may ask you to confirm.
 
-## On Fedora Linux
-
-Run from source:
-
-```
-npm install
-npm run setup:voice
-npm run setup:embed
-npm run start:companion
-```
-
-Electron runs under Wayland; if the window does not appear, launch with
-`--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations`.
-
-To package:
-
-```
-npm run dist:companion:linux
-```
-
-produces an AppImage and an RPM (x64) in `dist-companion/`.
-
 ## Who answers
 
 NVIDIA NIM (https://integrate.api.nvidia.com/v1, model
@@ -62,9 +40,14 @@ npm run setup:embed
 npm run start:companion
 ```
 
-`npm run dist:companion:linux` builds the AppImage and RPM for Fedora. It needs
-the whisper.cpp binaries in `vendor/whisper` (from `npm run setup:voice`) and
-the icons in `build/`, which are not in this repo yet.
+`npm run setup:voice` downloads the whisper.cpp Windows binaries
+(vendor/whisper) and sets up the Windows speech pipeline. It only runs on
+Windows (`setup-voice.js` exits on other platforms).
+
+`npm run dist:companion:win` builds the NSIS installer (and a portable build)
+for Windows 10/11 x64 in `dist-companion/`. It first generates the Knot's
+fixed voice lines (vendor/voice-lines), then runs electron-builder against
+electron-builder.companion.config.js (Windows target only).
 
 ## Licence
 

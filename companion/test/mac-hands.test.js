@@ -107,18 +107,14 @@ test('the Swift helper keeps the Windows safety rules', () => {
   assert.match(swiftFunc('opPress'), /Command alone/);
 });
 
-test('the helper builds on the macOS runner like whisper, and ships in the dmg', () => {
-  const wf = read('.github/workflows/build-mac.yml');
-  const step = wf.slice(wf.indexOf('- name: Build the Hands helper (Swift)'), wf.indexOf('- uses: actions/cache@v4\n        id: model-cache'));
-  assert.match(step, /continue-on-error: true/, 'a failed compile does not cost the dmg');
-  assert.match(step, /mkdir -p vendor\/hands-mac\n/, 'the folder exists whatever happens');
-  assert.match(step, /swiftc -O -swift-version 5 -target arm64-apple-macos12\.0 companion\/src\/mac\/nus-hands\/main\.swift -o vendor\/hands-mac\/nus-hands/);
-  assert.match(step, /codesign --force --sign - vendor\/hands-mac\/nus-hands/);
-  assert.ok(!/mouse\.click|keys\.text/.test(step), 'the smoke test sends no input on the runner');
-  assert.match(wf, /node --test companion\/test\/mac-hands\.test\.js/);
+test('the Windows build ships the Hands PowerShell helper and keeps Mac source out of the asar', () => {
   const cfg = read('electron-builder.companion.config.js');
-  assert.match(cfg, /\{ from: 'vendor\/hands-mac', to: 'hands', filter: \['nus-hands'\] \}/);
-  assert.match(cfg, /'!companion\/src\/mac\/\*\*'/, 'the Swift source stays out of the asar');
+  // hands.ps1 ships beside the whisper binary for Windows Hands (src/reflex/hands.ps1 keys.text)
+  assert.match(cfg, /from: 'companion\/src\/reflex', to: 'win', filter: \['hands.ps1'\]/);
+  // Mac Hands source ships compiled on Mac only; it stays out of the Windows asar.
+  assert.match(cfg, /'!companion\/src\/mac\/\*\*'/, 'the Swift source stays out of the Windows asar');
+  // No Mac extraResources block remains in the Windows config.
+  assert.ok(!cfg.includes('vendor/hands-mac'), 'no Mac Hands helper in the Windows build');
 });
 
 // -------- the adapter --------
