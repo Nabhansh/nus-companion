@@ -65,8 +65,10 @@ test('invalid model files (voices.bin without model.onnx) are not installed', ()
   const f = path.join(d, 'voice', FOLDER);
   fs.mkdirSync(f, { recursive: true });
   fs.writeFileSync(path.join(f, 'voices.bin'), 'x'); // deliberately no model.onnx
-  const voice = realCreateVoice({ userData: d, settings: { get: () => ({}) }, log: () => {} });
+  const voice = realCreateVoice({ userData: d, settings: { get: () => ({ voice: 'fable' }) }, log: () => {} });
+  assert.equal(voice.status().voice, 'fable', 'the Fable settings adapter selects Fable');
   assert.equal(voice.status().installed, false, 'incomplete model files are not treated as installed');
+  fs.rmSync(d, { recursive: true, force: true });
 });
 
 test('build requires all voice assets and refuses to package without them', () => {
@@ -85,4 +87,100 @@ test('build requires all voice assets and refuses to package without them', () =
   try { execFileSync(process.execPath, [path.join(root, 'scripts', 'make-voice-lines.js'), '--check'], { cwd: root, stdio: 'ignore' }); }
   catch (e) { status = e.status; }
   assert.notEqual(status, 0, 'make-voice-lines --check exits non-zero without the voice on disk');
+});
+
+test('setupFable gives createVoice a settings adapter and skips install when already installed', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-fable-adapter-'));
+  let installCalled = false;
+  try {
+    let seenSettings = null;
+    const voice = {
+      status: () => ({ installed: true, voice: 'fable', label: 'Fable', available: ['fable'], downloading: null, modelBytes: 0 }),
+      install: async () => { installCalled = true; throw new Error('install must not be called when already installed'); },
+      close: () => {},
+    };
+    const st = await setupFable({
+      createVoice: (opts) => { seenSettings = opts.settings; return voice; },
+      userData: d,
+      log: () => {},
+    });
+    assert.equal(st.installed, true, 'reports installed');
+    assert.equal(installCalled, false, 'idempotent: install is skipped when the complete model is present');
+    assert.equal(seenSettings.get().voice, 'fable', 'createVoice received the Fable settings adapter');
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('setupFable never calls createVoice without a settings object', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-fable-nosettings-'));
+  // Mirrors voiceName() in companion/src/voice: it calls settings.get(), so a
+  // createVoice that omits settings crashes the provisioning script.
+  const strictCreateVoice = (opts) => {
+    const voice = opts.settings.get(); // TypeError when setup-fable forgets settings
+    return {
+      status: () => ({ installed: true, voice: String(voice && voice.voice), label: 'Fable', available: ['fable'], downloading: null, modelBytes: 0 }),
+      install: async () => { throw new Error('install must not be called'); },
+      close: () => {},
+    };
+  };
+  try {
+    const st = await setupFable({ createVoice: strictCreateVoice, userData: d, log: () => {} });
+    assert.equal(st.installed, true, 'provisioning completes with the settings adapter');
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('setupFable with the real createVoice skips an installed stub model and downloads nothing', async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-fable-setup-real-'));
+  const f = path.join(d, 'voice', FOLDER);
+  fs.mkdirSync(f, { recursive: true });
+  fs.writeFileSync(path.join(f, 'voices.bin'), 'stub-voices-bin');
+  fs.writeFileSync(path.join(f, 'model.onnx'), 'stub-model-onnx');
+  try {
+    const st = await setupFable({ createVoice: realCreateVoice, userData: d, log: () => {} });
+    assert.equal(st.installed, true, 'already-installed model is reported installed');
+    assert.equal(st.voice, 'fable', 'the Fable settings adapter selects Fable');
+    const entries = fs.readdirSync(path.join(d, 'voice'));
+    assert.ok(!entries.includes('kokoro-multi-lang-v1_0.tar.bz2'), 'no 349 MB archive is downloaded');
+    assert.ok(!entries.some((e) => e.endsWith('.part')), 'no partial download is left behind');
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('real createVoice with the Fable adapter reports a stubbed complete model as installed', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-fable-real-'));
+  const f = path.join(d, 'voice', FOLDER);
+  fs.mkdirSync(f, { recursive: true });
+  fs.writeFileSync(path.join(f, 'voices.bin'), 'stub-voices-bin');
+  fs.writeFileSync(path.join(f, 'model.onnx'), 'stub-model-onnx');
+  try {
+    const voice = realCreateVoice({ userData: d, settings: { get: () => ({ voice: 'fable' }) }, log: () => {} });
+    const st = voice.status();
+    assert.equal(st.voice, 'fable', 'settings adapter selects Fable');
+    assert.equal(st.installed, true, 'complete model files are treated as installed');
+    const entries = fs.readdirSync(path.join(d, 'voice'));
+    assert.ok(!entries.includes('kokoro-multi-lang-v1_0.tar.bz2') && !entries.some((e) => e.endsWith('.part')), 'nothing was downloaded');
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('real createVoice with the Fable adapter reports an incomplete stub model as not installed', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-fable-real-incomplete-'));
+  const f = path.join(d, 'voice', FOLDER);
+  fs.mkdirSync(f, { recursive: true });
+  fs.writeFileSync(path.join(f, 'voices.bin'), 'x'); // deliberately no model.onnx
+  try {
+    const voice = realCreateVoice({ userData: d, settings: { get: () => ({ voice: 'fable' }) }, log: () => {} });
+    const st = voice.status();
+    assert.equal(st.voice, 'fable', 'settings adapter selects Fable');
+    assert.equal(st.installed, false, 'incomplete model files are not treated as installed');
+    const entries = fs.readdirSync(path.join(d, 'voice'));
+    assert.ok(!entries.includes('kokoro-multi-lang-v1_0.tar.bz2') && !entries.some((e) => e.endsWith('.part')), 'no download was attempted');
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true });
+  }
 });

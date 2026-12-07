@@ -20,7 +20,17 @@ const voiceDir = path.join(vendorDir, 'voice');
 async function setupFable({ createVoice: cv, userData = vendorDir, log } = {}) {
   const createVoice = cv || require('../companion/src/voice').createVoice;
   const onLog = typeof log === 'function' ? log : (m) => console.log('  ' + m);
-  const voice = createVoice({ userData, log: onLog });
+  // Build-time settings adapter: no Electron, no store.js -- just the voice this
+  // script provisions. createVoice's voiceName() calls settings.get(), so it is
+  // required; without it the script crashes before provisioning anything.
+  const settings = {
+    get: () => ({ voice: 'fable' }),
+  };
+  const voice = createVoice({
+    userData,
+    settings,
+    log: onLog
+  });
 
   const st = voice.status();
   if (st.installed) {
