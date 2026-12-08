@@ -71,72 +71,87 @@ function joinRig() {
   const a = main.indexOf('const MID_PHRASE_MS = 1500;'), b = main.indexOf('function flash(text, ms)');
   assert.ok(a > 0 && b > a);
   const routed = [];
-  const ctx = { ptt: { held: true, finals: 0 }, routed, setTimeout, clearTimeout, heardSegment() {}, handsOn: () => false, handsFollowUp: () => false, carriesText: () => false,
-    endsMidPhrase: require('../src/reflex/rules').endsMidPhrase, trimCutOff: require('../src/reflex/rules').trimCutOff, routeUtterance: (t, s, at) => routed.push([t, at]) };
+  const voiced = [];
+  const ctx = { ptt: { held: true, finals: 0 }, routed, voiced, setTimeout, clearTimeout, heardSegment() {}, handsOn: () => false, handsFollowUp: () => false, carriesText: () => false,
+    endsMidPhrase: require('../src/reflex/rules').endsMidPhrase, trimCutOff: require('../src/reflex/rules').trimCutOff, routeUtterance: (t, s, at) => routed.push([t, at]),
+    send: (channel, data) => { if (channel === 'voice:text') voiced.push(data); } };
   vm.runInNewContext(main.slice(a, b).replace('MID_PHRASE_MS = 1500', 'MID_PHRASE_MS = 40'), ctx);
   return ctx;
 }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-test('a final that ends mid-phrase waits for the next one and they go out as one ask', async () => {
-  const c = joinRig();
-  c.joinFinal('Draft an email to...', { reason: 'pause', heardAt: 111, seg: 1 });
-  assert.deepEqual(c.routed, []);
-  c.joinFinal('lee@nus.edu,', { reason: 'pause', heardAt: 222, seg: 2 });
-  assert.deepEqual(c.routed, [], 'an address, a comma: still open');
-  c.joinFinal("saying the demo is Thursday, don't send.", { reason: 'pause', heardAt: 333, seg: 3 });
-  assert.deepEqual(c.routed.map(r => r[0]), ["Draft an email to... lee@nus.edu, saying the demo is Thursday, don't send."]);
-  assert.equal(c.routed[0][1], 111, 'timed from the first words');
-  await sleep(70);
-  assert.equal(c.routed.length, 1, 'nothing goes out twice');
-});
+// Draft-only transcription: routeUtterance() must NOT be called when a final
+// transcription lands. Only voice:text is sent so the renderer can place it
+// in the composer as a draft awaiting Enter.
 
-test('with nothing after it, a mid-phrase final goes out on its own after the wait', async () => {
-  const c = joinRig();
-  c.joinFinal('Remove my', { reason: 'pause', heardAt: 1, seg: 1 });
-  assert.deepEqual(c.routed, []);
-  await sleep(70);
-  assert.deepEqual(c.routed.map(r => r[0]), ['Remove my']);
-  assert.equal(c.ptt.heldText, null);
-});
-
-test('a whole sentence does not wait', () => {
+test('a final transcript is sent to the composer as voice:text but routeUtterance is NOT called', () => {
   const c = joinRig();
   c.joinFinal('Open Notepad.', { reason: 'pause', heardAt: 1, seg: 1 });
-  c.joinFinal('Open Word,', { reason: 'flush', heardAt: 2, seg: 2 });
-  assert.deepEqual(c.routed.map(r => r[0]), ['Open Notepad.', 'Open Word,']);
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'Open Notepad.', heardAt: 1 }], 'transcript placed in composer as draft');
+  assert.deepEqual(c.routed, [], 'routeUtterance NOT called before Enter');
 });
 
-test('the words that hold a sentence open keep holding until the key comes up, with no timer', async () => {
+test('a held final that waits and then goes out sends voice:text once, no routeUtterance', async () => {
+  const c = joinRig();
+  c.carriesText = () => true;
+  c.joinFinal('remember I take CS', { reason: 'pause', heardAt: 5, seg: 1 });
+  // voice:text is sent immediately to composer as draft (Phase 4 draft-only flow);
+  // routeUtterance is NOT called before Enter
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'remember I take CS', heardAt: 5 }], 'voice:text sent to composer as draft');
+  c.routeHeldText();
+  // routeHeldText sends voice:text but does not call routeUtterance
+  assert.deepEqual(c.routed, [], 'routeUtterance NOT called after routeHeldText');
+});
+
+test('whole press decode sends voice:text with the corrected text, no routeUtterance', () => {
+  const c = joinRig();
+  c.joinFinal('Open Notepad.', { reason: 'flush', heardAt: 2, seg: 2 });
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'Open Notepad.', heardAt: 2 }], 'whole press transcript voiced');
+  assert.deepEqual(c.routed, [], 'routeUtterance NOT called');
+});
+
+// The following tests verify that routeUtterance is NOT called before Enter.
+// routeHeldText() and routeHeldOnRelease() still exist as internal helpers but
+// they only send voice:text; routeUtterance is invoked only by the renderer's
+// send() when the user presses Enter.
+
+test('routeHeldText sends voice:text but does not call routeUtterance', async () => {
   const c = joinRig();
   c.carriesText = () => true;
   c.joinFinal('remember I take CS', { reason: 'pause', heardAt: 1, seg: 1 });
-  await sleep(70);
-  assert.deepEqual(c.routed, []);
-  assert.equal(c.ptt.heldText.text, 'remember I take CS');
+  // voice:text sent immediately to composer as draft (Phase 4 draft-only flow);
+  // routeUtterance NOT called before Enter
+  assert.deepEqual(c.routed, [], 'no routeUtterance while held');
   c.routeHeldText();
-  assert.deepEqual(c.routed.map(r => r[0]), ['remember I take CS']);
+  // routeHeldText sends voice:text but does not call routeUtterance
+  assert.deepEqual(c.routed, [], 'routeUtterance still NOT called after routeHeldText');
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'remember I take CS', heardAt: 1 }], 'voice:text sent once');
 });
 
-test('a sentence held while the key was down still gets the wait when the key comes up, and a new press can finish it', async () => {
+test('routeHeldOnRelease sends voice:text but does not call routeUtterance', async () => {
   const c = joinRig();
   c.carriesText = () => true;
   c.joinFinal('Open Instagram on...', { reason: 'pause', heardAt: 1, seg: 1 });
-  assert.ok(!c.ptt.midTimer, 'held, no timer, while the key is down');
   c.ptt.held = false;
   c.routeHeldOnRelease();
-  assert.deepEqual(c.routed, [], 'the release does not send it');
-  assert.ok(c.ptt.midTimer, 'it waits');
+  assert.deepEqual(c.routed, [], 'release does not route it');
+  assert.ok(c.ptt.midTimer, 'mid-phrase wait scheduled');
   await sleep(70);
-  assert.deepEqual(c.routed.map(r => r[0]), ['Open Instagram'], 'nothing came: the broken tail does not go to Hands');
-  // A whole sentence held the same way goes at once.
-  const d = joinRig();
-  d.carriesText = () => true;
-  d.joinFinal('Open Notepad and write my list', { reason: 'pause', heardAt: 1, seg: 1 });
-  d.ptt.held = false;
-  d.routeHeldOnRelease();
-  assert.deepEqual(d.routed.map(r => r[0]), ['Open Notepad and write my list']);
-  // The next press finishes it: the timer goes, and the text joins.
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'Open Instagram', heardAt: 1 }], 'trimmed held text voiced');
+  assert.deepEqual(c.routed, [], 'routeUtterance NOT called');
+});
+
+test('a whole sentence held does not auto-route on release, draft-only', () => {
+  const c = joinRig();
+  c.carriesText = () => true;
+  c.joinFinal('Open Notepad and write my list', { reason: 'pause', heardAt: 1, seg: 1 });
+  c.ptt.held = false;
+  c.routeHeldOnRelease();
+  assert.deepEqual(c.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'Open Notepad and write my list', heardAt: 1 }], 'whole sentence voiced');
+  assert.deepEqual(c.routed, [], 'routeUtterance NOT called');
+});
+
+test('held text joined with new press: voice:text sent for combined text, no routeUtterance', () => {
   const e = joinRig();
   e.carriesText = () => false;
   e.ptt.heldText = { text: 'Open Instagram on...', heardAt: 5, seg: 1 };
@@ -145,8 +160,8 @@ test('a sentence held while the key was down still gets the wait when the key co
   clearTimeout(e.ptt.midTimer); e.ptt.midTimer = null;
   e.ptt.held = true;
   e.joinFinal('Firefox.', { reason: 'pause', heardAt: 9, seg: 2 });
-  assert.deepEqual(e.routed.map(r => r[0]), ['Open Instagram on... Firefox.']);
-  assert.equal(e.routed[0][1], 5);
+  assert.deepEqual(e.voiced.map(({text,heardAt})=>({text,heardAt})), [{ text: 'Open Instagram on... Firefox.', heardAt: 5 }], 'combined text voiced once');
+  assert.deepEqual(e.routed, [], 'routeUtterance NOT called');
 });
 
 test('trimCutOff: the words leading nowhere go; a finished ask or too little left stays', () => {

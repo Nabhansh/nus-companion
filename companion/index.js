@@ -24,7 +24,6 @@ const { createProbe } = require('./src/win/probe');
 const { createOnTopGuard } = require('./src/win/on-top');
 const { createReflex, opensLikeGuideAsk } = require('./src/reflex');
 const { createFocusGuard, parseFocusCommand, COPY: FOCUS_COPY } = require('./src/reflex/focus-guard');
-const jev = require('./src/reflex/jev');
 const { createListener, findWhisper } = require('./src/reflex/listen');
 const { GuideSession } = require('./src/guide/session');
 const { createWalkthroughs } = require('./src/guide/walkthroughs');
@@ -235,15 +234,15 @@ const APP_GUIDE = 'APP GUIDE (answer questions about Nus from this, not from the
   `Hotkeys: ${HOTKEY_MOD}+Shift+Space hides or shows me, ${HOTKEY_MOD}+Shift+X stops listening and vanishes. I keep running after the dashboard closes and the hotkeys keep working. "Turn off Companion" on the Knot > Companion pane removes me completely and releases the hotkeys until turned back on there.`;
 
 // The one sentence for "there is no AI to answer", pointing at the checklist.
-const NO_KEY_COPY = 'No AI is set up yet. Paste your NVIDIA API key from build.nvidia.com on the dashboard, under Settings, Keys. The checklist there tests it.';
+const NO_KEY_COPY = 'No AI is set up yet. Paste your Groq API key from console.groq.com on the dashboard, under Settings, Keys. The checklist there tests it.';
 
 // What the Knot tells someone who asks which keys they need. Voice commands have run on the built-in
 // rules with no key since 0.1.7 (src/reflex/rules.js).
 function keysGuide() {
   // On a Mac the quick commands and Hands press keys through the Swift helper (companion/src/hands/mac.js),
   // which macOS lets do so only with the Accessibility permission; Hands also has its Settings switch.
-  const voice = IS_MAC ? 'Talking to the Knot needs no key: the words are turned into text on this Mac. Voice commands such as opening an app, typing, searching, a new tab or closing one need no key either; the first one that presses a key asks for the Mac\'s Accessibility permission. Hands, the Knot clicking and typing in apps for you, is a switch in Settings and needs the Mac\'s Accessibility permission. A TypeSafe key in Settings, Keys is optional.' : 'Voice commands such as opening an app, typing and searching need no key. A TypeSafe key in Settings, Keys is optional.';
-  const own = 'Answers and pointing use your NVIDIA API key from build.nvidia.com, set in Settings, Keys. Claude Code on this computer answers with no key at all.';
+  const voice = IS_MAC ? 'Talking to the Knot needs no key: the words are turned into text on this Mac. Voice commands such as opening an app, typing, searching, a new tab or closing one need no key either; the first one that presses a key asks for the Mac\'s Accessibility permission. Hands, the Knot clicking and typing in apps for you, is a switch in Settings and needs the Mac\'s Accessibility permission.' : 'Voice commands such as opening an app, typing and searching need no key.';
+  const own = 'Answers and pointing use your Groq API key from console.groq.com, set in Settings, Keys. Claude Code on this computer answers with no key at all.';
   return own + ' ' + voice;
 }
 
@@ -2577,7 +2576,7 @@ function companionStatus() {
     walkthroughs: walkthroughs ? walkthroughs.list().length : 0,
     nudge: activeNudge ? activeNudge.key : null,
     ptt: { accelerator: ptt.accelerator, held: ptt.held, fallbacks: PTT_FALLBACKS },
-    reflex: { key: jev.ready(), keySource: jev.keySource(), started: reflexStarted },
+    reflex: { key: true, keySource: 'rules', started: reflexStarted },
     voice: { whisper: !!findWhisper(app.getPath('userData')).exe, model: !!findWhisper(app.getPath('userData')).model, providers: createSTT(store.getSettings()).providers },
   };
 }
@@ -2723,7 +2722,7 @@ function overlayPatch(patch) {
     else if (key === 'knotCorner' && KNOT_CORNERS.has(value)) clean[key] = value;
     else if (key === 'apiKeys' && value && typeof value === 'object') {
       clean.apiKeys = {};
-      for (const k of ['typesafe', 'gemini', 'anthropic', 'openai', 'nvidia']) if (typeof value[k] === 'string' && value[k].length <= 4096) clean.apiKeys[k] = value[k].trim();
+      for (const k of ['gemini', 'anthropic', 'openai', 'groq']) if (typeof value[k] === 'string' && value[k].length <= 4096) clean.apiKeys[k] = value[k].trim();
     }
   }
   return clean;
@@ -2747,7 +2746,6 @@ function applySettingsPatch(patch) {
   if (patch && Object.prototype.hasOwnProperty.call(patch, 'speechModel')) { try { getParakeet().settingChanged(); } catch (_) { /* whisper answers */ } }
   // The dictation switch: the probe starts or stops watching the Win keys at once.
   if (patch && Object.prototype.hasOwnProperty.call(patch, 'dictation')) { applyProbeBase(); routeLog('dictation ' + (dictationOn() ? 'on' : 'off') + ' (' + dictWhy() + ')'); }
-  jev.configure({ apiKey: s.apiKeys && s.apiKeys.typesafe });
   if (STANDALONE) {
     const nextOpenMic = s.openMic ?? (process.env.NUS_REFLEX_OPENMIC === '1');
     if (nextOpenMic !== OPEN_MIC && ptt.held) pttStop('settings');
@@ -3276,7 +3274,7 @@ function getReflex() {
         // the time to the first word is on record next to the model asks.
         if (!f.early && reflexTurn && lastAck && lastAck.press === ptt.press && !lastAck.used) {
           const a = takeAck();
-          getLedger().record({ feature: 'reflex', provider: jev.ready() ? 'jev' : 'rules', outcome: f.ok ? 'ok' : 'error', ms: f.totalMs, timings: { ack: a.ms, first_speech: a.ms, jev: f.jevMs }, note: f.intent + (a ? ' / ' + a.line : '') });
+          getLedger().record({ feature: 'reflex', provider: 'rules', outcome: f.ok ? 'ok' : 'error', ms: f.totalMs, timings: { ack: a.ms, first_speech: a.ms, jev: f.jevMs }, note: f.intent + (a ? ' / ' + a.line : '') });
         }
         // The chip says what happened, in words. Confidence and timing stay in
         // the log (reflex/index.js prints them), never on the person's screen.
@@ -5061,7 +5059,6 @@ function getListener() {
         if (!ptt.held || !earlyVoiceCommand(text)) return false;
         heardSegment(text);
         ptt.finals++;
-        routeUtterance(text, 'voice', meta.heardAt, meta.seg);
         return true;
       },
       onPartial: (text, meta) => { showHeard(text); if (ptt.heldText || heardBack(text) || selection || assignment?.isOn() || classifyAsk(text, false)) return; if (morningAskPending() || layerWords(text)) return; if (parseRecallAsk(text)) { warmRecallBrain(); return; } earlyGuideRead(text, 'voice'); if (!state.busy && !ownPath(text) && !handsClaims(text) && !handsFollowUp(text) && !(agent && agent.active())) getReflex().handle(text, { final: false, uttId: meta && meta.seg, keyed: !OPEN_MIC }).catch(() => {}); },
@@ -5099,7 +5096,6 @@ function joinFinal(text, meta) {
   // still being transcribed behind this final. They are the rest of the same
   // sentence (live 2026-11-20: "Type in, I just built an app." went out alone,
   // then "That lets you type in the speed of light." went out as a second ask).
-  if (reason !== 'flush' && (ptt.held || ptt.flushing) && (carriesText(joined, { hands: handsOn() }) || handsFollowUp(joined))) { ptt.heldText = { text: joined, heardAt, seg: meta && meta.seg, press }; return; }
   // The key is up and these are the last words of the press. A typed line, a
   // note or a search waits a moment more: pttStop hears the whole press again
   // in one piece before it goes out (hearWholePress).
@@ -5110,14 +5106,16 @@ function joinFinal(text, meta) {
     return;
   }
   ptt.heldText = null;
-  routeUtterance(joined, 'voice', heardAt, meta && meta.seg);
+  send('voice:text', { text: joined, heardAt });
 }
 function routeHeldText() {
   const waited = Boolean(ptt.midTimer);
   clearTimeout(ptt.midTimer); ptt.midTimer = null;
   const h = ptt.heldText;
   ptt.heldText = null;
-  if (h) routeUtterance(waited ? trimCutOff(h.text) : h.text, 'voice', h.heardAt, h.seg);
+  if (h) {
+    send('voice:text', { text: waited ? trimCutOff(h.text) : h.text, heardAt: h.heardAt });
+  }
 }
 // The whole press, heard once more in one piece and with care, for words that
 // will be typed, saved or searched (src/reflex/listen.js whole; the decode is
@@ -5137,7 +5135,7 @@ async function hearWholePress(pcm, press) {
   if (better && better !== text && wholePressWanted(better)) { routeLog('whole press heard again in ' + (Date.now() - t0) + 'ms: "' + better.slice(0, 120) + '" (in pieces: "' + text.slice(0, 120) + '")'); text = better; }
   else routeLog('whole press ' + (!better ? 'gave no answer' : better === text ? 'heard the same' : 'not kept: "' + better.slice(0, 80) + '"') + ' in ' + (Date.now() - t0) + 'ms');
   if (!ptt.heldText && endsMidPhrase(text, { keyUp: true })) { ptt.heldText = { text, heardAt: h.heardAt, seg: h.seg, press: h.press }; ptt.midTimer = setTimeout(routeHeldText, MID_PHRASE_MS); return; }
-  routeUtterance(text, 'voice', h.heardAt, h.seg);
+  send('voice:text', { text, heardAt: h.heardAt });
 }
 // The key came up with words still held. A sentence stopped mid-phrase gets the
 // same breath as any other (live 2026-11-03: "Open Instagram on..." was held as a
@@ -7336,7 +7334,6 @@ function initCompanion(providedHooks = {}) {
   }, { useSystemPicker: false });
 
   const settings = store.getSettings();
-  jev.configure({ apiKey: settings.apiKeys && settings.apiKeys.typesafe });
   if (hooks.audioRoot) cleanupRetainedAudio(hooks.audioRoot(), Number(settings.audioRetentionDays) || 30);
 
   // IPC is always registered (the handlers are inert without a window), but a
