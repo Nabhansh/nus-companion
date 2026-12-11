@@ -79,7 +79,7 @@ const WINDOWS = process.platform === 'win32';
 // never on an update. That run sends one app_exit {reason: uninstall} row if stats
 // are on and ends: no window, no sign-in, nothing else.
 const UNINSTALLED = process.argv.includes('--uninstalled');
-const ALLOWED_EXTERNAL = new Set(['https://typesafe.ai', 'https://aistudio.google.com/apikey', 'https://console.anthropic.com', 'https://github.com/potlakai/nus-desktop/releases']);
+const ALLOWED_EXTERNAL = new Set(['https://aistudio.google.com/apikey', 'https://console.anthropic.com', 'https://build.nvidia.com', 'https://github.com/Nabhansh/nus-desktop/releases']);
 function send(channel, value) { if (home && !home.isDestroyed()) home.webContents.send(channel, value); }
 // Packaged: the version electron-builder stamped. A dev run reports Electron's
 // own version from app.getVersion(), so read the build config instead.
@@ -303,13 +303,14 @@ function settingsPatch(patch) {
   if (patch.speechModel === 'whisper' || patch.speechModel === 'parakeet') clean.speechModel = patch.speechModel;
   if (patch.apiKeys && typeof patch.apiKeys === 'object') {
     clean.apiKeys = {};
-    for (const key of ['typesafe','gemini','anthropic','openai','nvidia']) if (typeof patch.apiKeys[key] === 'string' && patch.apiKeys[key].length <= 4096) clean.apiKeys[key] = patch.apiKeys[key].trim();
+    for (const key of ['gemini','anthropic','openai','nvidia']) if (typeof patch.apiKeys[key] === 'string' && patch.apiKeys[key].length <= 4096) clean.apiKeys[key] = patch.apiKeys[key].trim();
     // The answer provider follows the key just pasted; a Gemini key wins because
     // it is the free one, an Anthropic key takes over only when no Gemini key exists.
     const current = store.getSettings().apiKeys || {};
     if (clean.apiKeys.gemini) clean.provider = 'gemini';
     else if (clean.apiKeys.anthropic && !current.gemini) clean.provider = 'anthropic';
     else if (clean.apiKeys.gemini === '' && (clean.apiKeys.anthropic || current.anthropic) && store.getSettings().provider === 'gemini') clean.provider = 'anthropic';
+    else if (clean.apiKeys.nvidia && store.getSettings().provider !== 'nvidia') clean.provider = 'nvidia';
   }
   if (Number.isFinite(patch.audioRetentionDays)) clean.audioRetentionDays = Math.max(1, Math.min(365, Math.round(patch.audioRetentionDays)));
   if (['tl','tr','bl','br'].includes(patch.knotCorner)) clean.knotCorner = patch.knotCorner;
@@ -341,7 +342,6 @@ async function timed(fn) {
 async function testKeys(which) {
   const s = store.getSettings();
   const keys = Object.values(s.apiKeys || {});
-  const jev = require('../companion/src/reflex/jev');
   const ping = provider => async () => {
     // Test the key itself, not the provider answering the asks.
     const llm = createLLM({ ...s, provider, smart: false }, { ownKey: true });
@@ -350,7 +350,6 @@ async function testKeys(which) {
     return /ok/i.test(String(text)) ? { ok: true } : { ok: true, error: '' };
   };
   const tests = {
-    typesafe: () => jev.ready() ? timed(() => jev.systemOne({ state: { ping: 'ping' }, questions: { ok: jev.noul('Is the state a ping?') }, timeoutMs: 4000, retries: 0 })) : { ok: false, ms: 0, error: 'no key' },
     gemini: () => s.apiKeys.gemini ? timed(ping('gemini')) : { ok: false, ms: 0, error: 'no key' },
     nvidia: () => s.apiKeys.nvidia ? timed(ping('nvidia')) : { ok: false, ms: 0, error: 'no key' },
     anthropic: () => s.apiKeys.anthropic ? timed(ping('anthropic')) : { ok: false, ms: 0, error: 'no key' },
@@ -550,7 +549,7 @@ function registerHomeIpc() {
   handle('home:folders:reindex', id => folders.reindex(String(id)));
   handle('home:intents', () => INTENTS);
   handle('home:ptt:set', value => { const r = companion.setPttShortcut(value); scheduleSync(); return r; });
-  handle('home:open-external', url => { if (!ALLOWED_EXTERNAL.has(url) && !/^https:\/\/github\.com\/potlakai\/nus-desktop\/releases(\/|$)/.test(String(url))) throw new Error('Link is not allowed.'); return shell.openExternal(url); });
+  handle('home:open-external', url => { if (!ALLOWED_EXTERNAL.has(url)) throw new Error('Link is not allowed.'); return shell.openExternal(url); });
   // The newer-version card: check now, or hide it for this version.
   handle('home:update:check', () => (WINDOWS ? getUpdateCheck().check(true) : getUpdateCheck().state()));
   handle('home:update:dismiss', () => getUpdateCheck().dismiss());

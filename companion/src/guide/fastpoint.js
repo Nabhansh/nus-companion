@@ -12,7 +12,15 @@
 // Modes (NUS_GUIDE_FASTPOINT): '0' off, 'shadow' compute and log only, '1' live.
 'use strict';
 
-const jevDefault = require('../reflex/jev');
+// jev.js (TypeSafe reflex engine) was removed in Phase 2. fastpoint's default
+// client is now a no-op stub: ready() returns false so the gate falls back to
+// its heuristic path, and choice()/noul() are simple data constructors.
+const jevDefault = {
+  ready: () => false,
+  systemOne: async () => null,
+  choice: (system, criteria) => ({ type: 'choice', system, criteria }),
+  noul: (system) => ({ system, type: 'noul' }),
+};
 
 const MAX_OPTIONS = 200;                 // Jev takes 255; leave room
 const NAME_CLIP = 40;

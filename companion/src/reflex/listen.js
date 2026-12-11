@@ -304,7 +304,9 @@ function createListener({ userData, onPartial, onFinal, onCommand, log, transcri
   }
 
   function push(chunk) {
-    if (!found.exe || !found.model) return;
+    if (!found.exe || !found.model) {
+      if (!finalEngine && !transcribe && !server) return;
+    }
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     const ms = buf.length / BYTES_PER_MS;
     const level = rms16(buf);

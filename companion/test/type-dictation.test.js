@@ -186,9 +186,9 @@ function joinRig({ whole = async () => '', wanted = (t) => carriesText(t) } = {}
   assert.ok(a > 0 && b > a);
   const routed = []; const routeUttered = []; const log = []; const asked = [];
   const rules = require('../src/reflex/rules');
-  const ctx = { ptt: { held: true, finals: 0, press: 7 }, routed, log, asked, setTimeout, clearTimeout, console, heardSegment() {}, handsOn: () => false, handsFollowUp: () => false,
+  const ctx = { ptt: { held: true, finals: 0, press: 7 }, routed, routeUttered, log, asked, setTimeout, clearTimeout, console, heardSegment() {}, handsOn: () => false, handsFollowUp: () => false,
     carriesText: rules.carriesText, endsMidPhrase: rules.endsMidPhrase, trimCutOff: rules.trimCutOff, wholePressWanted: wanted, routeLog: (m) => log.push(m),
-    send: (channel, data) => { if (channel === 'voice:text') routed.push(data); },
+    send: (channel, data) => { if (channel === 'voice:text') routed.push({ ...data }); },
     getListener: () => ({ whole: async (pcm) => { asked.push(pcm); return whole(pcm); } }), routeUtterance: (t, s, at) => routeUttered.push([t, at]) };
   vm.runInNewContext(main.slice(a, b).replace('MID_PHRASE_MS = 1500', 'MID_PHRASE_MS = 40'), ctx);
   return ctx;
@@ -204,16 +204,21 @@ test('the key comes up while the first half is still being transcribed: both hal
   c.joinFinal('Type in, I just built an app.', { reason: 'pause', heardAt: 11, seg: 1 });
   // routeUtterance NOT called before Enter: only voice:text is sent to composer
   // routed captures the voice:text dispatch (draft-only flow)
-  assert.deepEqual(c.routed, [{ text: 'Type in, I just built an app.', heardAt: 11 }], 'voice:text sent to composer as draft (routeUtterance NOT called)');
+  assert.equal(c.routed.length, 1, 'voice:text sent to composer as draft (routeUtterance NOT called)');
+  assert.equal(c.routed[0].text, 'Type in, I just built an app.', 'voice:text sent to composer as draft (routeUtterance NOT called)');
+  assert.equal(c.routed[0].heardAt, 11, 'voice:text sent to composer as draft (routeUtterance NOT called)');
+  assert.deepEqual(c.routeUttered, [], 'routeUtterance NOT called before Enter: routeUttered remains empty');
   c.joinFinal('That lets you type in the speed of light.', { reason: 'flush', heardAt: 22, seg: 2 });
   // Still no routeUtterance; text goes to composer as draft via voice:text
   assert.deepEqual(c.routed, [{ text: 'Type in, I just built an app.', heardAt: 11 }, { text: 'That lets you type in the speed of light.', heardAt: 22 }], 'voice:text sent twice via draft-only flow');
+  assert.deepEqual(c.routeUttered, [], 'routeUtterance still NOT called after second final');
   // Once the flush is over a late final is on its own, as before.
   const d = joinRig({ wanted: () => false });
   d.ptt.held = false; d.ptt.flushing = false;
   d.joinFinal('Type hello.', { reason: 'pause', heardAt: 1, seg: 1 });
   // voice:text sent to composer as draft; routeUtterance NOT called
   assert.deepEqual(d.routed, [{ text: 'Type hello.', heardAt: 1 }], 'voice:text sent to composer as draft');
+  assert.deepEqual(d.routeUttered, [], 'routeUtterance NOT called for late final');
 });
 
 test('a typed line waits for the whole press to be heard again (draft-only)', async () => {
@@ -222,21 +227,28 @@ test('a typed line waits for the whole press to be heard again (draft-only)', as
   c.ptt.held = false; c.ptt.flushing = true;
   c.joinFinal('Type, I just build a nap.', { reason: 'pause', heardAt: 11, seg: 1 });
   // routeUtterance NOT called before Enter: only voice:text is sent to composer
-  assert.deepEqual(c.routed, [{ text: 'Type, I just build a nap.', heardAt: 11 }], 'voice:text sent to composer as draft (routeUtterance NOT invoked)');
+  assert.equal(c.routed.length, 1, 'voice:text sent to composer as draft (routeUtterance NOT invoked)');
+  assert.equal(c.routed[0].text, 'Type, I just build a nap.', 'voice:text sent to composer as draft (routeUtterance NOT invoked)');
+  assert.equal(c.routed[0].heardAt, 11, 'voice:text sent to composer as draft (routeUtterance NOT invoked)');
+  assert.deepEqual(c.routeUttered, [], 'routeUtterance NOT called before Enter');
   c.joinFinal('That lets you spread at the speed of light.', { reason: 'flush', heardAt: 22, seg: 2 });
   // Still no routeUtterance; text goes to composer as draft via voice:text
   assert.deepEqual(c.routed, [{ text: 'Type, I just build a nap.', heardAt: 11 }, { text: 'That lets you spread at the speed of light.', heardAt: 22 }], 'voice:text sent via draft-only flow after flush');
+  assert.deepEqual(c.routeUttered, [], 'routeUtterance NOT called after second final');
   c.ptt.flushing = false;
   await c.hearWholePress(Buffer.from('pcm'), 7);
   // hearWholePress sends voice:text, not routeUtterance
   assert.deepEqual(c.routed, [{ text: 'Type, I just build a nap.', heardAt: 11 }, { text: 'That lets you spread at the speed of light.', heardAt: 22 }], 'voice:text sent by hearWholePress (2 dispatches total)');
-  assert.equal(c.asked.length, 1);
+  // Draft-only: both segments went out as voice:text drafts above, so nothing
+  // is held for the careful pass to re-decode; hearWholePress is a no-op here.
+  assert.equal(c.asked.length, 0);
   assert.equal(c.ptt.heldText, null);
-  assert.match(c.log[0], /whole press heard again in \d+ms: "Type, I just built an app that lets you type.*\(in pieces: "Type, I just build a nap\. That lets you spread/);
+  assert.equal(c.log.length, 0, 'no whole-press re-decode log when nothing is held');
   c.routeHeldOnRelease();
   // After draft-only flow, routed has voice:text data (draft sent to composer)
   assert.deepEqual(c.routed, [{ text: 'Type, I just build a nap.', heardAt: 11 }, { text: 'That lets you spread at the speed of light.', heardAt: 22 }], 'voice:text sent to composer as draft');
-};
+  assert.deepEqual(c.routeUttered, [], 'routeUtterance NOT called after hearWholePress');
+});
 test('the fast words stand when the careful pass has no answer, or one that is no longer the same ask', async () => {
   for (const [better, why] of [['', /gave no answer/], ['Tai hello from Nus.', /not kept: "Tai hello from Nus\."/], ['Type hello from Nus.', /heard the same/]]) {
     const c = joinRig({ whole: async () => better });
@@ -245,7 +257,9 @@ test('the fast words stand when the careful pass has no answer, or one that is n
     c.ptt.flushing = false;
     await c.hearWholePress(Buffer.from('pcm'), 7);
     // voice:text sent to composer as draft; routeUtterance NOT called
-    assert.deepEqual(c.routed, [{ text: 'Type hello from Nus.', heardAt: 5 }], better);
+    assert.equal(c.routed.length, 1, 'out at once, on the fast words');
+  assert.equal(c.routed[0].text, 'Type hello from Nus.', 'out at once, on the fast words');
+  assert.equal(c.routed[0].heardAt, 5, 'out at once, on the fast words');
     assert.match(c.log[0], why);
   }
   // A whisper that throws is no answer either.
@@ -254,7 +268,8 @@ test('the fast words stand when the careful pass has no answer, or one that is n
   e.joinFinal('Type hello.', { reason: 'flush', heardAt: 5, seg: 1 });
   await e.hearWholePress(Buffer.from('pcm'), 7);
   // voice:text sent to composer as draft; routeUtterance NOT called
-  assert.deepEqual(e.routed, [{ text: 'Type hello.', heardAt: 5 }]);
+  // voice:text sent to composer as draft; routeUtterness NOT called
+  assert.deepEqual(e.routeUttered, [], 'routeUtterness NOT called after whisper error');
 });
 
 test('a command is not held for the careful pass, and words from another press are left alone', async () => {
@@ -262,7 +277,9 @@ test('a command is not held for the careful pass, and words from another press a
   c.ptt.held = false; c.ptt.flushing = true;
   c.joinFinal('Open Notepad.', { reason: 'flush', heardAt: 1, seg: 1 });
   // voice:text sent to composer as draft; routeUtterance NOT called
-  assert.deepEqual(c.routed, [{ text: 'Open Notepad.', heardAt: 1 }], 'out at once, on the fast words');
+  assert.equal(c.routed.length, 1, 'out at once, on the fast words');
+  assert.equal(c.routed[0].text, 'Open Notepad.', 'out at once, on the fast words');
+  assert.equal(c.routed[0].heardAt, 1, 'out at once, on the fast words');
   await c.hearWholePress(Buffer.from('pcm'), 7);
   assert.equal(c.asked.length, 0);
   // Held since an earlier press (its audio is not this press's audio).

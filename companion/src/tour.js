@@ -90,7 +90,7 @@ const DASHBOARD_TUCK = 'This is the dashboard.';
 const DASHBOARD_FAILED_LINE = 'I could not open the dashboard here. The tray icon opens it any time.';
 const HOME_CHANGED_LINE = 'You can change this later from the tray or on the dashboard.';
 const KEY_OK_LINE = 'The key works. I can answer and point now.';
-const KEY_BAD_LINE = 'That does not look like an NVIDIA API key. It starts with nvapi-. Copy it again and paste the whole key.';
+const KEY_BAD_LINE = 'That does not look like a NVIDIA API key. It starts with nvapi-. Copy it again and paste the whole key.';
 const KEY_FAILED_LINE = 'That key did not answer. Check it and try again, or come back to it on the dashboard.';
 
 // Who sees it: an install whose first dashboard window opened on a build with
@@ -213,7 +213,7 @@ function card(step, info = {}) {
   if (step === STEP.home) return Object.assign(base, { kind: 'home', title: 'Where should I live?', body: 'Free, I sit where you put me and you can drag me anywhere. In the island bar I dock at the top of the screen and my words run along it. Tap one and watch.', spoken: 'Where should I live? Tap one and watch me move.', choices: homeChoices(caps.island), status: '', actions: continueActions(false) });
   if (step === STEP.sharing) return Object.assign(base, { kind: 'sharing', title: 'On a call or a recording', body: 'Off, people on your call see me too. On, I am invisible in screen shares and recordings, so only you see me.', spoken: 'On a call, I can stay out of the picture. Your choice.', toggle: sharingToggle(caps), note: caps.captureForcedOff ? 'Turned off for this session by its settings.' : '', status: '', actions: continueActions(false) });
   if (step === STEP.ai) {
-    if (caps.cli) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Claude Code is installed on this computer. If it is signed in, I use it to answer and to point, with no key at all.', spoken: 'Claude Code is here, so I can answer with no key.', note: 'An NVIDIA API key can go on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
+    if (caps.cli) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Claude Code is installed on this computer. If it is signed in, I use it to answer and to point, with no key at all.', spoken: 'Claude Code is here, so I can answer with no key.', note: 'A NVIDIA API key can go on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
     if (caps.keyReady) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'An AI key is saved already. I use it to answer and to point.', spoken: 'Your AI key is saved. I can answer and point.', note: 'Keys live on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
     return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Paste your NVIDIA API key from build.nvidia.com. It stays on this device, encrypted. You can add or change it any time on the dashboard, under Settings, Keys.', spoken: 'Who answers your questions? Paste a key here, or later on the dashboard.',
       input: { action: 'tour-key', placeholder: 'NVIDIA API key', label: 'Save', secret: true }, status: '', actions: [{ id: 'tour-get-key', label: 'Get a free key' }, { id: 'tour-next', label: 'Later' }] });

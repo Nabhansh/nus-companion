@@ -242,7 +242,7 @@ test('a reflex ack is said before the volume key is pressed', async () => {
 test('the usage ledger carries the ack time, and a spoken quick action gets its own row', () => {
   const ledger = main.slice(main.indexOf('function getLedger()'), main.indexOf('function guideSystemPrompt('));
   assert.match(ledger, /timings: Object\.assign\(\{\}, rec\.timings \|\| \{\}, \{ ack: a\.ms \}\)/);
-  assert.match(main, /getLedger\(\)\.record\(\{ feature: 'reflex', provider: jev\.ready\(\) \? 'jev' : 'rules', outcome: f\.ok \? 'ok' : 'error', ms: f\.totalMs, timings: \{ ack: a\.ms, first_speech: a\.ms, jev: f\.jevMs \}/);
+  assert.match(main, /getLedger\(\)\.record\(\{ feature: 'reflex', provider: 'rules', outcome: f\.ok \? 'ok' : 'error', ms: f\.totalMs, timings: \{ ack: a\.ms, first_speech: a\.ms, jev: f\.jevMs \}/);
   const v = activityView([{ at: new Date().toISOString(), feature: 'reflex', outcome: 'ok', ms: 640, timings: { ack: 610, first_speech: 610 } }]);
   assert.equal(v.rows[0].feature, 'Quick action');
   assert.match(read('src', 'usage-ledger.js'), /ack: ms from the end of the person's words/);

@@ -9,7 +9,7 @@
 // Pure, no Electron: the guide, Hands, the assignment helper and index.js all
 // call it. get-started.js keeps its own words for the key box ("paste it here").
 
-const NAMES = { gemini: 'Gemini', anthropic: 'Anthropic', openai: 'OpenAI', nvidia: 'Nvidia', cli: 'Claude Code', 'claude-code': 'Claude Code', 'claude (desktop)': 'Claude Code' };
+const NAMES = { gemini: 'Gemini', anthropic: 'Anthropic', openai: 'OpenAI', nvidia: 'NVIDIA', cli: 'Claude Code', 'claude-code': 'Claude Code', 'claude (desktop)': 'Claude Code' };
 
 const NET = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|network|getaddrinfo|socket hang up/i;
 const SIGNED_OUT = /cli_not_logged_in|not logged in|\/login|failed to authenticate|oauth|session expired/i;
@@ -22,7 +22,7 @@ function providerName(provider, text) {
   if (/^cli_|claude code/i.test(text)) return 'Claude Code';
   if (/generativelanguage|gemini/i.test(text)) return 'Gemini';
   if (/anthropic|x-api-key/i.test(text)) return 'Anthropic';
-  if (/nvidia|nvapi/i.test(text)) return 'Nvidia';
+  if (/nvidia/i.test(text)) return 'NVIDIA';
   return '';
 }
 
@@ -38,7 +38,7 @@ function plainAskError(provider, raw) {
   if (/aborted|AbortError/i.test(text)) return 'Stopped.';
   if (NET.test(text)) return 'I could not reach ' + who + '. Check your internet and ask again.';
   if (/\b402\b|more credits|credit balance|insufficient.{0,12}credit|out of credits/i.test(text)) {
-    return Who + ' is out of credits on this account. Add credit at build.nvidia.com, or paste a different key in ' + keys + '.';
+    return Who + ' is out of credits on this account. Add credit at console.nvidia.com, or paste a different key in ' + keys + '.';
   }
   if (/\b429\b|RESOURCE_EXHAUSTED|quota|rate.?limit|too many requests/i.test(text)) {
     return Who + ' hit its usage limit. Wait a minute and ask again.';
@@ -47,7 +47,7 @@ function plainAskError(provider, raw) {
   if (/timed? ?out|deadline/i.test(text)) return Who + ' took too long to answer. Ask again.';
   if (/API key not valid|API_KEY_INVALID|invalid.{0,12}(api.?)?key|authentication|unauthori[sz]ed|\b401\b/i.test(text)) return Who + ' did not accept your key. Check it in ' + keys + '; the Test button there says what is wrong.';
   if (/PERMISSION_DENIED|SERVICE_DISABLED|forbidden|\b403\b/i.test(text)) return Who + ' refused this key. Check it in ' + keys + '.';
-  if (/location|region|not supported in your/i.test(text)) return 'NVIDIA NIM is not available where you are. Try again on a different network.';
+  if (/location|region|not supported in your/i.test(text)) return 'NVIDIA is not available where you are. Try again on a different network.';
   if (/\b404\b|\b410\b|not found|no longer available|end of life/i.test(text)) return Who + ' no longer offers the model Nūs asked for. Use another model in ' + keys + ' for now.';
   if (/SAFETY|blocked|content policy|refus/i.test(text)) return Who + ' would not answer that one. Try asking another way.';
   if (/incomplete model reply|max_tokens|MAX_TOKENS/i.test(text)) return 'The answer got cut off. Ask again, or ask for less at once.';

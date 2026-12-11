@@ -234,7 +234,7 @@ const APP_GUIDE = 'APP GUIDE (answer questions about Nus from this, not from the
   `Hotkeys: ${HOTKEY_MOD}+Shift+Space hides or shows me, ${HOTKEY_MOD}+Shift+X stops listening and vanishes. I keep running after the dashboard closes and the hotkeys keep working. "Turn off Companion" on the Knot > Companion pane removes me completely and releases the hotkeys until turned back on there.`;
 
 // The one sentence for "there is no AI to answer", pointing at the checklist.
-const NO_KEY_COPY = 'No AI is set up yet. Paste your Groq API key from console.groq.com on the dashboard, under Settings, Keys. The checklist there tests it.';
+const NO_KEY_COPY = 'No AI is set up yet. Paste your NVIDIA API key from build.nvidia.com on the dashboard, under Settings, Keys. The checklist there tests it.';
 
 // What the Knot tells someone who asks which keys they need. Voice commands have run on the built-in
 // rules with no key since 0.1.7 (src/reflex/rules.js).
@@ -242,7 +242,7 @@ function keysGuide() {
   // On a Mac the quick commands and Hands press keys through the Swift helper (companion/src/hands/mac.js),
   // which macOS lets do so only with the Accessibility permission; Hands also has its Settings switch.
   const voice = IS_MAC ? 'Talking to the Knot needs no key: the words are turned into text on this Mac. Voice commands such as opening an app, typing, searching, a new tab or closing one need no key either; the first one that presses a key asks for the Mac\'s Accessibility permission. Hands, the Knot clicking and typing in apps for you, is a switch in Settings and needs the Mac\'s Accessibility permission.' : 'Voice commands such as opening an app, typing and searching need no key.';
-  const own = 'Answers and pointing use your Groq API key from console.groq.com, set in Settings, Keys. Claude Code on this computer answers with no key at all.';
+  const own = 'Answers and pointing use your NVIDIA API key from build.nvidia.com, set in Settings, Keys. Claude Code on this computer answers with no key at all.';
   return own + ' ' + voice;
 }
 
@@ -2722,7 +2722,7 @@ function overlayPatch(patch) {
     else if (key === 'knotCorner' && KNOT_CORNERS.has(value)) clean[key] = value;
     else if (key === 'apiKeys' && value && typeof value === 'object') {
       clean.apiKeys = {};
-      for (const k of ['gemini', 'anthropic', 'openai', 'groq']) if (typeof value[k] === 'string' && value[k].length <= 4096) clean.apiKeys[k] = value[k].trim();
+      for (const k of ['gemini', 'anthropic', 'openai', 'nvidia']) if (typeof value[k] === 'string' && value[k].length <= 4096) clean.apiKeys[k] = value[k].trim();
     }
   }
   return clean;
@@ -5057,9 +5057,11 @@ function getListener() {
       log: (m) => console.log(m),
       onCommand: (text, meta) => {
         if (!ptt.held || !earlyVoiceCommand(text)) return false;
+        // Do NOT consume/return true for early voice commands before final transcription.
+        // The PTT key must not execute commands before the final transcription reaches the composer.
         heardSegment(text);
         ptt.finals++;
-        return true;
+        return false;
       },
       onPartial: (text, meta) => { showHeard(text); if (ptt.heldText || heardBack(text) || selection || assignment?.isOn() || classifyAsk(text, false)) return; if (morningAskPending() || layerWords(text)) return; if (parseRecallAsk(text)) { warmRecallBrain(); return; } earlyGuideRead(text, 'voice'); if (!state.busy && !ownPath(text) && !handsClaims(text) && !handsFollowUp(text) && !(agent && agent.active())) getReflex().handle(text, { final: false, uttId: meta && meta.seg, keyed: !OPEN_MIC }).catch(() => {}); },
       // Names whisper should know: the product, and the people and courses in memory.
@@ -5382,7 +5384,8 @@ async function pttStop(reason) {
   console.log('[ptt] ' + (Date.now() - t0) + 'ms via ' + (res && res.provider || '?') + ': ' + (text ? JSON.stringify(text) : '(nothing)') + (reason ? ' [' + reason + ']' : ''));
   if (!text && res && res.error) routeLog('ptt: transcription failed via ' + (res.error.provider || '?') + ': ' + String(res.error.message || '').slice(0, 200));
   if (!text) { flash(res && res.error ? (IS_MAC ? MAC_STT_FAILED : 'Transcription failed: ' + String(res.error.message || '').slice(0, 200)) : 'I did not catch that.', 3500); restoreKnotState(); return; }
-  routeUtterance(text, 'voice');
+  // Send draft to composer via voice:text; routeUtterance is NOT called before Enter
+  send('voice:text', { text, heardAt: Date.now() });
 }
 
 // -------- dictation: hold Ctrl + Win, speak, let go --------

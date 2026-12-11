@@ -34,7 +34,7 @@ module.exports = {
     '!companion/src/mac/**'],
   // The voice runtime (sherpa-onnx, N-API) must sit on disk, not inside the asar, to load.
   // Windows unpacks its own sherpa-onnx native addon and shared libraries.
-  asarUnpack: ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-win-x64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js'],
+  asarUnpack: ['node_modules/onnxruntime-node/**', 'node_modules/sherpa-onnx-node/**', 'node_modules/sherpa-onnx-win-x64/**', 'companion/src/voice/engine-worker.js', 'companion/src/voice/parakeet-worker.js', 'companion/src/win/ocr.ps1'],
   win: {
     target: base.win.target, icon: 'build/icon.ico', artifactName: 'Nus-Companion-Setup.${ext}',
     extraResources: [...base.win.extraResources,
@@ -55,5 +55,9 @@ module.exports = {
   // 0.1.38: on uninstall (never on an update), one anonymous app_exit {reason: uninstall}
   // row and the site's one question. companion/installer/uninstall.nsh.
   nsis: { ...base.nsis, shortcutName: 'Nus Companion', uninstallDisplayName: 'Nūs Companion', include: 'companion/installer/uninstall.nsh' },
-  publish: [{ provider: 'github', owner: 'potlakai', repo: 'nus-companion' }],
+  // afterPack hook: placeholder for any post-packaging steps (code signing,
+  // extra resource copying, etc.). Kept as a no-op today so unsigned Windows
+  // builds ship without SmartScreen signature complaints.
+  afterPack: function () {},
+  publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'nus-companion' }],
 };

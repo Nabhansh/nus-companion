@@ -1,11 +1,18 @@
 'use strict';
-const jev = require('../reflex/jev');
-function createWarm({ client = jev, now = Date.now } = {}) {
+// jev.js (TypeSafe reflex engine) was removed in Phase 2. createWarm's default
+// client is now a no-op stub: ready() returns false so the warm-up call never
+// fires, and noul() is a simple data constructor.
+const jevStub = {
+  ready: () => false,
+  systemOne: async () => null,
+  noul: (system) => ({ system, type: 'noul' }),
+};
+function createWarm({ client = jevStub, now = Date.now } = {}) {
   let last = -Infinity, running = false;
   return function warm() {
     if (!client.ready() || running || now() - last < 3000) return;
     last = now(); running = true;
-    Promise.resolve().then(() => client.systemOne({ state: { utterance: 'hello' }, questions: { warm: jev.noul('The utterance is a greeting.') }, timeoutMs: 1000, retries: 0 })).catch(() => {}).finally(() => { running = false; });
+    Promise.resolve().then(() => client.systemOne({ state: { utterance: 'hello' }, questions: { warm: client.noul('The utterance is a greeting.') }, timeoutMs: 1000, retries: 0 })).catch(() => {}).finally(() => { running = false; });
   };
 }
 function words(s) { return String(s || '').toLowerCase().match(/[a-z]+|\d+(?:\.\d+)?|[+\-*/^=<>]/g) || []; }

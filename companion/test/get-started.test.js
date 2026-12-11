@@ -44,8 +44,7 @@ test('provider failures become one sentence a person can act on (Apple review fi
   assert.match(gs.plainKeyError('cli', 'cli_timeout'), /too long/);
   assert.match(gs.plainKeyError('cli', 'not installed'), /not on this computer/);
   assert.match(gs.plainKeyError('anthropic', '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'), /did not accept/);
-  assert.match(gs.plainKeyError('typesafe', '401 Unauthorized'), /did not accept/);
-  for (const p of ['gemini', 'cli', 'anthropic', 'typesafe', 'other']) {
+  for (const p of ['gemini', 'cli', 'anthropic', 'other']) {
     const m = gs.plainKeyError(p, '{"weird":"thing"}');
     assert.doesNotMatch(m, /[{}"]/, p);
     assert.ok(m.length < 160, p);
@@ -55,7 +54,7 @@ test('provider failures become one sentence a person can act on (Apple review fi
 test('the answer source follows the Knot order; Claude Code counts only once it answered', () => {
   assert.equal(gs.answerSource({ keys: { gemini: 'x', anthropic: 'y' }, cli: true, cliOk: true }), 'gemini');
   assert.equal(gs.answerSource({ keys: { anthropic: 'y' } }), 'anthropic');
-  assert.equal(gs.answerSource({ keys: { nvidia: 'n' } }), 'nvidia');
+  assert.equal(gs.answerSource({ keys: { nvidia: 'nvidia-key' } }), 'nvidia');
   assert.equal(gs.answerSource({ cli: true, cliOk: false }), null, 'installed is not enough: it must have answered');
   assert.equal(gs.answerSource({ cli: true, cliOk: true }), 'claude-code');
 });
@@ -99,18 +98,18 @@ test('Get started adds no telemetry: the event list matches the contract and the
   assert.doesNotMatch(read('companion/src/get-started.js'), /track\(|onboardingStep\(/);
 });
 
-test('an Nvidia key can be pasted, tested and used from Home, without a restart', () => {
+test('a NVIDIA key can be pasted, tested and used from Home, without a restart', () => {
   const html = read('companion/home/index.html');
   const home = read('companion/home/home.js');
   const host = read('src/main-companion.js');
   const store = read('companion/src/store.js');
   for (const id of ['key-nvidia-home', 'nvidia-state', 'data-test="nvidia"', 'data-clear="nvidia"']) assert.ok(html.includes(id), id);
-  assert.match(home, /\['typesafe','nvidia'\]\)\$\('#key-'\+k\+'-home'\)\.value=''/);
+  assert.match(home, /\['nvidia'\]\)\$\('#key-'+k+'-home'\)\.value=''/);
   assert.match(host, /nvidia: \(\) => s\.apiKeys\.nvidia \? timed\(ping\('nvidia'\)\)/);
   assert.match(store, /setSettings\(patch\) \{ load\(\); data = deepMerge\(data, patch \|\| \{\}\); pickKeyedProvider\(data\);/);
   assert.match(gs.plainKeyError('nvidia', '401 Unauthorized'), /starts with nvapi-/);
   assert.match(gs.plainKeyError('nvidia', '429 Too Many Requests'), /free credits/);
-  assert.match(gs.plainKeyError('nvidia', 'TypeError: fetch failed'), /could not reach Nvidia/);
+  assert.match(gs.plainKeyError('nvidia', 'TypeError: fetch failed'), /could not reach NVIDIA/);
 });
 
 test('Test on a pasted key saves it first, so it never reads "Not set" (feedback 209, 246)', () => {

@@ -34,16 +34,19 @@ test('standalone establishes its profile and capture worker before Companion imp
   assert.match(s,/store\.setStandalone\(true\)/);
   assert.match(s,/flag: 'wx'/);assert.match(s,/ALLOWED_EXTERNAL\.has\(url\)/);
 });
-test('Jev accepts encrypted settings keys and environment wins without becoming an answer provider', () => {
-  const jev=require('../src/reflex/jev');const before=process.env.TYPESAFE_API_KEY;
-  try {delete process.env.TYPESAFE_API_KEY;jev.configure({apiKey:' x '});assert.equal(jev.ready(),true);assert.equal(jev.keySource(),'settings');process.env.TYPESAFE_API_KEY='e';assert.equal(jev.keySource(),'env');delete process.env.TYPESAFE_API_KEY;jev.configure({apiKey:''});assert.equal(jev.ready(),false);}
-  finally {jev.configure({apiKey:''});if(before===undefined)delete process.env.TYPESAFE_API_KEY;else process.env.TYPESAFE_API_KEY=before;}
-  const s=read('companion/src/store.js');assert.match(s,/typesafe: ''/);assert.doesNotMatch(s.match(/const validProviders = .*;/)[0],/typesafe/);
+test('the reflex engine runs on rules alone with no TypeSafe key', () => {
+  const before=process.env.TYPESAFE_API_KEY;
+  try {delete process.env.TYPESAFE_API_KEY;}
+  finally {if(before===undefined)delete process.env.TYPESAFE_API_KEY;else process.env.TYPESAFE_API_KEY=before;}
+  const s=read('companion/src/store.js');assert.doesNotMatch(s,/typesafe/);
+  const idx=read('companion/index.js');assert.doesNotMatch(idx,/require\(['"].*jev['"]/);assert.doesNotMatch(idx,/jev\./);
+  const rx=read('companion/src/reflex/index.js');assert.doesNotMatch(rx,/require\(['"].*jev['"]/);assert.doesNotMatch(rx,/jev\./);
+  assert.ok(!fs.existsSync(path.join(root,'companion','src','reflex','jev.js')), 'jev.js removed');
 });
 test('standalone renderer keeps desktop contracts and hides desktop-only copy', () => {
   const s=read('companion/renderer/renderer.js');assert.match(s,/_standalone/);assert.match(s,/desktopTour/);assert.match(s,/function showTourCard\(/);
   assert.match(read('companion/renderer/styles.css'),/html\.standalone \[data-desktop-only\]/);
-  assert.match(read('companion/renderer/index.html'),/id="key-typesafe"/);assert.match(read('companion/renderer/index.html'),/data-desktop-only/);
+  assert.doesNotMatch(read('companion/renderer/index.html'),/id="key-typesafe"/);assert.match(read('companion/renderer/index.html'),/data-desktop-only/);
   const html=read('companion/home/index.html');for(const view of ['map','saved','folders','settings'])assert.ok(html.includes('data-view="'+view+'"'));
   assert.doesNotMatch(read('companion/home/preload.js'),/companion:/);
   const main=read('companion/index.js');assert.match(main,/_founderTools/);assert.match(main,/if \(!ok\) reflexStarted = false/);assert.match(main,/Untrusted Companion caller/);

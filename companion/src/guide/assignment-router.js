@@ -1,7 +1,16 @@
 'use strict';
 
-const jevDefault = require('../reflex/jev');
 const { classifyAsk } = require('./assignment');
+// jev.js (TypeSafe reflex engine) was removed in Phase 2. The assignment router's
+// default client is now a no-op stub: obvious() covers the common commands via
+// regex, and anything not caught falls through to null/fallback rather than
+// crashing on a missing module.
+const jevDefault = {
+  ready: () => false,
+  systemOne: async () => null,
+  choice: (system, criteria) => ({ type: 'choice', system, criteria }),
+  noul: (system) => ({ system, type: 'noul' }),
+};
 const INTENTS = {
   mode_on: 'Turn on assignment or homework mode',
   mode_off: 'Stop assignment mode entirely',

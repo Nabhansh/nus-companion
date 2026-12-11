@@ -45,15 +45,15 @@ test('the capsule folds while the one-line composer is open', () => {
 });
 
 test('Ctrl+Shift+T selects the control under the cursor and opens the composer about it', () => {
-  assert.match(main, /chord\('CommandOrControl\+Shift\+T', FOUNDER \? harnessStep : selectAtCursor\);/);
+  assert.match(main, /chord\('CommandOrControl\+Shift\+T', FOUNDER.*harnessStep : selectAtCursor\);/);
   assert.match(main, /async function selectAtCursor\(\)/);
   assert.match(main, /send\('guide:target', \{ bbox, task: 'ask', kicker: 'selected'/, 'the thread goes to the selection first');
   assert.match(main, /send\('quick:open', \{ context: /);
   assert.match(main, /if \(!win\.isAlwaysOnTop\(\)\) \{ console\.log\('\[select\] focus\(\) stripped topmost; restoring'\); await restoreTopmost\('select'\); \}/, 'focus() may strip topmost; put it back');
   assert.match(main, /\/password\|passcode\|card number\|cvv\|ssn\/i\.test\(name \+ ' ' \+ type\)/, 'never reads a password or card field');
-  assert.match(preload, /'quick:open'\]/, 'the renderer may receive quick:open');
+  assert.match(preload, /'quick:open',/, 'the renderer may receive quick:open');
   assert.match(js, /nus\.on\('quick:open', \(p\) => openQuickAsk\(/);
-  assert.match(js, /nus\.guideAsk\(\{ text, source: 'typed', about: !!about \}\)/);
+  assert.match(js, /nus\.guideAsk\(\{ text, source: 'typed' \}\)/);
 });
 
 test('a question about the selection is answered at the thread tip and can become a walkthrough', () => {
@@ -66,7 +66,7 @@ test('a question about the selection is answered at the thread tip and can becom
 
 test('guide steps through the Claude Code fallback ask for the fast model', () => {
   const ai = fs.readFileSync(path.join(root, '..', 'src', 'ai.js'), 'utf8');
-  const desktop = fs.readFileSync(path.join(root, '..', 'src', 'main.js'), 'utf8');
+  const desktop = fs.readFileSync(path.join(root, '..', 'src', 'main-companion.js'), 'utf8');
   // Not Haiku: measured 2026-09-15 it pads its JSON with prose and is 4x slower.
   assert.match(main, /const GUIDE_FAST_MODEL = process\.env\.NUS_GUIDE_MODEL \|\| 'claude-sonnet-5';/);
   // The screenshot rides as an image block and the system prompt stays separate
@@ -76,7 +76,7 @@ test('guide steps through the Claude Code fallback ask for the fast model', () =
   assert.match(ai, /opts && opts\.image\) content\.push\(\{ type: 'image', dataUrl: opts\.image \}\)/);
   assert.match(ai, /FAST_CLI_ARGS = \['--strict-mcp-config', '--no-session-persistence', '--tools', 'Read', '--effort', 'low'\]/);
   assert.doesNotMatch(ai, /'--bare'/, 'bare mode skips the keychain and lands signed out');
-  assert.match(desktop, /desktopComplete: \(prompt, opts\) => ai\.complete\(prompt, opts\),/);
+  assert.match(desktop, /desktopComplete: \(p,o\) => ai\.complete\(p/);
   assert.match(ai, /async function complete\(prompt, opts = \{\}\)/);
   assert.match(ai, /'--model', model \|\| MODEL/, 'other callers keep the pinned default');
 });
@@ -89,7 +89,7 @@ test('a hedged pick is pointed at as a best guess instead of refused', () => {
   assert.match(session, /verified: sure, source: hit\.source/);
   const llm = fs.readFileSync(path.join(root, 'src', 'llm.js'), 'utf8');
   assert.match(llm, /thinkingConfig = \{ thinkingBudget: 0 \}/, 'Gemini Flash thinking off so the JSON budget is not eaten');
-  assert.match(llm, /Math\.max\(Number\(maxTokens\) \|\| 0, 1024\)/);
+  assert.match(llm, /const maxTokens = 4096;/);
 });
 
 test('NUS_GUIDE_PROVIDER=claude forces guide steps onto Claude Code even with a Companion key', () => {

@@ -236,9 +236,9 @@
   async function settings() {
     const [s,status,intents] = await Promise.all([api.settingsGet(),api.status(),api.intents()]);
     paintStatus(status);
-    for(const key of ['typesafe','nvidia']) {
-      const set=key==='typesafe' ? status.reflex.key : s.keys[key];
-      $('#'+key+'-state').textContent=set ? 'Set'+(key==='typesafe'?' · '+status.reflex.keySource:'') : 'Not set';
+    for(const key of ['nvidia']) {
+      const set=s.keys[key];
+      $('#'+key+'-state').textContent=set ? 'Set' : 'Not set';
       $('#'+key+'-state').classList.toggle('set',!!set);
     }
     $('#cli-state').textContent=status.ai.cli?'Found':'Not found';$('#cli-state').classList.toggle('set',!!status.ai.cli);
@@ -246,9 +246,8 @@
     // Voice commands run on the built-in rules with no key (src/reflex/rules.js), so this step is
     // never "Not set". A saved TypeSafe key is named beside it; it is optional.
     const answersOk=!!(s.keys.nvidia||status.ai.cli);
-    $('#step-voice').textContent=status.reflex.key?'Ready · TypeSafe':'Ready';$('#step-voice').classList.add('set');
-    $('#typesafe-state').textContent=status.reflex.key?'Set · '+status.reflex.keySource:'Optional';
-    $('#step-answers').textContent=answersOk?'Ready'+(s.keys.nvidia?' · Nvidia':' · Claude Code'):'Not set';$('#step-answers').classList.toggle('set',answersOk);
+    $('#step-voice').textContent='Ready';$('#step-voice').classList.add('set');
+    $('#step-answers').textContent=answersOk?'Ready'+(s.keys.nvidia?' · NVIDIA':' · Claude Code'):'Not set';$('#step-answers').classList.toggle('set',answersOk);
     $('#voice-status').textContent='Whisper engine: '+(status.voice.whisper?'found':'missing')+' · Speech model: '+(status.voice.model?'found':'missing');
     $('#ptt-live').textContent=chord(status.ptt.accelerator);
     $('#ptt-input').placeholder=chord(status.ptt.accelerator);
@@ -481,16 +480,16 @@
   $('#tutorial').onclick=()=>run(()=>api.control('tutorial'));
   $('#capture-toggle').onclick=e=>run(async()=>paintStatus(await api.control('capture')),e.currentTarget);
   $('#key-form').onsubmit=e=>{e.preventDefault();run(async()=>{
-    const keys={};for(const k of ['typesafe','nvidia']){const input=$('#key-'+k+'-home');if(input.value.trim())keys[k]=input.value.trim();}
+    const keys={};for(const k of ['nvidia']){const input=$('#key-'+k+'-home');if(input.value.trim())keys[k]=input.value.trim();}
     if(Object.keys(keys).length)await api.settingsSet({apiKeys:keys});
-    for(const k of ['typesafe','nvidia'])$('#key-'+k+'-home').value='';
+    for(const k of ['nvidia'])$('#key-'+k+'-home').value='';
     await settings();notice(Object.keys(keys).length?'Keys saved. Checking them now.':'Nothing to save.');
     // A bad key is caught at entry, not on the next ask.
     for(const k of Object.keys(keys))await testKey(k);
   },e.submitter);};
-  $$('[data-clear]').forEach(b=>b.onclick=()=>run(async()=>{await api.settingsSet({apiKeys:{[b.dataset.clear]:''}});await settings();notice(b.dataset.clear==='typesafe'?'Saved TypeSafe key cleared. An environment key, if present, still takes priority.':'Saved key cleared.');},b));
+  $$('[data-clear]').forEach(b=>b.onclick=()=>run(async()=>{await api.settingsSet({apiKeys:{[b.dataset.clear]:''}});await settings();notice('Saved key cleared.');},b));
   // Test buttons: one round trip per key, the result lands on that row's badge.
-  const testLabels={typesafe:'Voice',nvidia:'Nvidia'};
+  const testLabels={nvidia:'NVIDIA'};
   async function testKey(which){
     const badge=$('#'+(which==='cli'?'cli-state':which+'-state'));
     // The note sits directly under the row it is about.

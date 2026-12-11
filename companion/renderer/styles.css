@@ -944,8 +944,11 @@ body:has(#tour:not(.hidden)) #toolbar #knot-bloom { opacity: 0 !important; trans
 }
 #quick-input {
   flex: 1; min-width: 0; border: 0; outline: none; background: transparent;
-  color: var(--tx-1); font-family: var(--font); font-size: 14px; line-height: 26px;
+  color: var(--tx-1); font-family: var(--font); font-size: 14px; line-height: 1.5;
   -webkit-user-select: text; user-select: text;
+  resize: vertical;
+  min-height: 36px;
+  height: auto;
 }
 #quick-input::placeholder { color: rgba(243,240,232,.42); }
 #quick-more {

@@ -15,17 +15,20 @@ test('nothing the person or the model reads says a TypeSafe key is needed', () =
     assert.doesNotMatch(text, /Needs one TypeSafe key/, name);
     assert.doesNotMatch(text, /Two things to unlock/, name);
     assert.doesNotMatch(text, /Add a TypeSafe key for Jev/, name);
+    assert.doesNotMatch(text, /TypeSafe/, name);
+    assert.doesNotMatch(text, /jev/, name);
+    assert.doesNotMatch(text, /typesafe/, name);
+    assert.doesNotMatch(text, /typesafe\.ai/, name);
   }
   assert.match(html, /Works with no key\./);
-  assert.match(html, /TypeSafe <small>Optional\./);
   assert.match(home, /\$\('#step-voice'\)\.classList\.add\('set'\)/, 'voice commands are always ready');
 });
 
 test('the Knot\'s guide says no key is needed, and voice commands need none either way', () => {
   const index = read('companion/index.js');
   assert.match(index, /function keysGuide\(\)/);
-  assert.match(index, /Answers and pointing use your NVIDIA API key from build\.nvidia\.com/);
-  assert.match(index, /Voice commands such as opening an app, typing and searching need no key\. A TypeSafe key in Settings, Keys is optional\./);
+  assert.match(index, /Voice commands such as opening an app, typing and searching need no key\./);
   assert.match(index, /keysGuide\(\) \+ ' ' \+/, 'appGuide uses it');
-  assert.doesNotMatch(index.slice(index.indexOf('function keysGuide'), index.indexOf('function appGuide')), /—/);
+  assert.doesNotMatch(index.slice(index.indexOf('function keysGuide'), index.indexOf('function appGuide')), /TypeSafe/);
+  assert.doesNotMatch(index, /jev/);
 });

@@ -8,7 +8,15 @@
 // its word-count gate. Pure apart from the injected client.
 'use strict';
 
-const jevDefault = require('../reflex/jev');
+// jev.js (TypeSafe reflex engine) was removed in Phase 2. problemGate's default
+// client is now a no-op stub: ready() returns false so the gate never fires,
+// callers fall back to their word-count gate.
+const jevDefault = {
+  ready: () => false,
+  systemOne: async () => null,
+  choice: (system, criteria) => ({ type: 'choice', system, criteria }),
+  noul: (system) => ({ system, type: 'noul' }),
+};
 
 const DEADLINE_MS = 1200;
 const TEXT_CLIP = 1800;

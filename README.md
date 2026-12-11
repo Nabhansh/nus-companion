@@ -2,7 +2,7 @@
 
 Ask about your screen by voice or text. The Knot points, guides and can act.
 
-![The first run: Nūs opens Notepad and types a hello, then the Knot says hi from the corner of the screen](https://raw.githubusercontent.com/potlakai/nus-companion/main/docs/first-run.png)
+![The first run: Nūs opens Notepad and types a hello, then the Knot says hi from the corner of the screen](https://raw.githubusercontent.com/Nabhansh/nus-companion/main/docs/first-run.png)
 
 The first time you start it, Nūs opens Notepad, types this, and the Knot says
 hello from the corner of your screen.
@@ -14,16 +14,16 @@ place, walks you through it step by step, or does it for you with Hands.
 ## Get it
 
 Download the installer from the
-[latest release](https://github.com/potlakai/nus-companion/releases/latest),
-or from https://potlakai.github.io/nus.
+[latest release](https://github.com/Nabhansh/nus-companion/releases/latest),
+or from https://nabhansh.github.io/nus.
 Windows 10 and 11, x64. The installer is not code-signed yet, so Windows
 SmartScreen may ask you to confirm.
 
 ## Who answers
 
-NVIDIA NIM (https://integrate.api.nvidia.com/v1, model
-nvidia/nemotron-3.5-super-vl-120b-a12b), using your own NVIDIA API key
-(`nvapi-...`) from build.nvidia.com. Enter it in Settings, Keys. Speech to
+Groq API (https://api.groq.com/openai/v1, model
+llama-3.3-70b-versatile), using your own Groq API key
+(`gsk-...`) from console.groq.com. Enter it in Settings, Keys. Speech to
 text, text to speech and search over your own notes run on this computer.
 
 ## What Nūs collects

@@ -27,7 +27,7 @@
   <!-- The quick ask: one quiet line by the Knot. Click the Knot, type, Enter.
        Voice is optional; this is the everyday path. -->
   <div id="quick-ask" class="glass no-drag hidden" role="dialog" aria-label="Ask Nūs">
-    <input id="quick-input" type="text" placeholder="What do you need help with?" spellcheck="false" autocomplete="off" />
+    <textarea id="quick-input" placeholder="What do you need help with?" spellcheck="false" autocomplete="off"></textarea>
     <button id="quick-more" type="button" title="Open the full sheet" aria-label="Open the full sheet">&#8943;</button>
   </div>
   <!-- App hint: three words by the Knot when the front app has kept
@@ -160,8 +160,6 @@
       <div class="s-body">
         <div data-desktop-only id="nus-link-status" class="nus-link-status">Checking Nūs desktop context…</div>
 
-        <label class="s-label" data-standalone-only>TypeSafe key <span class="s-hint">for Jev, the voice-to-action layer · typesafe.ai</span></label>
-        <div class="s-field" data-standalone-only><span>TypeSafe</span><input id="key-typesafe" type="password" autocomplete="off" /></div>
         <p class="s-note" data-standalone-only>Settings on the dashboard also has the live talk key, privacy choices, and speech model status.</p>
         <label class="s-label">Gemini API key <span class="s-hint">free at aistudio.google.com/apikey · stored locally and encrypted</span></label>
         <p class="s-note" data-desktop-only>Only needed for AI answers and listening: <b>"What should I do?" works with no key at all</b>, straight from your semester. One free Gemini key covers both answers and speech-to-text. Also settable in the desktop app under Settings, Companion AI key.</p>
@@ -183,11 +181,11 @@
             <button data-provider="gemini">Gemini</button>
             <button data-provider="openai">OpenAI</button>
             <button data-provider="anthropic">Anthropic</button>
-            <button data-provider="nvidia">Nvidia</button>
+            <button data-provider="nvidia">NVIDIA</button>
           </div>
           <div class="s-field"><span>OpenAI</span><input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" /></div>
           <div class="s-field"><span>Anthropic</span><input id="key-anthropic" type="password" placeholder="sk-ant-..." autocomplete="off" /></div>
-          <div class="s-field"><span>Nvidia</span><input id="key-nvidia" type="password" placeholder="nvapi-..." autocomplete="off" /></div>
+          <div class="s-field"><span>NVIDIA</span><input id="key-nvidia" type="password" placeholder="nvapi-..." autocomplete="off" /></div>
           <label class="s-label">Models <span class="s-hint">fast = Smart off · smart = Smart on</span></label>
           <div class="s-field"><span>Fast</span><input id="model-fast" type="text" autocomplete="off" /></div>
           <div class="s-field"><span>Smart</span><input id="model-smart" type="text" autocomplete="off" /></div>

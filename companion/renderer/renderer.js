@@ -622,17 +622,26 @@
   input.addEventListener('blur', () => { composer.classList.remove('focused'); syncPlaceholder(); });
   $('#input-area').addEventListener('click', () => input.focus());
 
+  // Duplicate prevention: never send the same text twice within the dedup window,
+  // so a voice transcript that lands in the composer and a quick Enter don't fire it twice.
+  let lastSentText = '';
+  let lastSentAt = 0;
+  const DEDUP_WINDOW_MS = 2000;
   function send() {
     const text = input.value.trim();
     // An empty send is the guide verb on the desktop; standalone has no plan
     // source, so it is simply nothing.
     if (!text) { if (!standalone) runMode('guide', ''); return; }
+    const now = Date.now();
+    if (text === lastSentText && now - lastSentAt < DEDUP_WINDOW_MS) { input.value = ''; syncPlaceholder(); return; }
+    lastSentText = text; lastSentAt = now;
     input.value = ''; syncPlaceholder();
     ack();
     // While rehearsing, what you type is your spoken line, not a question.
     runMode(sparring ? 'spar' : 'ask', text);
   }
   $('#send-btn').addEventListener('click', send);
+  input.addEventListener('input', () => { syncPlaceholder(); lastSentText = ''; lastSentAt = 0; });
   input.addEventListener('keydown', (e) => {
     // Full-vault query. Bound here rather than globally because it needs the
     // composer text. Slow (15 to 30s), so it is a between-calls tool. Desktop
@@ -650,7 +659,21 @@
     if (!standalone && captured.accelerator && captured.accelerator.toLowerCase() === assistShortcut.toLowerCase()) {
       e.preventDefault(); runMode('guide', ''); return;
     }
-    if (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); send(); }
+    if (e.key === 'Enter') {
+      // Ctrl+Enter, Alt+Enter, Meta+Enter must not submit
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.shiftKey) {
+        // Shift+Insert newline; do not prevent default, let the textarea handle it
+        return;
+      }
+      e.preventDefault();
+      send();
+      return;
+    }
+    if (e.key === 'Shift') {
+      // Standalone Shift press: allow default behavior
+      return;
+    }
   });
 
   // The Knot: while a thread is out, one click winds it back. Otherwise it
@@ -1005,6 +1028,24 @@
     if (active) { setMicError(''); startWave(); startMic(); startSystemAudio(); }
     else { stopWave(); stopMic(); stopSystemAudio(); }
   });
+  // A PTT transcript lands in the composer so the person can see what was heard,
+  // edit it, and press Enter to send — or just let it go. Focus follows so the
+  // next key is typing, not hunting for the field.
+  nus.on('voice:text', ({ text }) => {
+    if (!text) return;
+    if (islandOn) {
+      // Island Mode: populate the quick composer #quick-input
+      const qi = $('#quick-input');
+      qi.value = String(text);
+      qi.focus();
+    } else {
+      // Regular mode: populate the composer #input
+      input.value = String(text);
+      syncPlaceholder();
+      input.focus();
+    }
+  });
+
   nus.on('llm:start', ({ userBubble, small }) => {
     ensureAck();
     clearAck();
@@ -1084,7 +1125,6 @@
     document.querySelectorAll('#provider-seg button').forEach((b) => b.classList.toggle('on', b.dataset.provider === settings.provider));
     $('#key-openai').value = settings.apiKeys.openai || '';
     $('#key-anthropic').value = settings.apiKeys.anthropic || '';
-    $('#key-typesafe').value = settings.apiKeys.typesafe || '';
     $('#key-gemini').value = settings.apiKeys.gemini || '';
     $('#key-nvidia').value = settings.apiKeys.nvidia || '';
     $('#resume-context').value = settings.resumeContext || '';
@@ -1155,7 +1195,7 @@
   });
   function statusText() {
     const k = settings.apiKeys;
-    const has = [k.openai && 'OpenAI', k.anthropic && 'Anthropic', k.gemini && 'Gemini', k.nvidia && 'Nvidia'].filter(Boolean);
+    const has = [k.openai && 'OpenAI', k.anthropic && 'Anthropic', k.gemini && 'Gemini', k.nvidia && 'NVIDIA'].filter(Boolean);
     const stt = k.openai ? 'Whisper' : (k.gemini ? 'Gemini' : 'none');
     const base = 'Active: ' + settings.provider + ' · keys: ' + (has.join(', ') || 'none set') + ' · transcription: ' + stt;
     return (settings._migrationNote && !has.length) ? settings._migrationNote + '\n' + base : base;
@@ -1167,8 +1207,21 @@
     $('#model-fast').value = m.fast; $('#model-smart').value = m.smart;
     $('#s-status').textContent = statusText();
   }));
+  // Island mode: populate #quick-input, Outside Island Mode: populate #input
+  function handleVoiceText({ text }) {
+    if (!text) return;
+    if (islandOn) {
+      const qi = $('#quick-input');
+      qi.value = String(text);
+      qi.focus();
+    } else {
+      input.value = String(text);
+      syncPlaceholder();
+      input.focus();
+    }
+  }
+  nus.on('voice:text', handleVoiceText);
   async function saveSettings() {
-    settings.apiKeys.typesafe = $('#key-typesafe').value.trim();
     settings.apiKeys.openai = $('#key-openai').value.trim();
     settings.apiKeys.anthropic = $('#key-anthropic').value.trim();
     settings.apiKeys.gemini = $('#key-gemini').value.trim();
@@ -2759,20 +2812,20 @@
   }
   quickInput.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeQuickAsk(); return; }
-    if (e.key !== 'Enter' || e.shiftKey) return;
-    e.preventDefault();
-    const text = quickInput.value.trim();
-    const about = quickAbout;
-    const toPranav = quickFeedback;
-    const address = quickContact;
-    if (address) { closeQuickAsk(); if (text && nus.guideAsk) nus.guideAsk({ text, source: 'typed', contact: true }); return; }
-    if (!text) { closeQuickAsk(); if (!about && !toPranav && !standalone) runMode('guide', ''); return; }
-    if (toPranav) { closeQuickAsk(); if (nus.guideAsk) nus.guideAsk({ text, source: 'typed', feedback: true }); return; }
-    // The acknowledgement comes first, inside the frame of the keypress; the
-    // line closes alongside it.
-    ack();
-    closeQuickAsk();
-    if (nus.guideAsk) nus.guideAsk({ text, source: 'typed', about: !!about });
+    if (e.key === 'Enter') {
+      // Ctrl+Enter, Alt+Enter, Meta+Enter must not submit
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      const text = quickInput.value.trim();
+      if (!text) { closeQuickAsk(); if (!quickAbout && !quickFeedback && !standalone) runMode('guide', ''); return; }
+      if (nus.guideAsk) nus.guideAsk({ text, source: 'typed' });
+      return;
+    }
+    if (e.key === 'Shift') {
+      // Shift+Enter: allow newline insertion by not preventing default
+      // The browser will insert a newline in the textarea
+      return;
+    }
   });
   // Ctrl+Shift+T (main): the thread is already on the control under the
   // cursor; the composer opens for a question about it.
@@ -3386,7 +3439,9 @@
   notchPanelEl.addEventListener('animationend', reportNotchPanelRect);
   npAsk.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeNotchPanel(true); return; }
-    if (e.key !== 'Enter' || e.shiftKey) return;
+    // Ctrl+Enter, Alt+Enter, Meta+Enter must not submit
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key !== 'ENTER' || e.shiftKey) return;
     e.preventDefault();
     const text = npAsk.value.trim();
     if (!text) return;
@@ -3910,7 +3965,7 @@ function createPreviewBridge() {
   document.documentElement.classList.add('preview-mode');
   const listeners = new Map();
   const settings = {
-    provider: 'gemini', apiKeys: { openai: '', anthropic: '', gemini: '', nvidia: '', typesafe: '' },
+    provider: 'gemini', apiKeys: { openai: '', anthropic: '', gemini: '' },
     models: { gemini: { fast: 'gemini-2.0-flash', smart: 'gemini-2.5-pro' } },
     shortcuts: { assist: 'CommandOrControl+Return' }, smart: false, onboarded: true,
     resumeContext: '', packPath: '', sparPath: '', speakReplies: false, shareNusContextWithProvider: false,

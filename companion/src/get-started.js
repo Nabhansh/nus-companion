@@ -47,11 +47,11 @@ function plainKeyError(provider, raw) {
   }
   if (provider === 'nvidia') {
     if (/no key/i.test(text)) return 'Paste a key from build.nvidia.com first.';
-    if (net.test(text)) return 'Nūs could not reach Nvidia. Check your internet, then press Test again.';
-    if (/\b40[13]\b|unauthori[sz]ed|forbidden|invalid.{0,20}key/i.test(text)) return 'Nvidia did not accept this key. Copy it again from build.nvidia.com; it starts with nvapi-.';
-    if (/\b402\b|credit|quota|\b429\b|rate limit/i.test(text)) return 'This Nvidia key is out of free credits or hit its limit. Try again later, or use a free Gemini key.';
-    // 410 Gone: "The model ... has reached its end of life ... and is no longer available." (2026-11-16)
-    if (/\b404\b|\b410\b|not found|no longer available|end of life/i.test(text)) return 'Nvidia no longer offers the model Nūs asked for. Use a free Gemini key for now.';
+    if (net.test(text)) return 'Nūs could not reach NVIDIA. Check your internet, then press Test again.';
+    if (/\b40[13]\b|unauthori[sz]ed|forbidden|invalid.{0,20}key/i.test(text)) return 'NVIDIA did not accept this key. Copy it again from build.nvidia.com; it starts with nvapi- or similar.';
+    if (/\b402\b|credit|quota|\b429\b|rate limit/i.test(text)) return 'This NVIDIA key is out of free credits or hit its limit. Try again later, or use a free Gemini key.';
+    // 410 Gone: "The model ... has reached its end of life ... and is no longer available."
+    if (/\b404\b|\b410\b|not found|no longer available|end of life/i.test(text)) return 'NVIDIA no longer offers the model Nūs asked for. Use a free Gemini key for now.';
     return 'That key did not work. Copy it again from build.nvidia.com.';
   }
   if (provider === 'anthropic') {
@@ -61,12 +61,6 @@ function plainKeyError(provider, raw) {
     if (/authentication|invalid x-api-key|\b401\b/i.test(text)) return 'Anthropic did not accept this key. Copy it again from the Anthropic console; it starts with sk-ant-.';
     if (/rate limit|\b429\b|overloaded|\b529\b/i.test(text)) return 'Anthropic is busy or this key hit its limit. Try again in a minute.';
     return 'That key did not work. Copy it again from the Anthropic console.';
-  }
-  if (provider === 'typesafe') {
-    if (/no key/i.test(text)) return 'Paste a TypeSafe key first.';
-    if (net.test(text)) return 'Nūs could not reach TypeSafe. Check your internet, then press Test again.';
-    if (/\b401\b|\b403\b|unauthor|forbidden|invalid/i.test(text)) return 'TypeSafe did not accept this key. Copy it again from typesafe.ai.';
-    return 'The voice commands key did not work. Copy it again from typesafe.ai.';
   }
   return 'That did not work. Try again.';
 }
@@ -81,6 +75,6 @@ function answerSource({ keys = {}, cli = false, cliOk = false } = {}) {
   return null;
 }
 
-const SOURCE_LABELS = { gemini: 'Gemini', anthropic: 'Anthropic', nvidia: 'Nvidia', 'claude-code': 'Claude Code' };
+const SOURCE_LABELS = { gemini: 'Gemini', anthropic: 'Anthropic', nvidia: 'NVIDIA', 'claude-code': 'Claude Code' };
 
 module.exports = { AI_STUDIO_URL, SOURCE_LABELS, geminiKeyShape, plainKeyError, answerSource };

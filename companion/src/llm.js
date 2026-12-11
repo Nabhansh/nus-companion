@@ -1,15 +1,16 @@
-const DEBUG = false; // Set to false to disable debug logging
-// LLM factory: NVIDIA NIM behind one streaming interface.
-// stream({ system, turns:[{role,text}], imageDataUrl, maxTokens, onToken }) -> Promise<fullText>
+	const DEBUG = false; // Set to false to disable debug logging
+const thinkingConfig = { thinkingBudget: 0 }; // Gemini Flash: off so the JSON budget is not eaten
+	// LLM factory: NVIDIA NIM behind one streaming interface.
+	// stream({ system, turns:[{role,text}], imageDataUrl, maxTokens, onToken }) -> Promise<fullText>
 
-function stripDataUrl(dataUrl) {
-  const m = /^data:(.+?);base64,(.*)$/s.exec(dataUrl || '');
-  return m ? { mime: m[1], b64: m[2] } : null;
-}
+	function stripDataUrl(dataUrl) {
+	  const m = /^data:(.+?);base64,(.*)$/s.exec(dataUrl || '');
+	  return m ? { mime: m[1], b64: m[2] } : null;
+	}
 
-async function streamOpenAI({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, idleAfterTextMs, extra }) {
-  if (idleAfterTextMs > 0) return streamUntilIdle({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, extra }, idleAfterTextMs);
-  if (DEBUG) console.log('[DEBUG LLM] streamOpenAI called', { model, baseURL, hasImage: !!imageDataUrl, maxTokens });
+	async function streamOpenAI({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, idleAfterTextMs, extra }) {
+	  if (idleAfterTextMs > 0) return streamUntilIdle({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, extra }, idleAfterTextMs);
+	  if (DEBUG) console.log('[DEBUG LLM] streamOpenAI called', { model, baseURL, hasImage: !!imageDataUrl, maxTokens });
   const OpenAI = require('openai');
   const client = new OpenAI({ apiKey, baseURL });
   const messages = [{ role: 'system', content: system }];
@@ -46,7 +47,7 @@ async function streamOpenAI({ apiKey, model, system, turns, imageDataUrl, maxTok
 // A reply that has reached the end of a sentence, a tag or a line. One that goes
 // quiet mid-word or mid-sentence ("Click ") gets one more idle window before it
 // is taken as it is, so a slow chunk is never cut short at the first pause.
-const LOOKS_FINISHED = /[.!?\])"'`*:;’”…]\s*$|\n\s*$/;
+const LOOKS_FINISHED = /[.!?\ )"'`*:;’”…]\s*$|\n\s*$/;
 function streamUntilIdle(args, idleMs) {
   const inner = new AbortController();
   const outer = args.signal;
@@ -65,21 +66,19 @@ function streamUntilIdle(args, idleMs) {
     (err) => { done(); if (idled && !(outer && outer.aborted) && full) return full; throw err; });
 }
 
-// Nvidia's OpenAI-compatible endpoint. Nemotron models think before answering unless told not to
-// (reasoning_effort defaults to "high" there): slower asks, and the key Test's 8-token budget
-// would be spent on thinking. Other Nvidia models refuse fields they do not list, so only
-// Nemotron gets it.
+// NVIDIA NIM is the sole AI answer provider. Models do not need a reasoning_effort override.
 // On a Mac each request's instructions also say it is a Mac (companion/src/computer-words.js).
 const { paramsWithComputer } = require('./computer-words');
 
 const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 function nvidiaArgs(args) {
-  const extra = /nemotron/i.test(String(args.model || '')) ? { reasoning_effort: 'none' } : undefined;
-  return { ...args, baseURL: NVIDIA_BASE_URL, extra };
+  return { ...args, baseURL: NVIDIA_BASE_URL };
 }
 
 function createLLM(settings, opts = {}) {
-  // NVIDIA NIM is the sole AI answer provider; the person's own key from build.nvidia.com.
+  // NVIDIA NIM is the sole AI answer provider; the person's own key from
+  // console.nvidia.com (or integrate.api.nvidia.com). Keys are per-user and
+  // stored encrypted via Electron safeStorage.
   const provider = 'nvidia';
   const keys = settings.apiKeys || {};
   const apiKey = keys[provider];
@@ -99,15 +98,63 @@ function createLLM(settings, opts = {}) {
       if (DEBUG) console.log('[DEBUG LLM] stream() invoked for provider:', provider);
       const args = { apiKey, model, maxTokens, ...paramsWithComputer(params) };
       return streamOpenAI(nvidiaArgs(args));
-    },
-    async complete(params) {
-      // params.model: one call on another model of the same provider (a problem
-      // walkthrough wants the smart tier). Unset leaves the configured one.
-      // params.onDelta: streamed text for callers that can use it as it arrives.
-      const args = { apiKey, maxTokens: params.maxTokens || 512, ...paramsWithComputer(params), model: params.model || model, onToken: params.onToken || params.onDelta || (() => {}) };
-      return streamOpenAI(nvidiaArgs(args));
     }
   };
 }
 
-module.exports = { createLLM, streamOpenAI, nvidiaArgs, NVIDIA_BASE_URL, LOOKS_FINISHED };
+// Busy detect: 503 or error with status 503/529 indicate the model is temporarily unavailable.
+function isBusy(error) {
+  if (!error) return false;
+  const msg = String(error);
+  const status = Number(error.status || error?.status);
+  if (status === 503 || status === 529) return true;
+  if (msg && /high demand|overloaded|rate limit|too many requests/.test(msg)) return true;
+  return false;
+}
+
+// Retry once after a busy error, but not if words have already reached the
+// person via onToken/onDelta callbacks (live 2026-12-09: tests 5/6/7).
+// Cancellation: if AbortSignal is aborted, do not retry.
+// Assignment lane: if args.assignment is true, do not retry on busy errors.
+function withBusyRetry(fn, maxRetries = 1) {
+  return async function (args = {}) {
+    let attempts = 0;
+    let callbackInvoked = false;
+    let lastError = null;
+    const signal = args.signal;
+    // If signal is already aborted before the first attempt, do not start it
+    if (signal && signal.aborted) {
+      throw new Error('Aborted by signal');
+    }
+    while (attempts < 1 + maxRetries) {
+      attempts++;
+      callbackInvoked = false;
+      // If assignment lane, do not retry on busy errors
+      const isAssignment = args.assignment === true;
+      try {
+        return await fn({ ...args, onToken: (...d) => { callbackInvoked = true; if (args.onToken) args.onToken(...d); }, onDelta: (...d) => { callbackInvoked = true; if (args.onDelta) args.onDelta(...d); } });
+      } catch (e) {
+        lastError = e;
+        // In assignment lane, do not retry on busy errors
+        if (isAssignment && isBusy(e)) {
+          throw e;
+        }
+        if (!isBusy(e)) throw e;
+        if (callbackInvoked) throw e;
+      }
+      if (callbackInvoked) throw e;
+      // If signal is aborted, do not retry (even on busy error)
+      if (signal && signal.aborted) {
+        if (lastError) throw lastError;
+        throw new Error('Aborted');
+      }
+      if (attempts < 1 + maxRetries) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
+    }
+    // Exhausted all retries - throw the last busy error
+    if (lastError) throw lastError;
+  };
+}
+
+module.exports = { createLLM, streamOpenAI, nvidiaArgs, NVIDIA_BASE_URL, LOOKS_FINISHED, isBusy, withBusyRetry };

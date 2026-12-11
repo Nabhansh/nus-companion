@@ -4,7 +4,11 @@
 // text ("search norbert wiener") out of the words that were actually said.
 // Code owns the policy: what may fire on a half-finished sentence, what waits,
 // and what goes to the thinking model instead.
-const { choice, noul } = require('./jev');
+// jev.js (TypeSafe reflex engine) was removed in Phase 2. choice() and noul()
+// are simple data constructors used to build question objects for the reflex
+// layer. They no longer need an external client.
+function choice(system, criteria) { return { system, criteria, type: 'choice' }; }
+function noul(system) { return { system, type: 'noul' }; }
 const { soundsLike } = require('./soundslike');
 const { parseFocusCommand, looseFocusCommand } = require('./focus-guard');
 

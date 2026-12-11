@@ -13,7 +13,6 @@
 // on at most once per utterance, however many partials mention it.
 const fs = require('fs');
 const path = require('path');
-const jev = require('./jev');
 const { createRulesClient } = require('./rules');
 const PASS_FILLER = /^\s*(?:(?:alright|okay|ok|great|cool|nice|hmm+|uh+|um+|yeah|yes|no|right|so|well|hold on|one sec|wait|it's okay|its okay|never mind|nevermind|thanks|thank you)[\s.,!?]*)+$/i;
 const { route, splitClauses, typePayload, plainDictation, POLICY } = require('./router');
@@ -33,7 +32,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
   const say = log || (() => {});
   // With no classifier key the rules (src/reflex/rules.js) answer the same
   // questions, so the engine still runs: conservative, never a guess fired.
-  const client = jevClient || (jev.ready() || !rules ? jev : createRulesClient({ apps: () => apps }));
+  const client = jevClient || createRulesClient({ apps: () => apps });
   const exec = createExecutor({ probe, hands, shell, log: say, vaultDir, notesFile, spawnFn, refuseSite, launchApp, openIn });
   const session = { lastApp: '', lastSite: '', lastAction: '' };
   const cache = new Map();
@@ -77,7 +76,6 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
   }
 
   async function start() {
-    if (!client.ready()) { say('[reflex] off: no TypeSafe key (env TYPESAFE_API_KEY or Settings)'); return false; }
     apps = await loadCatalog(probe, say);
     say('[reflex] ready, ' + apps.length + ' apps');
     warm();
@@ -97,7 +95,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     warmJev();
   }
 
-  function enabled() { return client.ready() && process.env.NUS_REFLEX !== '0'; }
+  function enabled() { return process.env.NUS_REFLEX !== '0'; }
 
   async function decideClause(clause, final, keyed) {
     const key = (final ? 'F|' : 'P|') + (keyed ? 'K|' : '') + clause.toLowerCase();
@@ -178,26 +176,20 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
 
   // The words right after the offer. Jev decides yes, no, or "that was not an
   // answer" (a new command goes on to be handled normally).
+  const YES = /^(?:ye?s|yeah|yep|sure|ok(?:ay)?|please|do it|save it|save those|go ahead|right|absolutely)\b/i;
+  const NO = /^(?:no|nope|nah|not now|do not|don.t|no thanks|i.am good|never mind|nevermind|leave it)\b/i;
   async function answerOffer(text, offer) {
-    let reply = { choice: 'other', confidence: 0 };
-    try {
-      const r = await client.systemOne({
-        state: { asked: 'Want me to save that as a routine?', utterance: text },
-        questions: { reply: { type: 'choice', instructions: 'The assistant just asked the question in `asked`. `utterance` is what the person said next. Which is it?', criteria: {
-          yes: 'Agrees: yes, yeah, sure, save it, do it, okay, please',
-          no: 'Declines: no, nope, nah, not now, do not, no thanks, I am good',
-          other: 'Not an answer to the question: a new command, or talk about something else' } } },
-        log: say
-      });
-      reply = r.answers.reply || reply;
-    } catch (e) { say('[reflex] offer answer failed: ' + e.message); }
-    if (reply.choice === 'yes' && reply.confidence >= 0.6) {
+    const t = String(text || '').trim();
+    let reply = 'other';
+    if (YES.test(t)) reply = 'yes';
+    else if (NO.test(t)) reply = 'no';
+    if (reply === 'yes') {
       const saved = routines.save(routinesFile, offer.steps);
       say('[reflex] routine saved: ' + (saved ? saved.name + ' (' + saved.steps.length + ' steps)' : 'nothing to save'));
       if (onOfferClosed) onOfferClosed('saved', saved);
       return { consumed: true, answer: 'yes' };
     }
-    if (reply.choice === 'no' && reply.confidence >= 0.6) {
+    if (reply === 'no') {
       say('[reflex] routine declined');
       if (onOfferClosed) onOfferClosed('declined', null);
       return { consumed: true, answer: 'no' };
@@ -317,6 +309,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     // The talk key or the keyboard, not the open room mic (see router.js decide).
     const keyed = Boolean(opts && opts.keyed);
     if (!enabled()) return Promise.resolve({ handled: false, brainText: final ? text : null });
+    if (jevClient && !jevClient.ready()) return Promise.resolve({ handled: false, brainText: final ? text : null });
     text = withCarry(String(text || ''));
     if (final) {
       carry = { text: '', at: 0 };
