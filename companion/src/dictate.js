@@ -1,7 +1,7 @@
 'use strict';
 // Dictation (0.1.37 test, ventures/nus/conditor/dictate-0137/README.md): hold
 // Ctrl and Win, speak, let go, and the words go in wherever the text cursor is,
-// in any app. Speech runs on this computer (Parakeet, whisper as the fallback)
+// in any app. Speech runs on this computer with Whisper.
 // and the words go in through the Hands paste that Rewrite and "type ..." use,
 // which puts the old clipboard back. No AI model is asked, nothing is counted
 // against any allowance, and it works offline and with no sign-in.
@@ -106,7 +106,7 @@ function focusTakesText(f, opts) {
   if (SHELL_CLASSES.includes(cls)) return { text: 'no', why: 'desktop' };
   if (TERMINAL_CLASSES.includes(cls)) return { text: 'yes', why: 'terminal' };
   // A caret is the plainest sign (Notepad, Word, and the caret Chrome, Edge and
-  // Electron apps report: the Claude and ChatGPT boxes are a bare Group with one).
+  // Electron apps report: some assistant input boxes are a bare Group with one).
   if (f.caret) return { text: 'yes', why: 'caret' };
   if (NEVER_TYPES.includes(type)) return { text: 'no', why: type };
   if (f.hasValue) return f.readOnly === true ? { text: 'no', why: 'read-only ' + (type || 'field') } : { text: 'yes', why: (type || 'field') + ' value' };
@@ -127,7 +127,7 @@ function gateOpens(verdict, tourDictating) {
   return t === 'yes' || t === 'unknown' || (t === 'ours' && Boolean(tourDictating));
 }
 
-// Parakeet writes sentences with their own capitals and full stops; this only
+// Speech recognition writes sentences with their own capitals and full stops; this only
 // tidies the edges. '' when there is nothing worth putting in.
 function tidy(text) {
   const t = String(text || '').replace(/\s+/g, ' ').trim();

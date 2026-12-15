@@ -4,7 +4,7 @@
 //   - the Windows probe gave up for the whole day when its first ping missed 15 s
 //   - Fable was loaded again on a press only when picked by hand, so after its
 //     30 quiet minutes every reply was in the Windows voice
-//   - every talk-key press loaded Parakeet (650 MB) though that ask never waits for it
+//   - every talk-key press loaded Whisper (650 MB) though that ask never waits for it
 //   - a speech model download cut off by a shutdown began again from zero
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +17,6 @@ const { PassThrough } = require('node:stream');
 
 const { createProbe, PING_TRIES_MS } = require('../src/win/probe');
 const { createVoice, download } = require('../src/voice/index');
-const { createParakeet, pressLoads, PARAKEET_IDLE_UNLOAD_MS } = require('../src/voice/parakeet');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-cold-' + name + '-'));
@@ -100,16 +99,6 @@ test('a press loads Fable again whenever Fable is the voice, picked by hand or n
   assert.doesNotMatch(warm, /store\.getSettings\(\)\.voice &&/, 'no longer only a voice picked by hand');
 });
 
-// ---- Parakeet on the talk key -------------------------------------------------------
-test('a talk-key press loads Parakeet only in a run of asks; one ask on its own loads nothing', () => {
-  const now = 10 * 60 * 1000 * 6;
-  assert.equal(pressLoads({ ready: false, loading: false, lastPressAt: 0, now }), false, 'the first press since the start');
-  assert.equal(pressLoads({ ready: false, loading: false, lastPressAt: now - PARAKEET_IDLE_UNLOAD_MS - 1, now }), false, 'an ask on its own, minutes after the last');
-  assert.equal(pressLoads({ ready: false, loading: false, lastPressAt: now - 40 * 1000, now }), true, 'the second ask of a run');
-  assert.equal(pressLoads({ ready: true, loading: false, lastPressAt: 0, now }), true, 'loaded: the press keeps it');
-  assert.equal(pressLoads({ ready: false, loading: true, lastPressAt: 0, now }), true, 'on its way: the press keeps it');
-});
-
 // ---- a download cut off by a shutdown -------------------------------------------------
 function server(body, { honourRange = true, cutAt = 0 } = {}) {
   const ranges = [];
@@ -184,29 +173,6 @@ test('a download that ends short is never called finished, and the next try fini
   } finally { await srv.close(); }
 });
 
-test('a resumed download that does not check out is fetched once more from nothing before it counts as a bad file', async () => {
-  const root = tmp('pk');
-  const model = { url: 'https://example.invalid/pk.tar.bz2', sha256: 'good', bytes: 4, folder: 'pk', files: { 'a.bin': 3 } };
-  let fetches = 0;
-  const archive = path.join(root, 'pk.tar.bz2');
-  fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(archive + '.part', 'BA');
-  const p = createParakeet({ root, settings: { get: () => ({}) }, model,
-    fetchFn: async (url, file) => { fetches += 1; try { fs.unlinkSync(file + '.part'); } catch (_) { /* none */ } fs.writeFileSync(file, fetches === 1 ? 'BAD!' : 'GOOD'); },
-    hashFn: async (file) => (fs.readFileSync(file, 'utf8') === 'GOOD' ? 'good' : 'bad'),
-    unpackFn: async (file, into) => { fs.mkdirSync(path.join(into, 'pk'), { recursive: true }); fs.writeFileSync(path.join(into, 'pk', 'a.bin'), 'abc'); } });
-  const st = await p.install();
-  assert.equal(fetches, 2);
-  assert.equal(st.installed, true);
-  // With no kept part a bad file is a bad file, as before: one fetch, an error.
-  const root2 = tmp('pk2');
-  let tries = 0;
-  const q = createParakeet({ root: root2, settings: { get: () => ({}) }, model, fetchFn: async (url, file) => { tries += 1; fs.writeFileSync(file, 'BAD!'); }, hashFn: async () => 'bad', unpackFn: async () => {} });
-  await assert.rejects(q.install(), /expected hash/);
-  assert.equal(tries, 1);
-});
-
-// ---- the download's three limits (security review 2026-11-24) ---------------------------
 test('a part that is no use is started over once, never for ever', async () => {
   const dir = tmp('dl4');
   const file = path.join(dir, 'model.tar.bz2');

@@ -14,7 +14,7 @@
 //   node companion\verify-focus-guard.cjs --url https://www.youtube.com/shorts/ --feed Shorts
 //
 // Needs: the Companion running from launch-companion.ps1 (probe available,
-// Jev key optional: the phrases are read by code), Focus guard not switched off
+// local rules key optional: the phrases are read by code), Focus guard not switched off
 // in Settings, a default browser. Leaves the reopened Reels tab for you to close.
 'use strict';
 const fs = require('node:fs');

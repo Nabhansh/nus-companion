@@ -340,7 +340,7 @@ test('touch pad wiring: same controls as the hit test, in the page, in main, bef
   assert.match(main, /allowed: !\(agent && agent\.active\(\) && !agent\.asking\(\)\) && handsMouseOps === 0/, 'it stands aside exactly when the overlay does');
   assert.ok(main.indexOf('touchPad.tick(') < main.indexOf("if (!win || win.isDestroyed() || !win.isVisible()) return;\n    if (++topmostTick"), 'a hidden overlay still reaches the pad, which hides');
   assert.match(main, /if \(touchPad\) touchPad\.close\(\);\s+if \(win && !win\.isDestroyed\(\)\) win\.destroy\(\);/);
-  assert.match(html, /<script src="touch-forward\.js[^"]*"><\/script>\s+<script src="renderer\.js/);
+  assert.match(html, /<script src="touch-forward\.js[^"]*"><\/script>\s+<script src="island-draft\.js[^"]*"><\/script>\s+<script src="renderer\.js/);
   const pre = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
   assert.match(pre, /'touchpad:event'/);
   const padPre = fs.readFileSync(path.join(root, 'touch-pad-preload.js'), 'utf8');

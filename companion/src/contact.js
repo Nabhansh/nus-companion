@@ -11,8 +11,7 @@
 //
 // Where it goes: the same place the site's Mac waitlist goes (the feedback
 // notes in Supabase, through submit-feedback and its outbox), as a note with a
-// fixed first line and the address. It stays out of any answer path.
-// goes with it.
+// fixed first line and the address. No AI request is made from this path.
 //
 // The ruling still open: LINK_INSTALL. false (built): the address travels
 // alone, with no install id and no usage counts, so the anonymous stats stay

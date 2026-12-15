@@ -22,14 +22,8 @@ test('only a confident same or none stops the model; different and unsure go thr
   assert.equal(G.judge(null).verdict, 'unsure');
 });
 
-test('the gate has no opinion without a key, on a failure, or past its deadline', async () => {
-  const off = G.createProblemGate({ client: { ready: () => false, systemOne: async () => { throw new Error('never'); } } });
+test('the retired network gate stays disabled and returns no opinion', async () => {
+  const off = G.createProblemGate();
   assert.equal(off.enabled(), false);
   assert.equal(await off.judge({ text: 'x' }), null);
-  const failing = G.createProblemGate({ client: { ready: () => true, systemOne: async () => { throw new Error('jev 500'); } } });
-  assert.equal(await failing.judge({ text: 'x' }), null);
-  const ok = G.createProblemGate({ client: { ready: () => true, systemOne: async () => ({ answers: { screen: { choice: 'same', probabilities: { same: 0.95 } } }, ms: 210 }) } });
-  const j = await ok.judge({ previousProblem: 'p', text: 'p again' });
-  assert.equal(j.verdict, 'same');
-  assert.equal(j.ms, 210);
 });

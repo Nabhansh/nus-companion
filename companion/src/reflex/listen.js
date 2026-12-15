@@ -29,7 +29,6 @@ const CFG = {
   partialEveryMs: 300,   // new audio needed before another partial
   maxSegmentMs: 9000,    // a segment is force-ended here (audio context stays small)
   finalBudgetMs: 3000,   // a final the resident whisper has not answered by now: it has stalled, whisper-cli takes over
-  betterFinalBudgetMs: 1500, // Parakeet answers in about 0.3 s (voice/parakeet.js); past this whisper answers instead
   slowPartialMs: 700,    // a final waits no longer than this for a partial that heard everything (they take 200 to 400 ms)
   preRollMs: 200,        // keep a little quiet before the first loud chunk
   wholeBudgetMs: 3500    // the careful decode of a whole press (about 1.2 s measured); past this the fast words stand
@@ -146,11 +145,7 @@ function clean(text, audioMs) {
   return t.length > 1 ? t : '';
 }
 
-// finalEngine (optional, voice/parakeet.js): { name, wanted(), ready(), transcribe(pcm) -> words }.
-// When it is ready it answers every final, in place of whisper and of a reused
-// partial. Partials stay on whisper. Not loaded, an error, no words or over budget:
-// whisper answers at once, so a person is never left without words.
-function createListener({ userData, onPartial, onFinal, onCommand, log, transcribe, vocabulary, server: injectedServer, spawn: spawnFn, finalEngine }) {
+function createListener({ userData, onPartial, onFinal, onCommand, log, transcribe, vocabulary, server: injectedServer, spawn: spawnFn }) {
   const say = log || (() => {});
   const found = transcribe ? { exe: 'x', model: 'x' } : findWhisper(userData);
   // The resident whisper (src/whisper-server.js): about 0.25 s less per
@@ -189,21 +184,6 @@ function createListener({ userData, onPartial, onFinal, onCommand, log, transcri
     fs.writeFileSync(wav, wavBytes);
     try { return clean(await runWhisper(found.exe, found.model, wav, ms, budgetMs, promptFor(), onChild, spawnFn), ms); }
     finally { try { fs.unlinkSync(wav); } catch (_) {} }
-  }
-
-  const engineCan = (fn) => { try { return Boolean(finalEngine && finalEngine[fn]()); } catch (_) { return false; } };
-
-  // Resolves to { text } with the engine's words, or { why } when whisper must answer.
-  async function betterFinal(pcm, ms) {
-    let timer = null;
-    try {
-      const overBudget = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('over budget')), CFG.betterFinalBudgetMs); });
-      const words = await Promise.race([finalEngine.transcribe(pcm), overBudget]);
-      const text = clean(words, ms);
-      return text ? { text } : { why: 'no words' };
-    } catch (e) {
-      return { why: String((e && e.message) || e).slice(0, 80) };
-    } finally { clearTimeout(timer); }
   }
 
   function resetSegment() { seg = []; segMs = 0; speechMs = 0; quietMs = 0; lastPartialAtMs = 0; speechEndedAt = 0; gen++; }
@@ -260,7 +240,7 @@ function createListener({ userData, onPartial, onFinal, onCommand, log, transcri
       flight.ctl.abort();
     };
     const stoppable = (flight) => flight && !flight.stopped && (flight.child || server);
-    if (stoppable(inFlight) && inFlight.gen === mine && (inFlight.speechMs !== spoke || engineCan('ready'))) {
+    if (stoppable(inFlight) && inFlight.gen === mine && inFlight.speechMs !== spoke) {
       stop(inFlight);
       say('[listen] stale partial stopped (' + (reason === 'flush' ? 'at key up' : reason) + ')');
     }
@@ -282,31 +262,18 @@ function createListener({ userData, onPartial, onFinal, onCommand, log, transcri
       // 'flush' means the key came up and this is the end of what they said.
       if (onFinal) onFinal(whole, { heardAt, seg: mine, reason });
     };
-    const up = engineCan('ready');
-    const notUp = !up && engineCan('wanted') ? ', ' + finalEngine.name + ' not loaded' : '';
-    if (whole && !up) { reused(notUp, 0); return; }
+    if (whole) { reused('', 0); return; }
     busy = true;
     try {
-      const better = up ? await betterFinal(pcm, ms) : null;
-      if (session !== epoch) return;
-      if (better && better.text) {
-        say('[listen] final ' + (Date.now() - t0) + 'ms (' + reason + ', ' + Math.round(ms) + 'ms audio,' + levels + ', ' + finalEngine.name + ') "' + better.text + '"');
-        if (onFinal) onFinal(better.text, { heardAt, seg: mine, reason });
-        return;
-      }
-      const note = better ? ', ' + finalEngine.name + ' ' + better.why : notUp;
-      if (whole) { reused(note, better ? Date.now() - t0 : 0); return; }
       const text = await stt(pcm, ms);
       if (session !== epoch) return;
-      say('[listen] final ' + (Date.now() - t0) + 'ms (' + reason + ', ' + Math.round(ms) + 'ms audio,' + levels + ', whisper' + note + ') "' + text + '"');
+      say('[listen] final ' + (Date.now() - t0) + 'ms (' + reason + ', ' + Math.round(ms) + 'ms audio,' + levels + ', whisper) "' + text + '"');
       if (text && onFinal) onFinal(text, { heardAt, seg: mine, reason });
     } finally { busy = false; }
   }
 
   function push(chunk) {
-    if (!found.exe || !found.model) {
-      if (!finalEngine && !transcribe && !server) return;
-    }
+    if (!found.exe || !found.model) return;
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     const ms = buf.length / BYTES_PER_MS;
     const level = rms16(buf);
@@ -345,25 +312,10 @@ function createListener({ userData, onPartial, onFinal, onCommand, log, transcri
   // words, or '' when there is no answer worth having (no resident whisper, too
   // slow, nothing heard, or the hint list said back): the caller keeps what the
   // fast pass heard.
-  // With Parakeet loaded it hears the press instead: 15 of 16 of Pranav's
-  // clips at about 0.3 s against 13 or 14 at 1.3 s for the careful whisper
-  // (measured 2026-11-20); the careful whisper is the fallback.
+
   async function whole(pcm, { budgetMs = CFG.wholeBudgetMs } = {}) {
     if (!pcm || !pcm.length) return '';
     const ms = pcm.length / BYTES_PER_MS;
-    if (engineCan('ready')) {
-      const session = epoch;
-      const t0 = Date.now();
-      let timer = null;
-      try {
-        const overBudget = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('over budget')), budgetMs); });
-        const text = clean(await Promise.race([finalEngine.transcribe(pcm), overBudget]), ms);
-        if (session !== epoch) return '';
-        if (text) { say('[listen] whole press ' + (Date.now() - t0) + 'ms (' + Math.round(ms) + 'ms audio, ' + finalEngine.name + ') "' + text + '"'); return text; }
-        say('[listen] whole press: ' + finalEngine.name + ' heard nothing, whisper tries');
-      } catch (e) { say('[listen] whole press: ' + finalEngine.name + ' ' + String((e && e.message) || e).slice(0, 60) + ', whisper tries'); }
-      finally { clearTimeout(timer); }
-    }
     if (!server || server.status().state !== 'ready') return '';
     const session = epoch;
     while (busy) await new Promise((r) => setTimeout(r, 25));

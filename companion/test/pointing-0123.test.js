@@ -1,14 +1,13 @@
 'use strict';
-// Pointing measured on the quick model, 2026-11-15 (ventures/nus/conditor/pointing-0123):
+// Pointing regression checks from 2026-11-15 (ventures/nus/conditor/pointing-0123):
 //   - a reply that points AND says [DONE] ("this click finishes it") is pointed at, not dropped;
 //   - a box with its corner in pixels and its size in fractions is converted, not refused;
-//   - a model stream that sends all its text and then hangs ends with that text.
+//   - a stream that sends all its text and then hangs ends with that text.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('http');
 const { GuideSession, endsHere } = require('../src/guide/session');
 const { validatePoint } = require('../src/guide/pointing');
-const { streamOpenAI } = require('../src/llm');
+const { streamUntilIdle } = require('../src/llm');
 
 test('[DONE] ends the walk only when there is nothing left to click', () => {
   const el = { kind: 'element', id: 2 };
@@ -37,7 +36,7 @@ function harness(replies) {
   const g = new GuideSession({
     capture: async () => ({ dataUrl: 'data:image/png;base64,AAAA', width: 1280, height: 720, pxWidth: 1920, pxHeight: 1080, display: { bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 } }),
     probe,
-    llm: () => ({ ready: true, provider: 'nvidia', async complete() { return replies.shift(); } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete() { return replies.shift(); } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
@@ -66,39 +65,26 @@ test('a box with its corner in pixels and its size in fractions is converted', (
   assert.equal(validatePoint({ instruction: 'Click Theme.', target: { kind: 'bbox', x: 1117, y: 148, w: 0.06, h: 0.025 }, confidence: 0.95 }, []).ok, false);
 });
 
-// A local server speaking the chat-completions stream. hang: send the text, then nothing.
-function sse({ hang }) {
-  const server = http.createServer((req, res) => {
-    req.resume();
-    req.on('end', () => {
-      res.writeHead(200, { 'content-type': 'text/event-stream' });
-      const chunk = (d) => res.write('data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: d, finish_reason: null }] }) + '\n\n');
-      chunk({ role: 'assistant', content: '' });
-      for (const p of ['Click ', 'Insert.', '\n[POINT:3]']) chunk({ content: p });
-      if (hang) return; // the connection stays open
-      res.write('data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + '\n\n');
-      res.end('data: [DONE]\n\n');
-    });
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
+function script(chunks) {
+  return async ({ signal, onToken }) => {
+    let text = '';
+    for (const part of chunks) { text += part; onToken(part); }
+    await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+    return text;
+  };
 }
+function keepsEventLoop(promise) { const timer = setInterval(() => {}, 1000); return promise.finally(() => clearInterval(timer)); }
 
-test('a model stream that hangs after its text ends with that text', async () => {
-  const server = await sse({ hang: true });
-  try {
-    const t0 = Date.now();
-    const text = await streamOpenAI({ apiKey: 'test', model: 'm', system: 's', turns: [{ role: 'user', text: 'q' }], maxTokens: 50, onToken: () => {}, baseURL: 'http://127.0.0.1:' + server.address().port + '/v1', idleAfterTextMs: 300 });
-    assert.equal(text, 'Click Insert.\n[POINT:3]');
-    assert.ok(Date.now() - t0 < 3000);
-  } finally { server.closeAllConnections(); server.close(); }
+test('a stream that hangs after its text ends with that text', async () => {
+  const t0 = Date.now();
+  const text = await keepsEventLoop(streamUntilIdle({ apiKey: 'test', model: 'm', onToken: () => {} }, 300, script(['Click ', 'Insert.', '\n[POINT:3]'])));
+  assert.equal(text, 'Click Insert.\n[POINT:3]');
+  assert.ok(Date.now() - t0 < 3000);
 });
 
 test('a normal stream is read to its end, and a stop still stops it', async () => {
-  const server = await sse({ hang: false });
-  const base = 'http://127.0.0.1:' + server.address().port + '/v1';
-  try {
-    assert.equal(await streamOpenAI({ apiKey: 'test', model: 'm', system: 's', turns: [{ role: 'user', text: 'q' }], maxTokens: 50, onToken: () => {}, baseURL: base, idleAfterTextMs: 300 }), 'Click Insert.\n[POINT:3]');
-    const stop = new AbortController(); stop.abort();
-    await assert.rejects(streamOpenAI({ apiKey: 'test', model: 'm', system: 's', turns: [{ role: 'user', text: 'q' }], maxTokens: 50, onToken: () => {}, baseURL: base, signal: stop.signal, idleAfterTextMs: 300 }));
-  } finally { server.closeAllConnections(); server.close(); }
+  const normal = async ({ onToken }) => { onToken('Click Insert.'); return 'Click Insert.'; };
+  assert.equal(await streamUntilIdle({ onToken: () => {} }, 300, normal), 'Click Insert.');
+  const stop = new AbortController(); stop.abort();
+  await assert.rejects(streamUntilIdle({ signal: stop.signal }, 300, async () => 'stopped'));
 });

@@ -252,7 +252,6 @@ function seedIntegrations() {
     ['canvas', 'Canvas', 'needs_credentials', 'Requires your school Canvas domain and an approved OAuth client.'],
     ['blackboard', 'Blackboard', 'needs_admin', 'Requires an Anthology app registration and campus approval.'],
     ['chatgpt_export', 'ChatGPT history', 'ready', 'Import an exported JSON or HTML archive locally.'],
-    ['claude_export', 'Claude history', 'ready', 'Import exported JSON, HTML, Markdown, or text locally.'],
     ['google_docs', 'Google Docs', 'ready', 'Import downloaded Docs as PDF, DOCX, Markdown, or text.'],
     ['icloud_notes', 'iCloud Notes', 'ready', 'Import exported notes as HTML, Markdown, or text.'],
   ];

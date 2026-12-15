@@ -35,10 +35,10 @@ test('hedge buffers never mix and the losing request is aborted', async () => {
   }, {}, { hedgeAfterMs: 5, onToken: t => output.push(t) });
   assert.match(r, /second/); assert.equal(aborted, true); assert.equal(output.join('').includes('unfinished'), false);
 });
-test('429 is never retried and equivalence fails closed on Jev outage', async () => {
+test('429 is never retried and equivalence fails closed on local rules outage', async () => {
   let calls = 0;
   await assert.rejects(fastHedged(async () => { calls++; throw Object.assign(new Error('rate limit'), { status: 429 }); }, {}, { hedgeAfterMs: 5 }));
   assert.equal(calls, 1);
   assert.equal(await equivalent('x', 'y', { client: { ready: () => false } }), false);
-  assert.equal(await equivalent(' x − 2 ', 'x-2', { client: { ready() { throw new Error('no Jev'); } } }), true);
+  assert.equal(await equivalent(' x − 2 ', 'x-2', { client: { ready() { throw new Error('no local rules'); } } }), true);
 });

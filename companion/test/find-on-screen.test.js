@@ -157,7 +157,7 @@ function harness(opts = {}) {
   const g = new GuideSession({
     capture: async () => CAP,
     probe: { available: true, async request(op) { if (op === 'fg') return { hwnd: 7, title: 'Syllabus - Edge', process: 'msedge', pid: 5 }; if (op === 'uia.list') return { elements: [] }; return {}; }, async watch() { return { ok: true }; }, async unwatch() { return { ok: true }; }, status() { return { watching: null }; } },
-    llm: () => ({ ready: true, provider: 'nvidia', async complete(req) { prompts.push(req); return 'It is a syllabus. The late policy is strict.'; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(req) { prompts.push(req); return 'It is a syllabus. The late policy is strict.'; } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),

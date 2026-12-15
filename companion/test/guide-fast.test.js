@@ -1,6 +1,6 @@
 // The guide loop's speed work: timing, one front-window lookup per step, the
 // prefetched first read, and the quick pointer in shadow and live modes. The
-// model here is a promise the test resolves, so the order of "Jev answered",
+// model here is a promise the test resolves, so the order of "local rules answered",
 // "the person clicked" and "the model answered" is under control.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,7 +38,7 @@ function fakeProbe() {
   return probe;
 }
 
-// replies: values, Errors, or deferred()s. picks: what Jev "said", in order.
+// replies: values, Errors, or deferred()s. picks: what local rules "said", in order.
 function harness(replies, opts = {}) {
   const sent = [], logs = [], prompts = [], timings = [], fastLog = [], pickInputs = [];
   let hashN = 0, clock = 1000, same = Boolean(opts.sameScreen);
@@ -48,7 +48,7 @@ function harness(replies, opts = {}) {
     capture: async () => CAP,
     probe,
     // The streaming callback is a fresh closure per step; the prompts kept here are what the model is asked.
-    llm: () => ({ ready: true, provider: 'gemini', async complete(args) { const { onDelta, ...asked } = args; prompts.push(asked); const r = replies.shift(); if (r && r.promise) return r.promise; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(args) { const { onDelta, ...asked } = args; prompts.push(asked); const r = replies.shift(); if (r && r.promise) return r.promise; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
@@ -59,7 +59,7 @@ function harness(replies, opts = {}) {
     now: () => (opts.ticking ? (clock += 7) : clock),
     walkthroughs: opts.walkthroughs || null,
     snapshot: opts.snapshot || null,
-    fastPoint: opts.mode ? { mode: () => opts.mode, pick: async (input) => { pickInputs.push(input); if (opts.pickThrows) throw new Error('jev down'); return picks.shift() || pickOf(ELEMENTS[0], { accept: false, reason: 'none', element: null, key: 'none' }); } } : null,
+    fastPoint: opts.mode ? { mode: () => opts.mode, pick: async (input) => { pickInputs.push(input); if (opts.pickThrows) throw new Error('rules down'); return picks.shift() || pickOf(ELEMENTS[0], { accept: false, reason: 'none', element: null, key: 'none' }); } } : null,
     planMode: () => opts.plan || '',
     onTiming: (r) => timings.push(r),
     onFast: (r) => fastLog.push(r),
@@ -75,9 +75,9 @@ test('every step leaves one timing line with every stage in it', async () => {
   const { g, logs, timings } = harness([POINT1], { ticking: true });
   await g.start('submit my essay', 'typed', { askedAt: 900 });
   const line = logs.find((l) => /^timing step=1 /.test(l));
-  assert.match(line, /how=ask end=point wait=\d+ fg=\d+ cap=\d+ uia=\d+\(2,480,full,210ms\) jev=- model=\d+ recon=\d+ point=\d+ total=\d+ prefetch=off via gemini/);
+  assert.match(line, /how=ask end=point wait=\d+ fg=\d+ cap=\d+ uia=\d+\(2,480,full,210ms\) rules=- model=\d+ recon=\d+ point=\d+ total=\d+ prefetch=off via groq/);
   assert.equal(timings.length, 1);
-  for (const k of ['step', 'how', 'end', 'wait', 'fg', 'cap', 'uia', 'uiaInfo', 'jev', 'model', 'recon', 'point', 'total', 'prefetch', 'provider']) assert.ok(k in timings[0], k);
+  for (const k of ['step', 'how', 'end', 'wait', 'fg', 'cap', 'uia', 'uiaInfo', 'rules', 'model', 'recon', 'point', 'total', 'prefetch', 'provider']) assert.ok(k in timings[0], k);
   assert.ok(timings[0].wait >= 100, 'the wait before the guide even started is counted');
   g.onArrived();
   assert.ok(logs.some((l) => /^timing step=1 arrive=\d+ total=\d+/.test(l)));
@@ -118,15 +118,15 @@ test('the screenshot is taken while the probe is busy, not after it', async () =
   g.dismiss('test');
 });
 
-test('Jev is asked as soon as the control list is in, not after the screenshot', async () => {
+test('local rules is asked as soon as the control list is in, not after the screenshot', async () => {
   const order = [];
   const h = harness([POINT1], { mode: 'shadow', picks: [pickOf(ELEMENTS[0])] });
   h.g.d.capture = async () => { await tick(40); order.push('capture:end'); return CAP; };
   const pick = h.g.d.fastPoint.pick;
-  h.g.d.fastPoint.pick = async (input) => { order.push('jev:asked'); return pick(input); };
+  h.g.d.fastPoint.pick = async (input) => { order.push('rules:asked'); return pick(input); };
   await h.g.start('submit my essay', 'typed');
-  assert.deepEqual(order, ['jev:asked', 'capture:end']);
-  // Jev gets the probe's list with each control placed inside its own window.
+  assert.deepEqual(order, ['rules:asked', 'capture:end']);
+  // local rules gets the probe's list with each control placed inside its own window.
   assert.deepEqual(h.pickInputs[0].elements.map((e) => e.id), [1, 2]);
   assert.deepEqual(h.pickInputs[0].window, { title: 'Canvas - Chrome', process: 'chrome' });
   h.g.dismiss('test');
@@ -215,7 +215,7 @@ test('shadow mode: the renderer and the model see exactly what they see with the
 
   const broken = harness([POINT1], { mode: 'shadow', pickThrows: true });
   await broken.g.start('submit my essay', 'typed');
-  assert.equal(of(broken.sent, 'guide:target')[0].kicker, 'step 1', 'Jev failing is the same as Jev being off');
+  assert.equal(of(broken.sent, 'guide:target')[0].kicker, 'step 1', 'local rules failing is the same as local rules being off');
   broken.g.dismiss('test');
 });
 
@@ -231,7 +231,7 @@ test('shadow counts a quick pick as wrong when the model says done or points now
 });
 
 // ---- live ----------------------------------------------------------------------
-test('live, the model agrees: the thread goes out on Jev\'s pick, silent, then takes the model\'s words in place', async () => {
+test('live, the model agrees: the thread goes out on local rules\'s pick, silent, then takes the model\'s words in place', async () => {
   const d1 = deferred();
   const h = harness([d1], { mode: '1', picks: [pickOf(ELEMENTS[0])] });
   const run = h.g.start('submit my essay', 'voice');
@@ -407,7 +407,7 @@ test('Next during the quick stage moves on like a click; Esc mid-flight drops ev
   assert.equal(h.sent.length, before, 'replies for a dismissed session are dropped');
 });
 
-test('a kept walkthrough still replays with no model and no Jev', async () => {
+test('a kept walkthrough still replays with no model and no local rules', async () => {
   const store = createWalkthroughs({});
   store.record({ task: 'submit my essay', app: { process: 'chrome', title: 'Canvas - Chrome' }, steps: [{ instruction: 'Click Assignments', name: 'Assignments', type: 'Hyperlink' }] });
   const h = harness([], { mode: '1', walkthroughs: store, picks: [pickOf(ELEMENTS[0])] });
@@ -421,7 +421,7 @@ test('a kept walkthrough still replays with no model and no Jev', async () => {
 });
 
 // ---- plan-ahead ------------------------------------------------------------------
-test('the model\'s plan reaches Jev on the next step and never reaches the model\'s own prompt', async () => {
+test('the model\'s plan reaches local rules on the next step and never reaches the model\'s own prompt', async () => {
   const withPlan = Object.assign({}, POINT1, { next: [{ instruction: 'Click Submit Assignment. This sends it.', control: 'Submit Assignment' }, 'junk', { nope: 1 }] });
   const h = harness([withPlan, POINT2], { mode: 'shadow', plan: 'inline', picks: [pickOf(ELEMENTS[0]), pickOf(ELEMENTS[1])] });
   await h.g.start('submit my essay', 'typed');

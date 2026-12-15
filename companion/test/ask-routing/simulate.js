@@ -26,7 +26,6 @@ const APPS = [
 function load(root) {
   const req = (p) => require(path.join(root, p));
   const has = (p) => fs.existsSync(path.join(root, p + '.js'));
-  delete process.env.TYPESAFE_API_KEY; // the shipped app has no Jev key: the rules answer
   const m = {
     voice: req('src/guide/voice'),
     rules: req('src/reflex/rules'),
@@ -48,7 +47,7 @@ async function reflexPass(m, text) {
   const VERB_AT = /^(?:open|launch|create|make|type|write|search|google|close|switch|snap|take|turn|mute|play|pause|add|remember|remind|maximize|minimize)$/i;
   const CARRIES = new Set(['type_text', 'web_search', 'remember_note', 'ask', 'guide', 'none', 'brief', 'focus_guard']);
   const PASS_FILLER = /^\s*(?:(?:alright|okay|ok|great|cool|nice|hmm+|uh+|um+|yeah|yes|no|right|so|well|hold on|one sec|wait|it's okay|its okay|never mind|nevermind|thanks|thank you)[\s.,!?]*)+$/i;
-  const decide = (clause) => m.router.route(clause, { final: true, apps: APPS, context: {}, jev: m.client, log: () => {} });
+  const decide = (clause) => m.router.route(clause, { final: true, apps: APPS, context: {}, classifier: m.client, log: () => {} });
   const pieces = [];
   for (const clause of m.router.splitClauses(text)) {
     let rest = clause;

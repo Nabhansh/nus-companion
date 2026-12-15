@@ -195,7 +195,7 @@ function harness(reply, opts = {}) {
   const g = new GuideSession({
     capture: async () => CAP,
     probe,
-    llm: () => ({ ready: true, provider: 'nvidia', async complete(req) { prompts.push(req); if (opts.stream && req.onDelta) { for (const piece of reply.match(/.{1,7}/gs)) req.onDelta(piece); } return reply; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(req) { prompts.push(req); if (opts.stream && req.onDelta) { for (const piece of reply.match(/.{1,7}/gs)) req.onDelta(piece); } return reply; } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => ({ x: p.x / 2, y: p.y / 2 }),          // a 200% display: DIPs are half the pixels
     dipToScreen: (p) => ({ x: p.x * 2, y: p.y * 2 }),

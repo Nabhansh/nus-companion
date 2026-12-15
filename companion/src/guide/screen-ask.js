@@ -1,7 +1,7 @@
 'use strict';
 // Questions about the screen, told apart from "show me where" asks, by code.
 //
-// Live 2026-11-11 (Pranav, in the Claude desktop app): "summarize the output
+// Live 2026-11-11 (Pranav, in the chat app desktop app): "summarize the output
 // here", "I want you to summarize it for me" and "what do you see here" all went
 // to the pointing guide, whose prompt can only name the next click. It circled
 // the chat's text box and said to type "summarize" into it, or said there was
@@ -110,11 +110,11 @@ function vagueAsk(text) { return VAGUE.test(String(text || '')); }
 const CLARIFY_LINE = 'What do you need? Say it in a few words, like "summarize this" or "where is Save".';
 
 // A pointing step that hands the ask back: "Type 'summarize for me' in the box",
-// "Ask Claude to summarize it". Never a valid step (2026-11-11). The ask itself
+// "Ask chat app to summarize it". Never a valid step (2026-11-11). The ask itself
 // naming typing ("type hello", "how do I type an accent") is left alone.
 const HANDBACK_VERB = /\b(?:type|enter|write|paste|ask|say|send|put|tell)\b/i;
 // Their own ask, or another assistant, named outright: enough on its own.
-const HANDBACK_SELF = /\b(?:your (?:question|request|prompt|ask)|ask (?:claude|chatgpt|copilot|gemini|the (?:ai|assistant|chat|bot)|it|them) to)\b/i;
+const HANDBACK_SELF = /\b(?:your (?:question|request|prompt|ask)|ask (?:the (?:ai|assistant|chat|bot)|it|them) to)\b/i;
 // A box to type into: a hand-back only with the ask's verb or quoted words.
 const HANDBACK_TO = /\b(?:(?:the|a) (?:text box|textbox|chat box|message box|input|prompt box|search box)|in the box|into the box|in the chat|into the chat)\b/i;
 const ANSWER_VERBS = /\b(?:summar\w*|explain\w*|describ\w*|recap|gist|translat\w*|read|tell|what|why)\b/i;

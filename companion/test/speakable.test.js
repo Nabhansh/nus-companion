@@ -15,7 +15,7 @@ test('homework maths is read as words, not symbols', () => {
 
 test('markdown and links are read the way a person would say them', () => {
   assert.equal(speakable('## Steps\n- Open **Word**\n- Click `Insert`'), 'Steps Open Word. Click Insert.');
-  assert.equal(speakable('See [the docs](https://example.com/a/b) or https://www.github.com/potlakai.'), 'See the docs or github.com.');
+  assert.equal(speakable('See [the docs](https://example.com/a/b) or https://www.github.com/Nabhansh.'), 'See the docs or github.com.');
   assert.equal(speakable('Run this:\n```js\nconsole.log(1)\n```\nDone.'), 'Run this: The code is in the bubble. Done.');
   assert.equal(speakable('Click Save -> Export, e.g. as PDF 🎉'), 'Click Save to Export, for example, as PDF');
 });

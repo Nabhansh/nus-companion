@@ -32,8 +32,8 @@ const SETTLED = 0.01;        // two frames this alike = the screen has stopped m
 const BIG_CHANGE = 0.06;     // share of cells; the Knot's own bubble is under 0.03
 const TEXT_NEW = 0.35;       // new words since the last look
 const TEXT_GONE = 0.6;       // new words since the last solve (a slow scroll adds up)
-const CRITICAL_GONE = 2;     // without Jev: numbers/operators gone since the last look (a submit loses one "0")
-const MIN_GAP_MS = 600;      // between looks the person did not ask for (a look is OCR + Jev; the model only follows a "different")
+const CRITICAL_GONE = 2;     // numbers/operators gone since the last look (a submit loses one "0")
+const MIN_GAP_MS = 600;      // between looks the person did not ask for
 const LOW_CONF = 0.6;
 const QUIET_CELLS = 3;               // fewer cells than this moved since the last look: nothing to read
 const POKE_LOOKS_MS = [350, 1500];   // after a click, key or window change: a quick look, then one for a page that was still loading
@@ -53,17 +53,9 @@ function classifyAsk(text, modeOn) {
   return SOLVE.test(t) && !POINT.test(t) ? 'solve' : null;
 }
 
-// Signed out comes in several wordings; live 2026-09-21 it was "cli_failed:
-// Failed to authenticate: OAuth session expired and could not be refreshed".
-const SIGNED_OUT = /cli_not_logged_in|not logged in|\/login|failed to authenticate|oauth|session expired/i;
-
 function friendlyError(e) {
   const m = String((e && e.message) || e || 'error');
-  if (SIGNED_OUT.test(m)) return 'Claude Code is signed out on this computer. The quick fix: paste a free Gemini key on the dashboard, under Settings, Keys. Or sign Claude Code back in.';
-  if (/assignment spend limit/i.test(m)) return 'Today\'s assignment budget on your Anthropic key is used up (about $3). It resets at midnight. Claude Code or a Gemini key has no daily cap: Settings > Keys.';
-  if (/cli_spend_limit|\b429\b|quota|usage limit|rate limit/i.test(m)) return 'The AI is out of quota for now. Try again in a little while.';
-  if (/no_ai|no AI is set up/i.test(m)) return 'No AI is set up. Sign in to Claude Code, or add a key in Settings > Keys.';
-  return plainAskError('', m);
+  return plainAskError('groq', /no_ai/i.test(m) ? 'No AI is set up yet. Add a Groq key in Settings > Keys.' : m);
 }
 
 class Assignment {
@@ -219,11 +211,11 @@ class Assignment {
   }
 
   // ---- the watcher ----------------------------------------------------------
-  // Speed (Pranav 2026-09-21, "it needs to be instant like Jev"): a big change
+  // Speed: a big change
   // is looked at the moment it appears, not once the screen has settled, and a
   // look keeps running while the model is still busy on the last problem. A
-  // look is cheap (OCR in the probe about 60 ms, Jev about 200 ms); only the
-  // model call waits, and only when Jev is unsure and the screen still moves.
+  // look is cheap (OCR in the probe about 60 ms); only the
+  // model call waits while the screen still moves.
   async tick() {
     if (!this.on || this.ticking) return;
     if (!this.d.idle()) return;
@@ -291,7 +283,7 @@ class Assignment {
         this.gen++;
         this.view = JSON.parse(JSON.stringify(cached.view)); this.view.voice = false;
         this.lookText = this.solveText = text; this.show();
-        const rec = { at: this.d.now(), changeSeenAt: context.changeSeenAt || lookStarted, lookMs: this.d.now() - lookStarted, capMs, ocrMs, jevMs: null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, fastModel: null, checkerModel: null, cacheHit: true, reason: 'seen before', reply: this.view };
+const rec = { at: this.d.now(), changeSeenAt: context.changeSeenAt || lookStarted, lookMs: this.d.now() - lookStarted, capMs, ocrMs, classifierMs: null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, fastModel: null, checkerModel: null, cacheHit: true, reason: 'seen before', reply: this.view };
         if (this.d.paint) await this.d.paint({ kind: 'seen before', changeSeenAt: rec.changeSeenAt, gen: this.gen });
         this.d.record(rec); this.d.log('timing ' + JSON.stringify(rec)); return;
       }
@@ -307,9 +299,8 @@ class Assignment {
       const sinceLook = newTextFraction(this.lookText || this.solveText, text);
       // Nothing solved yet (no problem was on screen): only the last look counts.
       const sinceSolve = this.solveText ? newTextFraction(this.solveText, text) : 0;
-      // With Jev, any changed number goes to it to judge. Without Jev nothing tells a
-      // typed answer from a new problem, so only numbers that went away count
-      // (2026-09-28: every answer typed on WeBWorK re-solved the same problem).
+      // A typed answer adds words and numbers. Only numbers that went away count
+      // as evidence that a new problem is on screen.
       const prev = this.lookText || this.solveText;
       const criticalChanged = strict && (this.d.judge ? critical(prev) !== critical(text) : criticalRemoved(prev, text) >= CRITICAL_GONE);
       this.lookText = text;
@@ -318,19 +309,17 @@ class Assignment {
     } else {
       this.d.log('no words to compare');
     }
-    // Jev reads the words before the model is spent on them (problemgate.js).
-    // A confident "same problem" or "nothing to solve" ends it here; anything
-    // else, or no opinion, goes to the model as before.
+    // An optional local gate may classify the screen before any model call.
     let j = null;
     if (text && this.d.judge) {
       try { j = await this.d.judge({ previousProblem: this.view ? this.view.problem : '', previousAnswer: this.view ? this.view.answer : '', text }); } catch (e) { this.d.log('gate failed: ' + e.message); }
       if (!this.on || lookGen !== this.gen) return;
       if (j) {
-        this.d.log('jev ' + j.ms + 'ms: ' + j.choice + ' ' + j.confidence.toFixed(2) + (j.hasProblem != null ? ' has_problem=' + j.hasProblem.toFixed(2) : '') + ' -> ' + j.verdict);
+        this.d.log('classifier ' + j.ms + 'ms: ' + j.choice + ' ' + j.confidence.toFixed(2) + (j.hasProblem != null ? ' has_problem=' + j.hasProblem.toFixed(2) : '') + ' -> ' + j.verdict);
         if (j.verdict === 'same' || j.verdict === 'none' || strict && (j.choice === 'same' || j.choice === 'none')) { this.lookText = text; return; }
         if (strict && !(j.homeworkPage >= 0.6)) { this.lookText = text; this.d.log('homework page not confirmed: no model call'); return; }
-        // Jev is sure it is a different problem: that alone is enough, even
-        // mid-scroll. Unsure on a moving screen: the settled look decides.
+        // A confident local result can identify a different problem. Unsure on
+        // a moving screen: the settled look decides.
         if (j.verdict !== 'different' && !settled) { this.d.log('unsure while the screen moves: waiting for it to hold still'); return; }
       } else if (!settled) { this.d.log('no opinion while the screen moves: waiting for it to hold still'); return; }
     } else if (!settled) { return; }
@@ -338,7 +327,7 @@ class Assignment {
       if (!homeworkText(text)) { this.needsStableLook = false; this.d.log('local homework check failed'); return; }
       if (!this.fallbackText || cacheSimilarity(this.fallbackText, text) < 0.9) {
         this.fallbackText = text; this.needsStableLook = true;
-        this.d.log('Jev unavailable: waiting for stable OCR'); this.poke('local fallback'); return;
+        this.d.log('Waiting for stable OCR'); this.poke('local fallback'); return;
       }
     }
     this.needsStableLook = false; this.fallbackText = '';
@@ -348,11 +337,11 @@ class Assignment {
     // The model takes 15 to 30 s. Live 2026-09-21 that silence read as "it did
     // nothing": say so, out loud, and go amber while it works.
     this.d.send('guide:hint', { text: this.view ? 'New problem. Working through it.' : 'Reading this problem.', ms: 6000, speak: !strict && this.view ? 'New problem.' : undefined });
-    const options = { ...context, voice: context.voice || !!this.nextSolveVoice, auto: true, cap, text, capMs, ocrMs, jevMs: j?.ms ?? null, lookMs: this.d.now() - lookStarted, changeSeenAt: context.changeSeenAt || lookStarted, blockMs: cap.blockMs ?? null };
+    const options = { ...context, voice: context.voice || !!this.nextSolveVoice, auto: true, cap, text, capMs, ocrMs, classifierMs: j?.ms ?? null, lookMs: this.d.now() - lookStarted, changeSeenAt: context.changeSeenAt || lookStarted, blockMs: cap.blockMs ?? null };
     this.nextSolveVoice = false;
     if (strict) {
       const solve = this.solveNow(options);
-      if (this.d.paint) this.d.paint({ kind: 'new problem', changeSeenAt: options.changeSeenAt, gen: this.gen, jevMs: options.jevMs }).then(ms => this.d.log('detection ' + JSON.stringify({ changeSeenAt: options.changeSeenAt, eventAt: context.eventAt ?? null, chipMs: ms, eventToChipMs: ms != null && context.eventAt ? ms + options.changeSeenAt - context.eventAt : null, lookMs: options.lookMs, capMs, ocrMs, jevMs: options.jevMs, blockMs: options.blockMs })));
+      if (this.d.paint) this.d.paint({ kind: 'new problem', changeSeenAt: options.changeSeenAt, gen: this.gen, classifierMs: options.classifierMs }).then(ms => this.d.log('detection ' + JSON.stringify({ changeSeenAt: options.changeSeenAt, eventAt: context.eventAt ?? null, chipMs: ms, eventToChipMs: ms != null && context.eventAt ? ms + options.changeSeenAt - context.eventAt : null, lookMs: options.lookMs, capMs, ocrMs, classifierMs: options.classifierMs, blockMs: options.blockMs })));
       solve.catch(e => this.d.log('solve failed: ' + e.message));
     } else await this.solveNow(options);
   }
@@ -449,7 +438,7 @@ class Assignment {
     this.solving++;
     this.inFlightText = o.text || '';
     const current = () => gen === this.gen && !ctl.signal.aborted;
-    const rec = { at: started, changeSeenAt: o.changeSeenAt || started, auto: !!o.auto, question: o.question || '', lookMs: o.lookMs ?? null, capMs: o.capMs || 0, ocrMs: o.ocrMs ?? null, jevMs: o.jevMs ?? null, blockMs: o.blockMs ?? null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, cacheHit: false, fastModel: this.d.fastModel, checkerModel: this.d.checkerModel || 'claude-sonnet-5' };
+    const rec = { at: started, changeSeenAt: o.changeSeenAt || started, auto: !!o.auto, question: o.question || '', lookMs: o.lookMs ?? null, capMs: o.capMs || 0, ocrMs: o.ocrMs ?? null, classifierMs: o.classifierMs ?? null, blockMs: o.blockMs ?? null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, cacheHit: false, fastModel: this.d.fastModel, checkerModel: this.d.checkerModel || 'llama-3.3-70b-versatile' };
     this.d.send('guide:state', { state: 'reading', task: 'solve' });
     let firstStep = false, result;
     try {

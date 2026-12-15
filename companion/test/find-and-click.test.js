@@ -134,7 +134,7 @@ test('the host clicks only with Hands on, one place found, and not from the open
   assert.match(main, /clickAt\.push\(\{ rect: toPhys\(picture \|\| h\.rect\), onWords: !picture \}\);/, 'the picture or the words said, never the middle of the block');
   assert.match(main, /const FOUND_CLICK_DELAY_MS = 600;/, 'a beat after the ring, so the person sees where it goes');
   assert.match(main, /\(Hands off: ringed, not clicked\)/);
-  // A typed ask with the reflex layer off (no TypeSafe key) is looked for on the screen too.
+  // A typed ask with the reflex layer off (no local rules key) is looked for on the screen too.
   assert.match(main, /if \(!wasActive && await findOnScreen\(p\.text, p\.source \|\| 'typed', Date\.now\(\)\)\) return;\n      if \(!wasActive && \(handsOn\(\) \|\| \(agent && agent\.active\(\)\)\)\) \{ routeUtteranceSlow/);
 });
 

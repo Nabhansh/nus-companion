@@ -146,7 +146,7 @@ function harness(reply, reread) {
   const g = new GuideSession({
     capture: async () => CAP,
     probe: { available: true, async request(op) { if (op === 'fg') return { hwnd: 7, title: 'Homework 4 - Firefox', process: 'firefox', pid: 5 }; if (op === 'uia.list') return { elements: [] }; return {}; }, async watch() { return { ok: true }; }, async unwatch() { return { ok: true }; }, status() { return { watching: null }; } },
-    llm: () => ({ ready: true, provider: 'nvidia', async complete() { return reply; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete() { return reply; } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),

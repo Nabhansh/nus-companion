@@ -134,9 +134,9 @@ test('asks: left-off words are a memory ask; the older kinds are unchanged', () 
     'what did I ask you yesterday', 'what did I do last time']) assert.equal(kind(t), 'leftoff', t);
   assert.equal(kind('what was I working on last week'), 'recent', 'still the notes and chats read');
   assert.equal(kind('what was I doing last time'), 'recent', 'an older rule takes it; recall answers it from the diary all the same');
-  assert.equal(kind('what did I ask Claude about FPL'), 'chats');
+  assert.equal(kind('what did I ask ChatGPT about FPL'), 'chats');
   assert.equal(kind("what's my brief"), 'brief');
-  for (const t of ['where was I supposed to click', 'where is the export button', 'remember where I left off', 'what did I ask Claude yesterday', 'pick up milk', 'continue', 'where was the file saved']) {
+  for (const t of ['where was I supposed to click', 'where is the export button', 'remember where I left off', 'what did I ask ChatGPT yesterday', 'pick up milk', 'continue', 'where was the file saved']) {
     assert.notEqual(kind(t), 'leftoff', t);
   }
 });
@@ -708,7 +708,7 @@ test('review B2: only a whole short answer sets when the routine runs; "every" i
   assert.equal(pick('ask me first'), 'askfirst');
   assert.equal(pick('only when I ask'), 'manual');
   assert.equal(pick('no'), 'manual');
-  for (const q of ['how do I select every other row in Excel', 'ask Claude about this', 'it always crashes', 'no idea what this error means', 'can you do this automatically for each file']) assert.equal(pick(q), '', q);
+  for (const q of ['how do I select every other row in Excel', 'ask chat app about this', 'it always crashes', 'no idea what this error means', 'can you do this automatically for each file']) assert.equal(pick(q), '', q);
   assert.match(words, /if \(!c\) return false;/, 'anything else routes on as an ordinary ask');
 });
 
@@ -922,7 +922,7 @@ test('host: what is new is decided at start-up, comes first, keeps its lines, an
   assert.ok(!W.WHATS_NEW_REST.join(' ').includes('morning'), 'the morning is one line, left out when quick commands are off');
   assert.ok(!/\u2014/.test(all), 'no long dash');
   assert.ok(all.length < 520, 'a card, not a page');
-  assert.equal(W.WHATS_NEW_URL, 'https://potlakai.github.io/nus/new/');
+  assert.equal(W.WHATS_NEW_URL, 'https://github.com/Nabhansh/nus-companion/releases');
   assert.ok(W.WHATS_NEW_MS >= 120000, 'long enough to read');
   const card = HOST.slice(HOST.indexOf('function rtTryWhatsNew('), HOST.indexOf('// Once, for an install that had Nus before this update'));
   assert.match(card, /if \(!R\.whatsNewDue\(WHATS_NEW_ID\)\) return false;/);

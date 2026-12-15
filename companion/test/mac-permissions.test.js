@@ -144,15 +144,3 @@ test('the review\'s tour fixes: reopened from Home, Not now, the tray card, a la
   assert.match(main, /const real = !!tour && !tour\.permsOnly;[^\n]*\n\s*return \{ show: Tour\.shouldShow\(p\), done: p\.tour_done === true, running: real, step: real \? tour\.step : 0, of: Tour\.OF \};/, 'the tray card is not a running tour');
   assert.match(main, /if \(tour !== T \|\| !T\.perms\) return;[^\n]*\n\s*if \(macPermStatus\(\)\[which\] !== 'granted'\) shell\.openExternal/, 'a late answer from macOS never lands on the next card');
 });
-
-// The lag walk is a developer script that the public copy of the source leaves out, so this part is
-// checked only where the script is.
-const WALK = path.join(root, 'scripts', 'lag', 'mac-walk.cjs');
-test('the lag walk keeps the sign-in file on disk and puts it back (review, 2026-12-01)', { skip: !fs.existsSync(WALK) && 'scripts/lag is not in this copy' }, () => {
-  const walk = read('scripts/lag/mac-walk.cjs');
-  assert.match(walk, /const KEPT = path\.join\(os\.tmpdir\(\), 'nus-mac-walk', 'nus\.json\.kept'\);/, 'the sign-in file is kept on disk too');
-  assert.match(walk, /if \(now === null \|\| STAND_IN\.test\(now\)\)/, 'a killed walk\'s copy goes back only over its own stand-in key');
-  assert.match(walk, /for \(const sig of \['SIGINT', 'SIGTERM', 'SIGHUP'\]\)/, 'a closed terminal puts it back too');
-  assert.match(walk, /\(a copy stays at ' \+ KEPT \+ '\)'\); return; \}/, 'a failed put-back keeps the copy for the next run');
-});
-

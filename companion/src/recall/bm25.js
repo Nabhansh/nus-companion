@@ -9,9 +9,9 @@
 const STOP = new Set(('a an and are as at be been but by can could did do does doing for from had has have how i if in into is it its '
   + 'just me my of on or our so than that the their them then there these they this to too us was we were what when where which who '
   + 'why will with would you your').split(/\s+/));
-// The frame of an ask ("what did I ask Claude about ... last week"), dropped
-// from questions only, so a note that is about Claude can still be found by it.
-const ASK_STOP = new Set(('about across all any ask asked chat chats claude chatgpt gpt gemini conversation conversations tell told '
+// The frame of an ask ("what did I ask about ... last week"), dropped from
+// questions only, so the query focuses on the subject.
+const ASK_STOP = new Set(('about across all any ask asked ai chat chats chatgpt gpt conversation conversations tell told '
   + 'say said know show give find look week month year today yesterday last ago working work worked thing things stuff something '
   + 'vault note notes file files please nus nūs two both these those merge combine compare gap between talk talked talking '
   + 'remember recall search mention mentioned ever before').split(/\s+/));

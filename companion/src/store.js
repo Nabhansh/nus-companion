@@ -1,7 +1,8 @@
 // Simple JSON-file settings store (avoids native modules so `npm install` stays clean).
 // Settings hold API keys and the user's résumé, so the file is encrypted at rest
 // with the OS keychain (DPAPI on Windows, Keychain on macOS) via safeStorage.
-// Falls back to plaintext only where no system encryption exists (some Linux).
+// API keys are never written in plaintext. If the OS cannot encrypt, the key
+// remains available for the current run and is omitted from the settings file.
 const fs = require('fs');
 const path = require('path');
 const { app, safeStorage } = require('electron');
@@ -14,16 +15,13 @@ const FILE = path.join(app.getPath('userData'), 'companion-settings.json');
 const LEGACY_FILE = path.join(app.getPath('appData'), 'jarvis-copilot', 'jarvis-copilot-data.json');
 
 const DEFAULTS = {
-  provider: 'nvidia',
+  provider: 'groq',
   smart: false,
   resumeContext: '',
   // Briefing packs built by the vault's scripts/build_briefing.py. Absolute paths.
   // packPath feeds the live meeting modes, sparPath feeds rehearsal.
   packPath: '',
   sparPath: '',
-  // Full-vault fallback through the Nūs server (claude -p). 13 to 30 seconds,
-  // so it is a between-calls tool and never a live one.
-  deepQueryUrl: 'http://127.0.0.1:8765/api/ask',
   // Read replies aloud. On for rehearsal, off during a real call.
   speakReplies: false,
   // Explicit opt-in. When false, the Companion can show that Nūs is linked but
@@ -122,7 +120,7 @@ const DEFAULTS = {
   // machine for "what's in my vault about ...", their brief, and guide asks
   // about their own things (companion/src/recall). Empty = none. Chosen in Home.
   vaultPath: '',
-  // Export archives (ChatGPT, Claude, Google Takeout, Apple Notes) landing in
+  // Export archives (ChatGPT, Google Keep, Apple Notes) landing in
   // Downloads, or in watchFolder, are imported by themselves
   // (companion/src/recall/watcher.js). Home has the switch.
   watchImports: true,
@@ -146,45 +144,32 @@ const DEFAULTS = {
   // it off from the desktop Knot pane is the only thing that removes it, and
   // that choice persists until the user turns it back on.
   companionEnabled: true,
-  apiKeys: { openai: '', anthropic: '', gemini: '', nvidia: '' },
+  apiKeys: { groq: '' },
   models: {
-    openai: { fast: 'gpt-4o-mini', smart: 'gpt-4o' },
-    anthropic: { fast: 'claude-haiku-4-5', smart: 'claude-sonnet-5' },
-    // 2026-09-15: gemini-2.5-* returns 404 "no longer available to new users".
-    gemini: { fast: 'gemini-3.6-flash', smart: 'gemini-3.6-pro' },
-    // NVIDIA NIM is the sole AI answer provider. llama-3.3-70b-versatile is the strong
-    // general model; llama-3.1-8b-instant is the fast one. Both are OpenAI-compatible
-    // through https://integrate.api.nvidia.com/v1 and need no reasoning_effort override.
-    nvidia: { fast: 'nvidia/nemotron-3.5-super-vl-120b-a12b', smart: 'nvidia/nemotron-3.5-super-vl-120b-a12b' }
+    // Groq is the only own-key AI provider, reached directly at Groq's
+    // chat-completions endpoint. Both tiers use a current Groq model.
+    groq: { fast: 'llama-3.1-8b-instant', smart: 'llama-3.3-70b-versatile' }
   }
 };
 
-// Model IDs age out, and a saved settings file beats DEFAULTS on merge (save()
-// writes the whole object, so every user who ever opened Settings has a models
-// block on disk). Without this, an upgrading user stays pinned to a model that
-// no longer exists and every Companion answer fails with a 404. Retired IDs are
-// rewritten to the current default for that provider and tier, once, on load.
-const RETIRED_MODELS = {
-  anthropic: {
-    'claude-3-5-haiku-latest': 'claude-haiku-4-5',
-    'claude-3-5-sonnet-latest': 'claude-sonnet-5',
-  },
-  nvidia: {
-    'meta/llama-3.2-11b-vision-instruct': 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-    'meta/llama-3.2-90b-vision-instruct': 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-  },
-};
-
-function retireDeadModels(settings) {
-  let changed = false;
-  for (const provider of Object.keys(RETIRED_MODELS)) {
-    const tiers = settings.models && settings.models[provider];
-    if (!tiers) continue;
-    for (const tier of ['fast', 'smart']) {
-      const replacement = RETIRED_MODELS[provider][tiers[tier]];
-      if (replacement) { tiers[tier] = replacement; changed = true; }
-    }
-  }
+// Keep legacy provider keys and models out of the new Groq-only settings file.
+function normalizeAISettings(settings) {
+  const oldKeys = settings.apiKeys || {};
+  const oldModels = settings.models || {};
+  const key = typeof oldKeys.groq === 'string' ? oldKeys.groq : '';
+  const groqModels = oldModels.groq || {};
+  const nextModels = {
+    fast: typeof groqModels.fast === 'string' && groqModels.fast ? groqModels.fast : DEFAULTS.models.groq.fast,
+    smart: typeof groqModels.smart === 'string' && groqModels.smart ? groqModels.smart : DEFAULTS.models.groq.smart,
+  };
+  const changed = settings.provider !== 'groq' || Object.keys(oldKeys).some((name) => name !== 'groq') ||
+    Object.keys(oldModels).some((name) => name !== 'groq') || settings.deepQueryUrl !== undefined ||
+    settings.speechModel !== undefined || JSON.stringify(groqModels) !== JSON.stringify(nextModels);
+  settings.provider = 'groq';
+  settings.apiKeys = { groq: key };
+  settings.models = { groq: nextModels };
+  delete settings.deepQueryUrl;
+  delete settings.speechModel;
   return changed;
 }
 
@@ -294,21 +279,11 @@ function load() {
   }
 
   // We don't save() here so we don't spam disk, it will persist on next save.
-  pickKeyedProvider(data);
-
-  const retired = retireDeadModels(data);
+  const retired = normalizeAISettings(data);
 
   // re-encrypt at rest under the new path, or persist a model retirement
   if (legacyPlaintext || migrated || retired) save();
   return data;
-}
-// Auto-switch provider if the current one has no key, but another one does.
-// Also run on every save, so a key pasted in Home answers without a restart.
-function pickKeyedProvider(d) {
-  if (d.apiKeys[d.provider]) return;
-  const validProviders = ['nvidia'];
-  const active = validProviders.find(p => d.apiKeys[p]);
-  if (active) d.provider = active;
 }
 // A file that exists but could not be read may hold API keys this run knows nothing
 // about, and what is in memory is only the defaults: copy it aside before writing
@@ -325,15 +300,21 @@ function keepUnreadable() {
 function save() {
   try {
     keepUnreadable();
-    const json = JSON.stringify(data, null, 2);
-    if (safeStorage.isEncryptionAvailable()) {
+    const canEncrypt = safeStorage.isEncryptionAvailable();
+    let persisted = data;
+    if (!canEncrypt && data.apiKeys && data.apiKeys.groq) {
+      persisted = deepMerge(data, { apiKeys: { groq: '' } });
+      saveError = 'Secure storage is unavailable; the Groq key was kept only for this run.';
+    }
+    const json = JSON.stringify(persisted, null, 2);
+    if (canEncrypt) {
       const payload = safeStorage.encryptString(json).toString('base64');
       fs.writeFileSync(FILE, JSON.stringify({ encrypted: true, payload }), { mode: 0o600 });
     } else {
-      if (!plainNoted) { plainNoted = true; console.log('[settings] encryption is not available: saving as plain text'); }
+      if (!plainNoted) { plainNoted = true; console.log('[settings] encryption is not available: API keys are omitted from disk'); }
       fs.writeFileSync(FILE, json, { mode: 0o600 });
     }
-    saveError = '';
+    if (canEncrypt) saveError = '';
     if (!savedOnce) { savedOnce = true; console.log('[settings] saved ' + FILE); }
   } catch (e) {
     saveError = reason(e);
@@ -350,7 +331,7 @@ function statusLine() {
 module.exports = {
   setStandalone(value) { standalone = value === true; },
   getSettings() { return load(); },
-  setSettings(patch) { load(); data = deepMerge(data, patch || {}); pickKeyedProvider(data); save(); return data; },
+  setSettings(patch) { load(); data = deepMerge(data, patch || {}); normalizeAISettings(data); save(); return data; },
   // One-time note if the standalone Companion's settings could not be migrated.
   migrationNote() { load(); return migrationNote; },
   // The last save's error, empty when it reached the disk.

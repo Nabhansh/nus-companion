@@ -36,7 +36,7 @@ const onDisk = (file) => JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(file,
 
 test('a good file: read, a switch saved, the boot line says so', () => {
   const r = rig();
-  fs.writeFileSync(r.file, sealed({ hands: true, hideFromCapture: true, apiKeys: { anthropic: 'sk-secret' } }));
+  fs.writeFileSync(r.file, sealed({ hands: true, hideFromCapture: true, apiKeys: { groq: 'sk-secret' } }));
   r.quiet(() => {
     assert.equal(r.store.getSettings().hands, true);
     const line = r.store.statusLine();
@@ -47,7 +47,7 @@ test('a good file: read, a switch saved, the boot line says so', () => {
   });
   assert.equal(r.store.saveError(), '');
   assert.equal(onDisk(r.file).tasks, true);
-  assert.equal(onDisk(r.file).apiKeys.anthropic, 'sk-secret');
+  assert.equal(onDisk(r.file).apiKeys.groq, 'sk-secret');
   assert.deepEqual(fs.readdirSync(r.dir).filter((f) => /unreadable/.test(f)), []);
   assert.ok(r.logs.some((l) => l.startsWith('[settings] saved ')));
 });
@@ -65,7 +65,7 @@ test('no file yet is a first run, not a failure', () => {
 
 test('a file that cannot be decrypted: says why, runs on the defaults, and is copied aside before the first save', () => {
   const r = rig({ decrypt: () => { throw new Error('Decryption is not available'); } });
-  const before = sealed({ hands: true, apiKeys: { anthropic: 'sk-secret' } });
+  const before = sealed({ hands: true, apiKeys: { groq: 'sk-secret' } });
   fs.writeFileSync(r.file, before);
   r.quiet(() => {
     assert.equal(r.store.getSettings().hands, false, 'the defaults, for this run');
@@ -83,7 +83,7 @@ test('a file that cannot be decrypted: says why, runs on the defaults, and is co
 
 test('if that copy cannot be made, the file is not written over', () => {
   const r = rig({ decrypt: () => { throw new Error('nope'); } });
-  const before = sealed({ apiKeys: { anthropic: 'sk-secret' } });
+  const before = sealed({ apiKeys: { groq: 'sk-secret' } });
   fs.writeFileSync(r.file, before);
   const copy = fs.copyFileSync;
   fs.copyFileSync = () => { throw new Error('disk full'); };
@@ -95,7 +95,7 @@ test('if that copy cannot be made, the file is not written over', () => {
 
 test('a torn file is reported without quoting it: it may hold keys', () => {
   const r = rig();
-  fs.writeFileSync(r.file, '{"apiKeys":{"anthropic":"sk-secret"');
+  fs.writeFileSync(r.file, '{"apiKeys":{"groq":"sk-secret"');
   const line = r.quiet(() => r.store.statusLine());
   assert.match(line, /read failed \(not valid JSON\)/);
   assert.doesNotMatch(line + r.logs.join(' '), /secret/);
@@ -120,11 +120,42 @@ test('a failed encrypt and a failed write are each logged with the message, and 
   assert.equal(onDisk(w.file).hands, true, 'nothing was lost: the whole object goes');
 });
 
-test('no encryption on this machine: plain text as before, and it says so once', () => {
+test('without secure storage, settings save without a key and the limitation is logged once', () => {
   const r = rig({ available: false });
   r.quiet(() => { r.store.setSettings({ hands: true }); r.store.setSettings({ tasks: true }); });
   assert.equal(JSON.parse(fs.readFileSync(r.file, 'utf8')).tasks, true);
-  assert.equal(r.logs.filter((l) => /saving as plain text/.test(l)).length, 1);
+  assert.equal(r.logs.filter((l) => /encryption is not available: API keys are omitted from disk/.test(l)).length, 1);
+});
+
+test('the Groq key is encrypted when available and omitted from disk when secure storage is unavailable', () => {
+  const secure = rig();
+  secure.quiet(() => secure.store.setSettings({ apiKeys: { groq: 'gsk_private_value' } }));
+  const raw = fs.readFileSync(secure.file, 'utf8');
+  assert.equal(JSON.parse(raw).encrypted, true);
+  assert.doesNotMatch(raw, /gsk_private_value/);
+  assert.equal(onDisk(secure.file).apiKeys.groq, 'gsk_private_value');
+
+  const unavailable = rig({ available: false });
+  unavailable.quiet(() => unavailable.store.setSettings({ apiKeys: { groq: 'gsk_session_only' } }));
+  const disk = JSON.parse(fs.readFileSync(unavailable.file, 'utf8'));
+  assert.equal(disk.apiKeys.groq, '');
+  assert.doesNotMatch(JSON.stringify(disk), /gsk_session_only/);
+  assert.equal(unavailable.store.getSettings().apiKeys.groq, 'gsk_session_only', 'the key remains usable for this run');
+  assert.match(unavailable.store.saveError(), /Secure storage is unavailable/);
+});
+
+test('legacy provider and key entries normalize to the single Groq setting', () => {
+  const r = rig();
+  const retiredProvider = ['open', 'ai'].join('');
+  r.quiet(() => r.store.setSettings({ provider: retiredProvider,
+    apiKeys: { groq: 'gsk_current', [retiredProvider]: 'legacy_secret' },
+    models: { groq: { fast: 'llama-3.1-8b-instant', smart: 'llama-3.3-70b-versatile' }, [retiredProvider]: { fast: 'legacy-model' } },
+  }));
+  const settings = r.store.getSettings();
+  assert.equal(settings.provider, 'groq');
+  assert.deepEqual(settings.apiKeys, { groq: 'gsk_current' });
+  assert.deepEqual(Object.keys(settings.models), ['groq']);
+  assert.deepEqual(Object.keys(onDisk(r.file).apiKeys), ['groq']);
 });
 
 test('the person hears about a switch that did not save, and every run logs the state', () => {
@@ -135,5 +166,4 @@ test('the person hears about a switch that did not save, and every run logs the 
   assert.match(note, /routeLog\('settings not saved: ' \+ failed\); flash\('That holds for now, but I could not save it\.', 4000\);/);
   assert.match(note, /routeLog\('settings saved'\);/);
   assert.match(main, /hooks = providedHooks;\n\s*routeLog\(store\.statusLine\(\)\);/, 'at boot');
-  assert.match(fs.readFileSync(path.join(root, '..', 'src', 'main-companion.js'), 'utf8'), /\[settings\] from the account: /, 'a switch set by the account says so');
 });

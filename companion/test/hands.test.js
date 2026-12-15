@@ -262,7 +262,7 @@ test('out of steps, "keep going" resumes the same task with its history; Esc is 
 
 test('routing: tasks go to Hands, how-to asks and questions do not', () => {
   const { isTask, multistep } = require('../src/reflex/rules');
-  for (const s of ['open notepad and write my to-do list', 'find remote design jobs on indeed', 'go to canvas then open lab 3', 'please fill in the form with my name', 'tidy my downloads folder', "Email Professor Lee that I'm finishing lab 3 tonight", 'message Jev that I am late']) assert.equal(isTask(s), true, s);
+  for (const s of ['open notepad and write my to-do list', 'find remote design jobs on indeed', 'go to canvas then open lab 3', 'please fill in the form with my name', 'tidy my downloads folder', "Email Professor Lee that I'm finishing lab 3 tonight", 'message local rules that I am late']) assert.equal(isTask(s), true, s);
   for (const s of ['how do I insert a table', 'where is the settings page', 'what is a pivot table', 'explain this error', 'thanks']) assert.equal(isTask(s), false, s);
   assert.equal(multistep('open notepad and write hello'), true);
   assert.equal(multistep('open notepad'), false);
@@ -301,7 +301,7 @@ test('bug 1: a task that carries text later in the sentence is held open across 
   assert.equal(carriesText('Open a new pad on Notepad and type'), true);
   assert.equal(carriesText('Make a new notepad on notepad and type'), true);
   assert.equal(carriesText('open a new tab on notepad and write a new to-do list'), true);
-  assert.equal(carriesText('send Jev a message saying'), true);
+  assert.equal(carriesText('send local rules a message saying'), true);
   assert.equal(carriesText('remember I take CS 2110 with Professor Lee'), true);
   // Hands off: a plain launch or a how-to is routed at the pause as before.
   assert.equal(carriesText('open notepad'), false);
@@ -369,7 +369,7 @@ test('bug 3: an ask that names its app goes to Hands whole when Hands is on; pla
   assert.equal(handsTakes('how do I open a new tab in chrome', { hands: true }), false, 'a how-to is the guide');
   assert.equal(handsTakes('open word and teach me how to create a table', { hands: true }), false, 'a how-to after a launch is the guide');
   // Live 2026-10-13: polite forms of the reel line missed Hands.
-  for (const s of ["Can you email Professor Lee that I'm finishing lab 3 tonight?", 'Hello Nūs, can you email my Professor Lee?', 'hey nus please message Jev that I am late', "Email Professor Lee that I'm finishing lab 3 tonight", 'send an email to my professor saying I am sick']) assert.equal(handsTakes(s, { hands: true }), true, s);
+  for (const s of ["Can you email Professor Lee that I'm finishing lab 3 tonight?", 'Hello Nūs, can you email my Professor Lee?', 'hey nus please message local rules that I am late', "Email Professor Lee that I'm finishing lab 3 tonight", 'send an email to my professor saying I am sick']) assert.equal(handsTakes(s, { hands: true }), true, s);
   assert.equal(handsTakes('how do I email a professor', { hands: true }), false);
   assert.equal(handsTakes('what is email', { hands: true }), false);
 });
@@ -448,7 +448,7 @@ test('open_app waits until the app is in front and makes it the window the next 
   assert.ok(frontIs({ process: 'WINWORD', title: 'Document1 - Word' }, { name: 'Word' }));
   assert.ok(frontIs({ process: 'chrome', title: 'New Tab - Google Chrome' }, { name: 'Google Chrome' }));
   assert.ok(frontIs({ process: 'Notepad', title: '*To-do - Notepad' }, { name: 'Notepad' }));
-  assert.ok(!frontIs({ process: 'claude', title: 'Claude' }, { name: 'Notepad' }), 'live: Ctrl+Enter for Notepad landed in the chat window');
+  assert.ok(!frontIs({ process: 'assistant', title: 'chat app' }, { name: 'Notepad' }), 'live: Ctrl+Enter for Notepad landed in the chat window');
   assert.ok(APP_FRONT_MS >= 5000, 'Word takes seconds to its start screen');
   const r = rig();
   const a = await r.actions.run('open_app', { name: 'notepad' }, r.ctx);
@@ -470,7 +470,7 @@ test('an app that starts behind or minimized is brought to the front by name; th
   const activations = [];
   const inner = r.hands.request.bind(r.hands);
   r.hands.request = async (op, params) => { if (op === 'win.activate') { activations.push(params.name); if (activations.length >= 2) r.front.fg = { hwnd: 9, title: 'Document1 - Word', process: 'WINWORD' }; return { ok: activations.length >= 2 }; } return inner(op, params); };
-  r.front.fg = { hwnd: 1, title: 'Claude', process: 'claude' };
+  r.front.fg = { hwnd: 1, title: 'chat app', process: 'assistant' };
   // The launch itself does not change the front window in this case.
   const actions = createActions({
     probe: { async request(op) { return op === 'fg' ? r.front.fg : {}; } }, hands: r.hands, shell: {}, pointAt: null, settleThread: 0,
@@ -536,15 +536,15 @@ test('keys only go to the app the task opened: a web address waits for the brows
   // Live 2026-10-12: Gmail opened in Firefox behind a full-screen window; the next
   // look landed on the chat app in front and the email body was pasted into it.
   const r = rig();
-  const ctx = { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { hwnd: 1, title: 'Claude', process: 'claude' } };
+  const ctx = { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { hwnd: 1, title: 'chat app', process: 'assistant' } };
   const u = await r.actions.run('open_url', { url: 'https://mail.google.com/mail/?view=cm' }, ctx);
   assert.equal(u.ok, true); assert.match(u.report, /Firefox.*in front|in front/);
   assert.deepEqual(ctx.target, { name: 'Firefox', process: 'firefox' });
   assert.equal(ctx.fg.process, 'firefox', 'the browser window is now the key target');
   // Another window takes the front before the next step: nothing is typed there.
-  ctx.fg = { hwnd: 1, title: 'Claude', process: 'claude' };
+  ctx.fg = { hwnd: 1, title: 'chat app', process: 'assistant' };
   const t = await r.actions.run('type', { text: 'Hi Professor Lee, I am finishing lab 3 tonight.' }, ctx);
-  assert.equal(t.ok, false); assert.equal(t.refused, 'window'); assert.match(t.report, /"Claude" is in front, not Firefox/);
+  assert.equal(t.ok, false); assert.equal(t.refused, 'window'); assert.match(t.report, /"chat app" is in front, not Firefox/);
   assert.equal(r.hands.calls.filter((c) => c.op === 'keys.text').length, 0, 'nothing pasted anywhere');
   const p = await r.actions.run('press', { keys: 'ctrl+enter' }, ctx);
   assert.equal(p.ok, false); assert.equal(p.refused, 'window');
@@ -552,7 +552,7 @@ test('keys only go to the app the task opened: a web address waits for the brows
   ctx.fg = { hwnd: 77, title: 'Compose - Firefox', process: 'firefox' };
   assert.equal((await r.actions.run('type', { text: 'hello' }, ctx)).ok, true);
   // No target (the user asked to type into whatever is in front): no guard.
-  assert.equal((await r.actions.run('type', { text: 'hello' }, { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { title: 'Claude', process: 'claude' } })).ok, true);
+  assert.equal((await r.actions.run('type', { text: 'hello' }, { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { title: 'chat app', process: 'assistant' } })).ok, true);
   // The default browser is read from Windows' https association.
   const { createDefaultBrowser } = require('../src/hands/actions');
   const db = createDefaultBrowser({ execFile: (exe, args, o, cb) => cb(null, '    ProgId    REG_SZ    FirefoxURL-308046B0AF4A39CB\r\n') });
@@ -641,7 +641,7 @@ test('the Knot flies to every target: the focused field before typing or a key p
     hands: r.hands, shell: {}, pointAt: (rect, o) => r.pointed.push({ rect, o }), settleThread: 0,
     launchApp: () => {}, apps: () => [{ key: 'notepad', name: 'Notepad', appId: 'np', describe: 'Notepad' }], searchFiles: async () => [], openPath: async () => '', sleep: async () => {},
   });
-  const ctx = { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { hwnd: 1, title: 'Claude', process: 'claude' } };
+  const ctx = { elements: [], cap: CAP, originPhys: { x: 0, y: 0 }, fg: { hwnd: 1, title: 'chat app', process: 'assistant' } };
   await actions.run('open_app', { name: 'Notepad' }, ctx);
   assert.deepEqual(r.pointed.at(-1).rect, { x: 100, y: 100, w: 800, h: 600 }, 'the new window');
   await actions.run('type', { text: 'hello' }, ctx);
@@ -666,7 +666,7 @@ test('whisper gets a short vocabulary prompt: the product first, then names from
 });
 
 test('a window Hands did not open coming to the front stops the task; one it opened does not', async () => {
-  // Live 2026-10-22: Word, then the Claude app, came to the front mid-task and got clicked.
+  // Live 2026-10-22: Word, then the chat app app, came to the front mid-task and got clicked.
   const g = agentRig([
     'Clicking the first video. [DO:click {"id": 1}]',
     'Clicking it again. [DO:click {"id": 1}] [DONE]',

@@ -1,4 +1,4 @@
-// The list of apps Jev may choose from. Built once at startup from the Start
+// The list of apps the local router may choose from. Built once at startup from the Start
 // menu (Get-StartApps through the hot probe, so Store apps like Notepad are in
 // it too). An app that is not in this list cannot be opened by voice: the
 // model can only pick what it is shown.

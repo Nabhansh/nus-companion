@@ -48,7 +48,7 @@ const SYSTEM = [
 ].join('\n');
 
 // NUS_GUIDE_PLAN=inline: the model also says what it expects the following
-// clicks to be. That plan is only ever shown to the quick pointer (Jev) on the
+// clicks to be. That plan is only ever shown to the quick pointer on the
 // next step; it is never fed back into this prompt, and a reply without it, or
 // with a broken one, is exactly as valid as before.
 const PLAN_RULE = '- After the tags you may add [NEXT:<the step after this one> (<the text on that control>) | <the one after> (<control>)], up to 3 steps, for the clicks you expect to follow. Leave it out when you cannot tell.';
@@ -158,7 +158,7 @@ function validatePoint(reply, elements, opts = {}) {
       x /= img.width; w /= img.width; y /= img.height; h /= img.height; pixels = true;
     } else if (img && img.width > 0 && img.height > 0 && [x, y, w, h].every((v) => v >= 0) && (x > 1.5 || y > 1.5) && x <= img.width && y <= img.height && w <= 1 && h <= 1) {
       // Half and half: the corner in pixels, the size already in fractions
-      // ("[POINT:1117,148,0.06,0.025]" for MDN's Theme button, the quick model
+      // ("[POINT:1117,148,0.06,0.025]" for MDN's Theme button,
       // 2026-11-15, 5 of 168 replies). Convert the corner only.
       x /= img.width; y /= img.height; pixels = true;
     }

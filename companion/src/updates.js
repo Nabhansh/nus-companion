@@ -8,7 +8,7 @@
 // opens the release page in the browser, or runs the one-click update when the
 // signed channel file (channel.js) names an installer for that version. When the
 // channel file answered today, adopt() fills this in and GitHub is not asked.
-const REPO = 'potlakai/nus-desktop';
+const REPO = 'Nabhansh/nus-companion';
 const LIST_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
 const RELEASES_PAGE = 'https://github.com/' + REPO + '/releases';
 const TAG_RE = /^companion-v(\d+)\.(\d+)\.(\d+)$/;
@@ -75,4 +75,16 @@ function createUpdateCheck({ current, store, fetchImpl = global.fetch, now = () 
   return { check, state, dismiss, adopt, RELEASES_PAGE };
 }
 
-module.exports = { createUpdateCheck, newestCompanion, newer, parse, RELEASES_PAGE, LIST_URL };
+// A disabled or failed signed channel falls back to the GitHub releases list.
+async function checkChannelThenGithub(channel, updates) {
+  const result = await channel.check().catch(() => ({ ok: false }));
+  if (result.ok && result.fetched) {
+    const update = channel.update();
+    updates.adopt(update ? { version: update.version, url: update.url } : { version: null });
+  } else if (!result.ok) {
+    await updates.check();
+  }
+  return result;
+}
+
+module.exports = { createUpdateCheck, checkChannelThenGithub, newestCompanion, newer, parse, RELEASES_PAGE, LIST_URL };

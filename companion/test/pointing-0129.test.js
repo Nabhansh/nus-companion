@@ -3,13 +3,12 @@
 //   - the click on a step the model marked [DONE] ends the walk on the spot, with
 //     no second screenshot and model call (and no "thinking" spin) after it;
 //   - any other step still reads the screen after the click, as before;
-//   - a model stream that goes quiet mid-sentence gets one more idle window
+//   - a compatible stream that goes quiet mid-sentence gets one more idle window
 //     before it is taken as it is; one that has finished a sentence does not.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('http');
 const { GuideSession } = require('../src/guide/session');
-const { streamOpenAI, LOOKS_FINISHED } = require('../src/llm');
+const { streamUntilIdle, LOOKS_FINISHED } = require('../src/llm');
 
 function harness(replies) {
   const sent = [];
@@ -30,7 +29,7 @@ function harness(replies) {
   const g = new GuideSession({
     capture: async () => ({ dataUrl: 'data:image/png;base64,AAAA', width: 1280, height: 720, pxWidth: 1920, pxHeight: 1080, display: { bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 } }),
     probe,
-    llm: () => ({ ready: true, provider: 'nvidia', async complete(p) { calls.push(p); return replies.shift(); } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(p) { calls.push(p); return replies.shift(); } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
@@ -76,45 +75,39 @@ test('what counts as a finished reply', () => {
   for (const s of ['Click ', 'Click the Night', 'The total is 4']) assert.ok(!LOOKS_FINISHED.test(s), s);
 });
 
-// A local chat-completions stream that plays a script of [ms, text] then hangs.
-function sse(script) {
-  const server = http.createServer((req, res) => {
-    req.resume();
-    req.on('end', async () => {
-      res.writeHead(200, { 'content-type': 'text/event-stream' });
-      const chunk = (d) => res.write('data: ' + JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [{ index: 0, delta: d, finish_reason: null }] }) + '\n\n');
-      chunk({ role: 'assistant', content: '' });
-      for (const [ms, text] of script) { if (ms) await new Promise((r) => setTimeout(r, ms)); if (!res.writableEnded) chunk({ content: text }); }
-      // and then nothing: the connection stays open
+const ask = (chunks, delays, idle) => {
+  const keepAlive = setInterval(() => {}, 1000);
+  const provider = async ({ signal, onToken }) => {
+    let text = '';
+    for (let i = 0; i < chunks.length; i++) {
+      if (delays[i]) await new Promise((resolve) => setTimeout(resolve, delays[i]));
+      if (signal.aborted) break;
+      text += chunks[i];
+      onToken(chunks[i]);
+    }
+    await new Promise((resolve) => {
+      if (signal.aborted) resolve();
+      else signal.addEventListener('abort', resolve, { once: true });
     });
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
-const ask = (port, idle) => streamOpenAI({ apiKey: 'test', model: 'm', system: 's', turns: [{ role: 'user', text: 'q' }], maxTokens: 50, onToken: () => {}, baseURL: 'http://127.0.0.1:' + port + '/v1', idleAfterTextMs: idle });
+    return text;
+  };
+  return streamUntilIdle({ onToken: () => {} }, idle, provider).finally(() => clearInterval(keepAlive));
+};
 
 test('a stream that pauses mid-sentence longer than one idle window is not cut short', async () => {
-  const server = await sse([[0, 'Click '], [450, 'Insert.'], [0, '\n[POINT:3]']]);
-  try {
-    assert.equal(await ask(server.address().port, 300), 'Click Insert.\n[POINT:3]');
-  } finally { server.closeAllConnections(); server.close(); }
+  assert.equal(await ask(['Click ', 'Insert.', '\n[POINT:3]'], [0, 450, 0], 300), 'Click Insert.\n[POINT:3]');
 });
 
 test('a stream that finished its sentence ends after one idle window', async () => {
-  const server = await sse([[0, 'Click Insert.'], [0, '\n[POINT:3]']]);
-  try {
-    const t0 = Date.now();
-    assert.equal(await ask(server.address().port, 300), 'Click Insert.\n[POINT:3]');
-    const ms = Date.now() - t0;
-    assert.ok(ms < 550, 'ended after about one window, took ' + ms + ' ms');
-  } finally { server.closeAllConnections(); server.close(); }
+  const t0 = Date.now();
+  assert.equal(await ask(['Click Insert.', '\n[POINT:3]'], [0, 0], 300), 'Click Insert.\n[POINT:3]');
+  const ms = Date.now() - t0;
+  assert.ok(ms < 550, 'ended after about one window, took ' + ms + ' ms');
 });
 
 test('a stream stuck mid-sentence still ends, after two windows', async () => {
-  const server = await sse([[0, 'Click the Night']]);
-  try {
-    const t0 = Date.now();
-    assert.equal(await ask(server.address().port, 300), 'Click the Night');
-    const ms = Date.now() - t0;
-    assert.ok(ms >= 550 && ms < 1500, 'two windows, took ' + ms + ' ms');
-  } finally { server.closeAllConnections(); server.close(); }
+  const t0 = Date.now();
+  assert.equal(await ask(['Click the Night'], [0], 300), 'Click the Night');
+  const ms = Date.now() - t0;
+  assert.ok(ms >= 550 && ms < 1500, 'two windows, took ' + ms + ' ms');
 });

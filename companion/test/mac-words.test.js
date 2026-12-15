@@ -30,7 +30,7 @@ test('a Mac request says macOS, with Mac keys and places, after the original ins
 
 test('llm.js adds the line in every stream and complete path, and only through paramsWithComputer', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'llm.js'), 'utf8');
-  assert.equal((src.match(/\.\.\.paramsWithComputer\(params\)/g) || []).length, 4);
+  assert.equal((src.match(/\.\.\.paramsWithComputer\(params\)/g) || []).length, 2);
   assert.doesNotMatch(src, /\.\.\.params[,} ]/, 'no path spreads the raw params any more');
 });
 

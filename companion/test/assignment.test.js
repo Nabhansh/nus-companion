@@ -186,17 +186,17 @@ test('switching apps is a look: the same page again is free, a new problem elsew
   assert.equal(a.status().app, 'acrobat');
 });
 
-test('Jev stops a call on a confident same or nothing, and lets everything else through', async () => {
+test('local rules stops a call on a confident same or nothing, and lets everything else through', async () => {
   let verdict = null;
   const { a, w } = rig({ judge: async () => verdict });
   await a.start('typed');
   await w.settle(cells(240));
   verdict = { verdict: 'same', choice: 'same', confidence: 0.9, hasProblem: 0.9, ms: 200 };
   await w.settle(cells(120), P2);
-  assert.equal(w.solves.length, 1, 'jev said same');
+  assert.equal(w.solves.length, 1, 'rules said same');
   verdict = { verdict: 'none', choice: 'none', confidence: 0.9, hasProblem: 0.1, ms: 200 };
   await w.settle(cells(60), P2 + ' extra words here');
-  assert.equal(w.solves.length, 1, 'jev said nothing to solve');
+  assert.equal(w.solves.length, 1, 'rules said nothing to solve');
   verdict = { verdict: 'unsure', choice: 'same', confidence: 0.5, hasProblem: null, ms: 200 };
   await w.settle(cells(200), P2 + ' more new words again now');
   assert.equal(w.solves.length, 2, 'unsure goes to the model once the screen holds still');
@@ -204,10 +204,10 @@ test('Jev stops a call on a confident same or nothing, and lets everything else 
   verdict = null;
   await w.settle(cells(20), P1 + ' yet another set of words');
   assert.equal(w.solves.length, 3, 'no opinion (null) goes to the model');
-  assert.ok(w.logs.some((l) => /jev 200ms: same 0\.90/.test(l)));
+  assert.ok(w.logs.some((l) => /classifier 200ms: same 0\.90/.test(l)));
 });
 
-test('Jev saying "different" on a screen still moving is enough: the model starts at once', async () => {
+test('local rules saying "different" on a screen still moving is enough: the model starts at once', async () => {
   const { a, w } = rig({ judge: async () => ({ verdict: 'different', choice: 'different', confidence: 0.99, hasProblem: 0.98, ms: 150 }) });
   await a.start('typed');
   await w.settle(cells(240));
@@ -259,13 +259,12 @@ test('a slow look that a question overtook is dropped', async () => {
 });
 
 test('failures read like something a person can act on', async () => {
-  assert.match(friendlyError(new Error('cli_not_logged_in: Please run /login')), /signed out[\s\S]*free Gemini key[\s\S]*Settings, Keys/);
-  assert.match(friendlyError(new Error('cli_failed: Failed to authenticate: OAuth session expired and could not be refreshed')), /signed out/);
-  assert.match(friendlyError(new Error('429 quota')), /out of quota/);
+  assert.match(friendlyError(new Error('401 unauthorized')), /Groq did not accept your key[\s\S]*Settings > Keys/);
+  assert.match(friendlyError(new Error('429 quota')), /usage limit/);
   const { a, w } = rig();
-  w.reply = new Error('cli_not_logged_in');
+  w.reply = new Error('401 unauthorized');
   await a.start('typed');
-  assert.match(w.last().text, /Claude Code is signed out/);
+  assert.match(w.last().text, /Groq did not accept your key/);
   w.reply = JSON.stringify({ found: false, problem: 'a video', steps: [] });
   await a.ask('solve this', 'typed');
   assert.match(w.last().text, /do not see a problem/);
@@ -289,7 +288,7 @@ test('turning it off clears the screen and stops the watcher', async () => {
 
 test('it follows the person from app to app, and a problem found anywhere is solved', async () => {
   const { a, w } = rig();
-  w.fg = { process: 'claude', title: 'Claude' };
+  w.fg = { process: 'browser', title: 'Chat window' };
   await a.start('typed', { solve: false });
   await w.settle(cells(240));
   w.fg = { process: 'chrome', title: 'HW 4' };

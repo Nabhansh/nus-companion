@@ -62,14 +62,14 @@ test('overdue beats due today; due tomorrow only shows from the evening', () => 
 test('an app coming to the front with kept walkthroughs earns one short hint per app per day, never twice for the same window', () => {
   const { p, advance } = make();
   const walkthroughs = { forApp: (proc) => (proc === 'chrome' ? [{ task: 'submit my essay on canvas' }] : []) };
-  assert.equal(p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'claude', title: 'Claude' } }), null);
+  assert.equal(p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'assistant', title: 'chat app' } }), null);
   const hint = p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'chrome', title: 'Canvas - Google Chrome' } });
   assert.equal(hint.kind, 'app');
   assert.equal(hint.text, 'Canvas: 1 saved');
   assert.match(hint.hint, /Ask "submit my essay on canvas" to replay it\./);
   advance(COOLDOWN_MS + 1);
   assert.equal(p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'chrome', title: 'Canvas' } }), null, 'same window, no repeat');
-  p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'claude', title: 'Claude' } });
+  p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'assistant', title: 'chat app' } });
   advance(COOLDOWN_MS + 1);
   assert.equal(p.tick({ snapshot: {}, snoozes: {}, walkthroughs, fgWindow: { process: 'chrome', title: 'Canvas' } }), null, 'once per app per day');
 });

@@ -26,7 +26,7 @@ const settle = () => new Promise(r => setImmediate(r));
 test('the amendment (e) lists, with what amendment (f) added, are the contract lists', () => {
   assert.deepEqual(HOOKS, ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 'autostart_offer', 'my_nus', 'knot_report', 'notice',
     'winback_d3', 'winback_d7', 'winback_d30', 'share_card', 'quiet_mode', 'contact_card', 'contact_declined', 'dictation_news']);
-  assert.deepEqual(AI_PATHS, ['key', 'claude_code', 'none']);
+  assert.deepEqual(AI_PATHS, ['key', 'none']);
   assert.deepEqual(STRUGGLES, ['homework_start', 'feeds', 'find_in_apps', 'writing', 'remember', 'other']);
   assert.deepEqual(VIAS, ['login', 'manual', 'relaunch']);
 });
@@ -104,10 +104,10 @@ test('engaged survives a restart the same day', async () => {
 test('ai_ready once per install, only a known path', async () => {
   const r = rig();
   await r.stats.aiReady('my key is sk-123');
-  await r.stats.aiReady('claude_code');
+  await r.stats.aiReady('assistant_code');
   await r.stats.aiReady('key');
   assert.equal(r.named('ai_ready').length, 1);
-  assert.deepEqual(r.named('ai_ready')[0].body.props, { path: 'claude_code' });
+  assert.deepEqual(r.named('ai_ready')[0].body.props, { path: 'key' });
   r.done();
 });
 

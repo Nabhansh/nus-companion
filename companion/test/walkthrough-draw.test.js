@@ -24,7 +24,7 @@ function harness(replies, draw) {
   };
   const g = new GuideSession({
     capture: async () => CAP, probe,
-    llm: () => ({ ready: true, provider: 'gemini', async complete() { return JSON.stringify(replies.shift()); } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete() { return JSON.stringify(replies.shift()); } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p, winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
     hashCapture: () => { hashN += 1; const h = Uint8Array.from({ length: 32 }, (_, i) => (hashN * 73 + i * 31) & 255); return { whole: h, crop: h }; },
@@ -38,7 +38,7 @@ test('each step of a walkthrough rings the control it points at, and the ring go
     { instruction: 'Open APIs and Services', target: { kind: 'element', id: 1 }, confidence: 0.9 },
     { instruction: 'Click Enable APIs and services', target: { kind: 'element', id: 2 }, confidence: 0.9 },
   ], true);
-  await g.start('help me set up the gemini api in google cloud', 'typed');
+  await g.start('help me set up the groq api in google cloud', 'typed');
   const order = sent.map(([c]) => c);
   const ring1 = sent.find(([c]) => c === 'guide:marks')[1];
   assert.deepEqual(ring1.marks, [{ shape: 'circle', rects: [{ x: 100, y: 200, w: 120, h: 24 }], verified: true }]);
@@ -55,7 +55,7 @@ test('each step of a walkthrough rings the control it points at, and the ring go
 
 test('with drawing off a walkthrough draws nothing, exactly as before', async () => {
   const { g, sent } = harness([{ instruction: 'Open APIs and Services', target: { kind: 'element', id: 1 }, confidence: 0.9 }], false);
-  await g.start('help me set up the gemini api', 'typed');
+  await g.start('help me set up the groq api', 'typed');
   assert.ok(sent.some(([c]) => c === 'guide:target'));
   assert.equal(sent.some(([c]) => c === 'guide:marks' || c === 'guide:marks:clear'), false);
 });

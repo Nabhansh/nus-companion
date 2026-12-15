@@ -67,14 +67,14 @@ function createRecall({ chats, vault, vaultRoot = () => '', diary = null, now = 
     }
     let block = chats.block(hits, BLOCK_CHARS);
     if (!block) {
-      // No topic words ("what did I ask Claude last week"): their latest chats, by opening line.
+      // No topic words ("what did I ask last week"): their latest chats, by opening line.
       const latest = chats.recent(a.sinceMs, 6);
       const list = latest.length ? latest : chats.recent(0, 6);
       if (!a.sinceMs || !latest.length) windowNote += a.sinceMs ? 'Nothing in their imported chats is from ' + a.label + '. ' : '';
       block = chats.block(list.map((c) => ({ title: c.title, source: chats.label(c), date: String(c.updated || c.created || '').slice(0, 10), role: 'user', text: (c.messages.find((m) => m.role === 'user') || c.messages[0]).text.slice(0, 600) })), BLOCK_CHARS);
     }
     const prompt = 'The user asked: "' + a.query + '"\n\n'
-      + 'Answer from the passages below, taken from their own AI chats on this computer. Say which chat it was (its title) and roughly when, in plain words. '
+      + 'Answer from the passages below, taken from their own ChatGPT archive on this computer. Say which chat it was (its title) and roughly when, in plain words. '
       + 'If the passages do not answer it, say you did not find it in their imported chats. Never invent a chat. ' + windowNote + newestLine(st) + '\n\n' + block;
     return { kind: 'chats', mode: 'ask', prompt: cap(prompt), maxTokens: 350, note: 'chats ' + hits.length + ' passages, ' + (chats.hybridSearch && chats.vectorStatus && chats.vectorStatus().embedded ? 'hybrid' : 'keywords') + ', ' + (Date.now() - t0) + ' ms', retrievalMs: Date.now() - t0 };
   }

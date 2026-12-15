@@ -66,7 +66,7 @@ test('a half sentence only fires launches, and only when sure', () => {
 });
 
 test('new item, new tab and close tab need a clear ask: a half-heard how-to never opens a document', () => {
-  // Live 2026-10-11: "how do I insert a table" clipped to "I insert a table", Jev said new_item 0.57, Ctrl+N hit Word.
+  // Live 2026-10-11: "how do I insert a table" clipped to "I insert a table", local rules said new_item 0.57, Ctrl+N hit Word.
   const clipped = decide('I insert a table', A('new_item', 0.57), { final: true, apps: APPS });
   assert.strictEqual(clipped.fire, false); assert.strictEqual(clipped.brain, true, 'the words go to the thinking model');
   assert.strictEqual(decide('how do I make a new document', A('new_item', 0.9), { final: true, apps: APPS }).fire, false);
@@ -83,14 +83,14 @@ test('finished clauses: slots are copied from the words, never invented', () => 
   assert.strictEqual(t.text, 'Hello');
 });
 
-test('command words are cut by code; Jev only has to find the end', () => {
+test('command words are cut by code; local rules only has to find the end', () => {
   const none = { slot_start: { choice: 'none', confidence: 0.9 }, slot_end: { choice: 'none', confidence: 0.9 } };
   assert.strictEqual(decide('add a note call akrit on friday', A('remember_note', 0.99, none), { final: true, apps: APPS }).text, 'call akrit on friday');
   assert.strictEqual(decide('can you remember that the pop script is due tuesday', A('remember_note', 0.99, none), { final: true, apps: APPS }).text, 'the pop script is due tuesday');
   assert.strictEqual(decide('search for cheap flights to austin on google', A('web_search', 0.99, none), { final: true, apps: APPS }).text, 'cheap flights to austin');
   assert.strictEqual(decide('lets make the title say hello from nus', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'hello from nus');
-  assert.strictEqual(decide('type i built a working nus with jev', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'i built a working nus with jev');
-  // No known prefix: Jev's start is pulled back to the earliest word it gave real weight to.
+  assert.strictEqual(decide('type i built a working nus with rules', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'i built a working nus with rules');
+  // No known prefix: local rules's start is pulled back to the earliest word it gave real weight to.
   const fuzzy = { slot_start: { choice: 'w4', confidence: 0.53, probabilities: { w3: 0.3, w4: 0.53, none: 0.1 } }, slot_end: { choice: 'w6', confidence: 0.44 } };
   assert.strictEqual(decide('jot this down call akrit on friday', A('remember_note', 0.9, fuzzy), { final: true, apps: APPS }).text, 'call akrit on friday');
 });
@@ -111,8 +111,8 @@ test('the registry has nothing destructive in it', () => {
   assert.ok(POLICY.earlyIntents.size === 2);
 });
 
-// A scripted Jev: answers by looking at the utterance, like the real one would.
-function fakeJev(calls) {
+// A scripted local rules: answers by looking at the utterance, like the real one would.
+function fakeLocalRules(calls) {
   return {
     ready: () => true,
     systemOne: async ({ state }) => {
@@ -145,7 +145,7 @@ function fakeProbe(log) {
 test('streaming: a launch fires once on the partial, the rest waits for the end', async () => {
   const calls = []; const ops = []; const fires = [];
   // spawnFn: do not really launch anything from a unit test.
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: fakeJev(calls), onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: fakeLocalRules(calls), onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('open up the no', { final: false });
   assert.strictEqual(fires.length, 0);
@@ -178,9 +178,9 @@ test('a transcription loop is collapsed, and an impossible transcript is thrown 
 
 test('guard rails: however wrong the words are, one sentence cannot flood the desktop', async () => {
   const fires = []; const spawned = [];
-  const jevFirefox = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'open_app', confidence: 1 }, app: { choice: 'firefox', confidence: 1 } }, ms: 100, model: 'fake' }) };
+  const rulesFirefox = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'open_app', confidence: 1 }, app: { choice: 'firefox', confidence: 1 } }, ms: 100, model: 'fake' }) };
   const probe = { request: async (op) => (op === 'apps.list' ? { apps: [{ name: 'Firefox', appId: 'ff' }] } : op === 'fg' ? { hwnd: 1 } : { ok: true }) };
-  const reflex = createReflex({ probe, shell: { openExternal: async () => {} }, jevClient: jevFirefox, onFire: (f) => fires.push(f), spawnFn: (exe, args) => { spawned.push(args[0]); return { unref() {} }; } });
+  const reflex = createReflex({ probe, shell: { openExternal: async () => {} }, rulesClient: rulesFirefox, onFire: (f) => fires.push(f), spawnFn: (exe, args) => { spawned.push(args[0]); return { unref() {} }; } });
   await reflex.start();
   // The raw looped transcript, as if the listener's own checks had failed too.
   await reflex.handle(LOOP, { final: true });
@@ -193,11 +193,11 @@ test('guard rails: however wrong the words are, one sentence cannot flood the de
 test('a search goes to the browser that was just named, not the system default', async () => {
   const spawned = []; const external = [];
   const chromeKey = APPS.find((a) => a.name === 'Google Chrome').key;
-  const jevSeq = { ready: () => true, systemOne: async ({ state }) => (/search/.test(state.utterance)
+  const rulesSeq = { ready: () => true, systemOne: async ({ state }) => (/search/.test(state.utterance)
     ? { answers: { intent: { choice: 'web_search', confidence: 1 } }, ms: 100, model: 'fake' }
     : { answers: { intent: { choice: 'open_app', confidence: 1 }, app: { choice: chromeKey, confidence: 1 } }, ms: 100, model: 'fake' }) };
   const probe = { request: async (op) => (op === 'apps.list' ? { apps: [{ name: 'Google Chrome', appId: 'Chrome' }] } : op === 'fg' ? { hwnd: Math.random() } : { ok: true }) };
-  const reflex = createReflex({ probe, shell: { openExternal: async (u) => { external.push(u); } }, jevClient: jevSeq, spawnFn: (exe, args) => { spawned.push([exe, args[0]]); return { unref() {} }; } });
+  const reflex = createReflex({ probe, shell: { openExternal: async (u) => { external.push(u); } }, rulesClient: rulesSeq, spawnFn: (exe, args) => { spawned.push([exe, args[0]]); return { unref() {} }; } });
   await reflex.start();
   await reflex.handle('open chrome and search norbert wiener', { final: true });
   const search = spawned.find(([, a]) => String(a).includes('google.com/search'));
@@ -225,13 +225,13 @@ test('words meant for someone else in the room are never acted on or sent to the
 
 test('a verb left hanging by a pause waits for its words', async () => {
   const calls = []; const ops = []; const fires = [];
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: fakeJev(calls), onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: fakeLocalRules(calls), onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   // Live 2026-09-21: "Create a new note type." [pause] "Hello, Nūs."
   const first = await reflex.handle('open notepad and type', { final: true });
   assert.strictEqual(fires.length, 1, 'notepad opens now');
   assert.strictEqual(first.handled, true);
-  assert.ok(!calls.some((c) => c === 'type'), 'the bare verb is not sent to Jev on its own');
+  assert.ok(!calls.some((c) => c === 'type'), 'the bare verb is not sent to local rules on its own');
   await reflex.handle('hello from nus', { final: true });
   assert.strictEqual(fires.length, 2);
   assert.strictEqual(fires[1].intent, 'type_text');
@@ -251,7 +251,7 @@ test('a garbled app name is matched by sound, and only when there is a clear win
   assert.strictEqual(soundsLike('open the door', apps), null);
   assert.strictEqual(soundsLike('open up a bank account', apps), null);
   assert.strictEqual(soundsLike('what is a notepad', apps), null, 'no launch verb, no match');
-  // decide(): Jev half-believes it is a launch (0.52 live) and names no app.
+  // decide(): local rules half-believes it is a launch (0.52 live) and names no app.
   const d = decide('Open node path', A('open_app', 0.52, { app: { choice: 'none', confidence: 0.7 } }), { final: true, apps });
   assert.deepStrictEqual([d.fire, d.app && d.app.name], [true, 'Notepad']);
   const p = decide('Open node', A('open_app', 0.9, { app: { choice: 'none', confidence: 0.7 } }), { final: false, apps });
@@ -263,7 +263,7 @@ test('a sentence whose transcript arrives late is not swallowed by the next one'
   // final was still in whisper. Sentence 1 then found "clause 0 done" and vanished.
   const calls = []; const ops = []; const fires = [];
   const chrome = { name: 'Google Chrome', appId: 'Chrome' };
-  const jev2 = { ready: () => true, systemOne: async ({ state }) => {
+  const rules2 = { ready: () => true, systemOne: async ({ state }) => {
     const u = state.utterance.toLowerCase(); calls.push(u);
     const ws = words(state.utterance);
     if (/chrome/.test(u)) return { answers: { intent: { choice: 'open_app', confidence: 1 }, app: { choice: 'google_chrome', confidence: 1 } }, ms: 100, model: 'fake' };
@@ -272,7 +272,7 @@ test('a sentence whose transcript arrives late is not swallowed by the next one'
     return { answers: { intent: { choice: 'none', confidence: 0.9 } }, ms: 100, model: 'fake' };
   } };
   const probe = { request: async (op, p) => { ops.push(op + (p && p.text ? ':' + p.text : '')); return op === 'apps.list' ? { apps: [chrome] } : op === 'fg' ? { hwnd: Math.random() } : { ok: true }; } };
-  const reflex = createReflex({ probe, shell: { openExternal: async () => {} }, jevClient: jev2, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe, shell: { openExternal: async () => {} }, rulesClient: rules2, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('Open Chrome.', { final: false, uttId: 8 });                       // sentence 2, early
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app']);
@@ -288,7 +288,7 @@ test('a sentence whose transcript arrives late is not swallowed by the next one'
 test('said in one breath: the front command fires mid-sentence, and nothing is typed twice', async () => {
   // Live 2026-09-21, one 6.5 s segment. Partials exactly as whisper produced them.
   const ops = []; const fires = [];
-  const jev4 = { ready: () => true, systemOne: async ({ state }) => {
+  const rules4 = { ready: () => true, systemOne: async ({ state }) => {
     const u = state.utterance.toLowerCase(); const ws = words(state.utterance);
     // The trailing verb muddies the whole partial, as it did live.
     if (/^open note ?pad create/.test(u)) return { answers: { intent: { choice: 'new_item', confidence: 0.5 } }, ms: 100, model: 'fake' };
@@ -297,7 +297,7 @@ test('said in one breath: the front command fires mid-sentence, and nothing is t
     if (/^type/.test(u)) return { answers: { intent: { choice: 'type_text', confidence: 1 }, slot_start: { choice: 'w1', confidence: 0.9 }, slot_end: { choice: 'w' + (ws.length - 1), confidence: 0.9 } }, ms: 100, model: 'fake' };
     return { answers: { intent: { choice: 'none', confidence: 0.9 } }, ms: 100, model: 'fake' };
   } };
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jev4, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules4, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('Open note', { final: false, uttId: 3 });
   await reflex.handle('Open notepad create', { final: false, uttId: 3 });
@@ -317,7 +317,7 @@ test('said in one breath: the front command fires mid-sentence, and nothing is t
   await new Promise((r) => setTimeout(r, 10));
   const words10 = 'Open notepad create a new node type hello from Nūs'.split(' ');
   // A new app key so the launch cooldown from above does not apply: reuse Notepad after it.
-  const reflex2 = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jev4, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex2 = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules4, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex2.start();
   for (let n = 1; n < words10.length; n++) await reflex2.handle(words10.slice(0, n).join(' '), { final: false, uttId: 9 });
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app', 'new_item'], 'both finished commands ran while still speaking');
@@ -332,7 +332,7 @@ test('routines: offered after a run of actions, saved only on a yes, replayed on
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const make = () => {
     const ops = []; const fires = []; const offers = []; const closed = []; const spoken = []; const launched = [];
-    const jev5 = { ready: () => true, systemOne: async ({ state, questions }) => {
+    const rules5 = { ready: () => true, systemOne: async ({ state, questions }) => {
       if (questions.reply) {
         const u = state.utterance.toLowerCase();
         const c = /^(no|nope|nah)\b/.test(u) ? 'no' : /^(yes|yeah|sure)\b/.test(u) ? 'yes' : 'other';
@@ -346,7 +346,7 @@ test('routines: offered after a run of actions, saved only on a yes, replayed on
       if (/volume/.test(u)) return { answers: { intent: { choice: 'volume_down', confidence: 1 } }, ms: 90, model: 'fake' };
       return { answers: { intent: { choice: 'none', confidence: 0.9 } }, ms: 90, model: 'fake' };
     } };
-    const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jev5, routinesFile: file, offerDelayMs: 30,
+    const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules5, routinesFile: file, offerDelayMs: 30,
       onFire: (f) => fires.push(f.intent), onOffer: (s) => offers.push(s.length), onOfferClosed: (h) => closed.push(h), onSpeak: (t) => spoken.push(t),
       spawnFn: (exe, args) => { launched.push(args[0]); return { unref() {} }; } });
     return { reflex, ops, fires, offers, closed, spoken, launched };
@@ -392,11 +392,11 @@ test('routines: offered after a run of actions, saved only on a yes, replayed on
 
 test('a command verb inside text to type or search for never splits the sentence', async () => {
   const fires = [];
-  const jev3 = { ready: () => true, systemOne: async ({ state }) => {
+  const rules3 = { ready: () => true, systemOne: async ({ state }) => {
     const ws = words(state.utterance);
     return { answers: { intent: { choice: 'web_search', confidence: 1 }, slot_start: { choice: 'w1', confidence: 0.9 }, slot_end: { choice: 'w' + (ws.length - 1), confidence: 0.9 } }, ms: 100, model: 'fake' };
   } };
-  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, jevClient: jev3, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, rulesClient: rules3, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('search how to type faster on a keyboard', { final: true });
   assert.strictEqual(fires.length, 1);
@@ -404,15 +404,15 @@ test('a command verb inside text to type or search for never splits the sentence
 });
 
 test('what the reflex layer cannot do comes back for the brain', async () => {
-  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, jevClient: fakeJev([]) });
+  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, rulesClient: fakeLocalRules([]) });
   const out = await reflex.handle('help me make a pivot table', { final: true });
   assert.strictEqual(out.handled, false);
   assert.strictEqual(out.brainText, 'help me make a pivot table');
 });
 
-test('a request for guidance costs one Jev call, and is announced while the sentence is still being spoken', async () => {
+test('a request for guidance costs one local rules call, and is announced while the sentence is still being spoken', async () => {
   const calls = []; const heard = [];
-  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, jevClient: fakeJev(calls), onIntent: (d) => heard.push(d), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, rulesClient: fakeLocalRules(calls), onIntent: (d) => heard.push(d), spawnFn: () => ({ unref() {} }) });
   // "make" is a command verb, but the clause opens like a request for help: never cut, never asked about.
   const out = await reflex.handle('help me make a pivot table', { final: true, uttId: 1 });
   assert.strictEqual(out.brainText, 'help me make a pivot table');
@@ -436,8 +436,8 @@ test('a request for guidance costs one Jev call, and is announced while the sent
 
 test('room talk that sounds like a question never triggers a screen read', async () => {
   const heard = [];
-  const jevRoom = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'ask', confidence: 0.9 }, addressed: { noul: 0.2 } }, ms: 100, model: 'fake' }) };
-  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, jevClient: jevRoom, onIntent: (d) => heard.push(d) });
+  const rulesRoom = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'ask', confidence: 0.9 }, addressed: { noul: 0.2 } }, ms: 100, model: 'fake' }) };
+  const reflex = createReflex({ probe: fakeProbe([]), shell: { openExternal: async () => {} }, rulesClient: rulesRoom, onIntent: (d) => heard.push(d) });
   await reflex.handle('what did she say about the appointment', { final: false, uttId: 1 });
   await reflex.handle('what did she say about the appointment', { final: true, uttId: 1 });
   assert.strictEqual(heard.length, 0);
@@ -446,7 +446,7 @@ test('room talk that sounds like a question never triggers a screen read', async
 test('focus guard: the intent is registered, and code reads the feed and the condition out of the words', async () => {
   assert.ok(INTENTS.focus_guard, 'focus_guard is a registered intent');
   assert.match(INTENTS.focus_guard, /keep me off reels/);
-  // Jev says "focus_guard"; code says what for. Each listed phrase, final.
+  // local rules says "focus_guard"; code says what for. Each listed phrase, final.
   const cases = [
     ['keep me off reels', { kind: 'start', feeds: ['Instagram', 'Reels'], minutes: null, untilApp: null }],
     ['no reels for 20 minutes', { kind: 'start', feeds: ['Instagram', 'Reels'], minutes: 20, untilApp: null }],
@@ -458,20 +458,20 @@ test('focus guard: the intent is registered, and code reads the feed and the con
     assert.strictEqual(d.fire, true, said);
     assert.deepStrictEqual(d.focus, want, said);
   }
-  // Never on a half sentence, and a wavering Jev is rescued only by a readable phrase.
+  // Never on a half sentence, and a wavering local rules is rescued only by a readable phrase.
   assert.strictEqual(decide('keep me off re', A('focus_guard', 0.95), { final: false, apps: APPS }).fire, false);
   assert.strictEqual(decide('keep me off reels for 20 minutes', A('focus_guard', 0.45), { final: true, apps: APPS }).fire, true, 'rescued: the words are plain');
   const vague = decide('maybe I should stop scrolling', A('focus_guard', 0.45), { final: true, apps: APPS });
   assert.strictEqual(vague.fire, false, 'not rescued: nothing readable');
-  // Jev sure, words unreadable by code: the guard still runs, on its defaults.
+  // local rules sure, words unreadable by code: the guard still runs, on its defaults.
   assert.deepStrictEqual(decide('I need you to stop me doomscrolling', A('focus_guard', 0.9), { final: true, apps: APPS }).focus, { kind: 'start', feeds: [], minutes: null, untilApp: null });
   // Clauses: a guard after a command splits like any command does.
   assert.deepStrictEqual(splitClauses('open word and keep me off reels for 20 minutes'), ['open word', 'keep me off reels for 20 minutes']);
 
   // Through the engine: the host's hook gets the parsed command, nothing is typed or launched.
   const got = []; const ops = []; const fires = [];
-  const jevFocus = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'focus_guard', confidence: 0.95 } }, ms: 90, model: 'fake' }) };
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jevFocus, onFire: (f) => fires.push(f.intent), onFocusGuard: (c) => got.push(c), spawnFn: () => ({ unref() {} }) });
+  const rulesFocus = { ready: () => true, systemOne: async () => ({ answers: { intent: { choice: 'focus_guard', confidence: 0.95 } }, ms: 90, model: 'fake' }) };
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rulesFocus, onFire: (f) => fires.push(f.intent), onFocusGuard: (c) => got.push(c), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   const out = await reflex.handle('block tiktok until I close word', { final: true });
   assert.deepStrictEqual(got, [{ kind: 'start', feeds: ['TikTok'], minutes: null, untilApp: 'word' }]);
@@ -481,7 +481,7 @@ test('focus guard: the intent is registered, and code reads the feed and the con
 });
 
 test('no key means the Companion behaves exactly as before', async () => {
-  const reflex = createReflex({ probe: fakeProbe([]), shell: {}, jevClient: { ready: () => false } });
+  const reflex = createReflex({ probe: fakeProbe([]), shell: {}, rulesClient: { ready: () => false } });
   const out = await reflex.handle('open notepad', { final: true });
   assert.deepStrictEqual(out, { handled: false, brainText: 'open notepad' });
 });

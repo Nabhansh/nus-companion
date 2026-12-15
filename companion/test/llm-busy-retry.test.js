@@ -1,5 +1,5 @@
 'use strict';
-// A busy Gemini (503 "high demand") gets one quiet second try, and only when that is safe.
+// A busy Groq (503 "high demand") gets one quiet second try, and only when that is safe.
 const test = require('node:test');
 const assert = require('node:assert');
 const { withBusyRetry, isBusy } = require('../src/llm');

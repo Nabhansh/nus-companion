@@ -29,7 +29,7 @@ test('the chooser takes the control whose words match near the point, and refuse
 });
 
 test('the quick pointer without a classifier picks a control the task names, and nothing else', async () => {
-  const fp = createFastPointer({ jev: { ready: () => false }, mode: () => '1', log: () => {} });
+  const fp = createFastPointer({ rules: { ready: () => false }, mode: () => '1', log: () => {} });
   assert.equal(fp.mode(), '1', 'live mode stays available on words alone');
   const named = await fp.pick({ task: 'click the insert tab', window: { title: 'Word', process: 'winword' }, steps: [], elements: els });
   assert.equal(named.accept, true); assert.equal(named.element.id, 1); assert.equal(named.provider, 'words');
@@ -96,8 +96,8 @@ test('no-key rules, 2026-10-29: sites by name, exact apps early, tabs before nex
   const { route, splitClauses, SITES } = require('../src/reflex/router');
   const { buildCatalog } = require('../src/reflex/catalog');
   const APPS = buildCatalog([{ name: 'Notepad', appId: 'np' }, { name: 'Google Chrome', appId: 'ch' }, { name: 'Outlook', appId: 'ol' }, { name: 'Spotify', appId: 'sp' }, { name: 'Calculator', appId: 'ca' }, { name: 'Canvas Student', appId: 'cv' }]);
-  const jev = createRulesClient({ apps: () => APPS });
-  const go = async (t, final = true) => route(splitClauses(t)[0], { final, apps: APPS, context: {}, jev, log: () => {} });
+  const rules = createRulesClient({ apps: () => APPS });
+  const go = async (t, final = true) => route(splitClauses(t)[0], { final, apps: APPS, context: {}, classifier: rules, log: () => {} });
   const d1 = await go('open youtube'); assert.equal(d1.intent, 'open_site'); assert.equal(d1.url, SITES.youtube[0]); assert.equal(d1.fire, true);
   const d2 = await go('pull up gmail'); assert.equal(d2.intent, 'open_site', 'a site named in full beats the fuzzy Outlook match');
   const d3 = await go('open spotify'); assert.equal(d3.intent, 'open_app'); assert.equal(d3.app.name, 'Spotify', 'an installed app beats its web player');

@@ -28,9 +28,9 @@ test('notes are indexed, chat copies and skipped folders are not, and search rea
   const dir = vaultDir({
     'ventures/nus/TELEMETRY-CONTRACT.md': '# Telemetry contract\n\nSession length is sent at quit, active minutes only.',
     'school/math.md': '# Linear algebra\n\nEigenvalues of a symmetric matrix are real.',
-    'raw-sources/claude/chat.md': '---\ntitle: "Telemetry chat"\ncategory: conversation\n---\n**Me:** telemetry contract?',
+    'raw-sources/assistant/chat.md': '---\ntitle: "Telemetry chat"\ncategory: conversation\n---\n**Me:** telemetry contract?',
     'node_modules/pkg/readme.md': 'telemetry contract in a dependency',
-    '.claude/commands/brief.md': 'telemetry contract command',
+    '.assistant/commands/brief.md': 'telemetry contract command',
     'tools/data.json': '{"telemetry": "contract"}',
   });
   const v = createVault({ root: () => dir });

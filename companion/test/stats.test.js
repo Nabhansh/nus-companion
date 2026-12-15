@@ -37,7 +37,7 @@ test('install id is a uuid v4, written once and stable across instances', async 
 
 test('every send has the contract shape and goes only to the track URL', async () => {
   const r = rig();
-  await r.stats.track('key_connected', { provider: 'gemini', secret: 'never', mode: 42 });
+  await r.stats.track('key_connected', { provider: 'groq', secret: 'never', mode: 42 });
   assert.equal(r.calls.length, 1);
   assert.equal(r.calls[0].url, TRACK_URL);
   assert.equal(r.calls[0].init.method, 'POST');
@@ -45,7 +45,7 @@ test('every send has the contract shape and goes only to the track URL', async (
   assert.deepEqual(Object.keys(r.calls[0].body).sort(), ['app_version', 'install_id', 'name', 'platform', 'product', 'props']);
   assert.equal(r.calls[0].body.product, 'companion');
   assert.equal(r.calls[0].body.app_version, '0.1.3');
-  assert.deepEqual(r.calls[0].body.props, { provider: 'gemini', mode: 42 }, 'unknown prop keys are dropped');
+  assert.deepEqual(r.calls[0].body.props, { provider: 'groq', mode: 42 }, 'unknown prop keys are dropped');
   await r.stats.track('first_import');
   await r.stats.track('made_up');
   assert.equal(r.calls.length, 1, 'desktop-only and unknown names never leave');
@@ -54,7 +54,7 @@ test('every send has the contract shape and goes only to the track URL', async (
 
 test('disabled in settings: no fetch at all', async () => {
   const r = rig({ settings: { sendStats: false } });
-  await r.stats.boot(); await r.stats.ask('voice'); await r.stats.keyConnected('gemini'); await r.stats.sourceAnswer('reddit');
+  await r.stats.boot(); await r.stats.ask('voice'); await r.stats.keyConnected('groq'); await r.stats.sourceAnswer('reddit');
   assert.equal(r.calls.length, 0);
   assert.equal(r.stats.status().active, false);
   fs.rmSync(r.dir, { recursive: true, force: true });
@@ -138,7 +138,7 @@ test('turning stats off sends stats_off once and then nothing, ever, until turne
   assert.equal(st.enabled, false);
   assert.equal(r.settings().sendStats, false);
   await r.stats.setEnabled(false);
-  await r.stats.boot(); await r.stats.ask('voice'); await r.stats.keyConnected('anthropic'); await r.stats.tick();
+  await r.stats.boot(); await r.stats.ask('voice'); await r.stats.keyConnected('groq'); await r.stats.tick();
   assert.deepEqual(r.names(), ['stats_off']);
   await r.stats.setEnabled(true);
   await r.stats.ask('voice');

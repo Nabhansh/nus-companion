@@ -90,8 +90,8 @@ function isSwitcher(fg) {
 
 // The apps a task may act in: the one in front when it started, and any that
 // Hands itself opened. Live 2026-10-22: mid "select the first one" in Firefox,
-// Word and then the Claude app came to the front, and Hands clicked "Table
-// Grid" in Word and a row in Claude, then called it done. A window it did not
+// Word and then another app came to the front, and Hands clicked "Table
+// Grid" in Word and a row in the other app, then called it done. A window it did not
 // open coming to the front now stops the task instead.
 const OPENERS = new Set(['open_app', 'open_url', 'web_search', 'open_file']);
 const OPEN_GRACE_READS = 3;        // looks after an opener in which a new app may come to the front
@@ -216,7 +216,7 @@ class HandsAgent {
       let note = T.note; T.note = '';
       if (T.sameScreen >= 2) note = (note ? note + ' ' : '') + 'Nothing on screen has changed for two steps: do something genuinely different, or stop and say what is in the way.';
       const llm = this.d.llm();
-      if (!llm || !llm.ready) { this.finish('error', 'No AI is set up, so I cannot do that. Add a key or sign in to Claude Code in Settings.'); return; }
+      if (!llm || !llm.ready) { this.finish('error', 'No AI is set up, so I cannot do that. Add a Groq key in Settings.'); return; }
       const prompt = userTurn({ goal: T.goal, request: T.request, window: screen.fg ? { title: screen.fg.title, process: screen.fg.process } : null, elements: screen.elements, history: T.history, note, memory: this.d.memoryBlock() });
       const rs = new AgentStream();
       let said = 0;

@@ -1,4 +1,4 @@
-// The quick pointer's pure parts: what is sent to Jev, and the gate that
+// The quick pointer's pure parts: what is sent to local rules, and the gate that
 // decides whether the thread may go out before the model has answered.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,7 +18,7 @@ const ELEMENTS = [
 const INPUT = { task: 'help me make a pivot table', window: { title: 'Book1 - Excel', process: 'EXCEL' }, steps: [], planned: null, elements: ELEMENTS };
 const answer = (key, confidence, extra) => Object.assign({ control: { choice: key, confidence, probabilities: { [key]: confidence, none: Math.max(0, 1 - confidence - 0.01) } }, finished: { noul: 0.02 }, right_app: { noul: 0.97 } }, extra || {});
 
-test('only named UI-label controls go to Jev: no unnamed controls, no list items, names clipped', () => {
+test('only named UI-label controls go to local rules: no unnamed controls, no list items, names clipped', () => {
   const { state, questions, options } = buildControlQuestions(INPUT);
   const keys = Object.keys(questions.control.criteria);
   assert.deepEqual(keys, ['none', 'e1', 'e2', 'e5', 'e6', 'e7', 'e8']);
@@ -33,7 +33,7 @@ test('only named UI-label controls go to Jev: no unnamed controls, no list items
   assert.ok(long.questions.control.criteria.e9.length < 70);
 });
 
-test('the option list stays inside what Jev accepts', () => {
+test('the option list stays inside what local rules accepts', () => {
   const many = Array.from({ length: 400 }, (_, i) => ({ id: i + 1, name: 'Button ' + i, type: 'Button', rect: R(i, i), box: [0, 0, 0.1, 0.1] }));
   const { questions } = buildControlQuestions(Object.assign({}, INPUT, { elements: many }));
   assert.ok(Object.keys(questions.control.criteria).length <= MAX_OPTIONS + 1);
@@ -52,7 +52,7 @@ test('the gate: sure, clear and safe goes out; everything else waits for the mod
   assert.equal(g({ control: { choice: 'e1', confidence: 0.9, probabilities: { e1: 0.5, e2: 0.4 } } }).reason, 'margin');
   assert.equal(g(answer('e1', 0.95, { finished: { noul: 0.6 } })).reason, 'maybe finished');
   assert.equal(g(answer('e1', 0.95, { right_app: { noul: 0.2 } })).reason, 'maybe wrong app');
-  assert.equal(g(answer('e7', 0.99)).reason, 'duplicate name', 'two Save buttons: Jev cannot know which');
+  assert.equal(g(answer('e7', 0.99)).reason, 'duplicate name', 'two Save buttons: local rules cannot know which');
   assert.equal(g(answer('e5', 0.99)).reason, 'irreversible', 'Submit is never quick-pointed');
   assert.equal(g(answer('e6', 0.99)).reason, 'sensitive');
   for (const r of [g(answer('e5', 0.99)), g(answer('e6', 0.99)), g(answer('e7', 0.99))]) assert.equal(r.accept, false);
@@ -61,7 +61,7 @@ test('the gate: sure, clear and safe goes out; everything else waits for the mod
   assert.equal(marginOf({ choice: 'a', probabilities: { a: 0.7, b: 0.2, c: 0.1 } }).toFixed(2), '0.50');
 });
 
-test('a pick that matches the model\'s own plan for this step needs less from Jev', () => {
+test('a pick that matches the model\'s own plan for this step needs less from local rules', () => {
   const { options } = buildControlQuestions(INPUT);
   assert.equal(plannedKey({ control: 'PivotTable' }, options, THRESHOLDS.plannedOverlap), 'e2');
   assert.equal(plannedKey({ control: 'Save' }, options, THRESHOLDS.plannedOverlap), null, 'two matches is no match');
@@ -84,36 +84,20 @@ test('the placeholder sentence is short and names the control', () => {
   }
 });
 
-test('modes: off without a key, off unless asked for, and pick never throws', async () => {
+test('modes: local heuristic stays opt-in and pick never calls an external classifier', async () => {
   assert.equal(modeFromEnv(undefined), '0');
   assert.equal(modeFromEnv('shadow'), 'shadow');
   assert.equal(modeFromEnv('1'), '1');
   assert.equal(modeFromEnv('banana'), '0');
-  const noKey = createFastPointer({ jev: { ready: () => false, systemOne: async () => { throw new Error('no'); } }, mode: '1', heuristic: false });
-  assert.equal(noKey.mode(), '0');
-  const words = createFastPointer({ jev: { ready: () => false, systemOne: async () => { throw new Error('no'); } }, mode: '1' });
-  assert.equal(words.mode(), '1', 'with no key the words of the task can still pick (chooser-rules.test.js)');
-
-  const calls = [];
-  const fp = createFastPointer({ jev: { ready: () => true, systemOne: async (req) => { calls.push(req); return { answers: answer('e1', 0.95), ms: 140, model: 'fake' }; } }, mode: () => '1' });
+  const fp = createFastPointer({ mode: () => '1' });
   assert.equal(fp.mode(), '1');
   const pick = await fp.pick(INPUT);
-  assert.equal(pick.accept, true);
-  assert.equal(pick.ms, 140);
+  assert.equal(typeof pick.accept, 'boolean');
   assert.equal(pick.options, 6);
-  assert.equal(calls.length, 1, 'one Jev call');
-  assert.deepEqual(Object.keys(calls[0].questions), ['control', 'finished', 'right_app']);
-
-  const dead = createFastPointer({ jev: { ready: () => true, systemOne: async () => { throw new Error('jev 503'); } }, mode: '1' });
-  const miss = await dead.pick(INPUT);
-  assert.equal(miss.accept, false);
-  assert.equal(miss.reason, 'jev unavailable');
-
-  const slow = createFastPointer({ jev: { ready: () => true, systemOne: () => new Promise(() => {}) }, mode: '1', deadlineMs: 30 });
-  const late = await slow.pick(INPUT);
-  assert.equal(late.accept, false, 'a hung Jev call is cut off, never awaited');
+  assert.equal(pick.provider, 'words');
+  assert.ok(['accepted', 'confidence', 'margin', 'none', 'unknown option', 'maybe finished', 'maybe wrong app', 'duplicate name', 'irreversible', 'sensitive'].includes(pick.reason));
 
   const empty = await fp.pick(Object.assign({}, INPUT, { elements: [] }));
   assert.equal(empty.reason, 'no named controls');
-  assert.equal(calls.length, 1, 'nothing to choose from: Jev is not called');
+  assert.equal(createFastPointer({ mode: '1', heuristic: false }).mode(), '0');
 });

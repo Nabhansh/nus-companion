@@ -9,7 +9,7 @@
 // long the person waits for the thread:
 //   - the screenshot and the control walk run side by side, not in a row;
 //   - a snapshot taken while the person was still talking is picked up here;
-//   - Jev may pick the control from the Windows list in ~0.2 s and the thread
+//   - local rules may pick the control from the Windows list in ~0.2 s and the thread
 //     goes out at once ("quick"), while the model reads the same screenshot.
 //     The model always runs and always wins: same control = the bubble takes
 //     its wording in place; another control = the thread moves; no control =
@@ -54,7 +54,7 @@ const { resolveMark, sameMark, nearWords, MAX_MARKS } = require('./marks');
 const { difference } = require('./settle');
 
 const MAX_STEPS = 12;
-const MODEL_TIMEOUT_MS = 75000;   // Claude Code cold start + an image read can take a while
+const MODEL_TIMEOUT_MS = 75000;   // chat app cold start + an image read can take a while
 const SETTLE_MS = 450;          // fixed nap after a click, only when no screen watcher is wired
 const EXPLAIN_MS = 10000;       // an explanation bubble goes away on its own
 const FAST_PREV_MS = 600;       // after the thread moves off a quick pick, a click on the old spot still counts
@@ -75,9 +75,9 @@ const MARKS_MOVED = 8;           // mean gray change (0..255) that means the scr
 // A step may be kept for replay only when the model stood behind it.
 const TRUSTED = new Set(['model', 'agree', 'replay']);
 
-// The control list as Jev gets it: straight from the probe, with each control's
+// The control list as local rules gets it: straight from the probe, with each control's
 // place worked out inside its own window (known before any screenshot exists).
-function jevElements(list, fg) {
+function rulesElements(list, fg) {
   const w = fg && fg.rect && fg.rect.w > 0 && fg.rect.h > 0 ? fg.rect : null;
   return (list || []).filter((e) => e && e.rect).map((e) => ({
     id: e.id, name: e.name, type: e.type, automationId: e.automationId, rect: e.rect,
@@ -87,8 +87,8 @@ function jevElements(list, fg) {
 
 // [DONE] ends the walk only when there is nothing left to click. The model
 // also writes [DONE] on the one click that finishes the goal ("Click the Night
-// light toggle to turn it on. [POINT:21] [DONE]"): measured 2026-11-15 on
-// the quick model, 38 of 168 guide replies did this and 30 of them named the right
+// light toggle to turn it on. [POINT:21] [DONE]"): measured 2026-11-15,
+// 38 of 168 guide replies did this and 30 of them named the right
 // control, which the app then dropped. Such a reply is pointed at; the next
 // step's fresh screenshot ends the walk.
 const ALREADY = /\b(?:already|is now|are now|you're all set|you are all set|all done)\b/i;
@@ -356,7 +356,7 @@ class GuideSession {
 
   newTiming(how) {
     const s = this.session, now = this.d.now();
-    return { t0: now, how: how || 'ask', wait: now - (s.clickAt || s.askedAt || now), fg: 0, cap: 0, uia: 0, uiaInfo: '', jev: null, model: null, recon: 0, prefetch: this.d.snapshot ? 'miss' : 'off', provider: '' };
+    return { t0: now, how: how || 'ask', wait: now - (s.clickAt || s.askedAt || now), fg: 0, cap: 0, uia: 0, uiaInfo: '', rules: null, model: null, recon: 0, prefetch: this.d.snapshot ? 'miss' : 'off', provider: '' };
   }
 
   // fgKnown: the front window when the caller already looked it up (null is
@@ -371,14 +371,14 @@ class GuideSession {
     const now = () => this.d.now();
     const probe = this.d.probe && this.d.probe.available ? this.d.probe : null;
 
-    // Jev needs only the control list, so it is asked the moment the list is
+    // local rules needs only the control list, so it is asked the moment the list is
     // in, while the screenshot is still being encoded. A fetch in flight delays
     // nothing; the model still starts the instant its screenshot exists.
     const mode = this.fastMode();
     const stepIndex = s.steps.length;
-    const askJev = (res, front) => {
+    const askLocalRules = (res, front) => {
       if (mode === '0' || !res || !Array.isArray(res.elements)) return null;
-      const els = jevElements(res.elements, front);
+      const els = rulesElements(res.elements, front);
       if (!els.length) return null;
       return Promise.resolve().then(() => this.d.fastPoint.pick({ task: s.task, window: front ? { title: front.title || '', process: front.process || '' } : {}, steps: s.steps.slice(), planned: this.plannedFor(stepIndex), elements: els })).catch((e) => { this.d.log('fast failed: ' + e.message); return null; });
     };
@@ -391,7 +391,7 @@ class GuideSession {
       T.prefetch = 'hit(' + snap.age + 'ms)';
       // What the early read cost, so the line still shows where the time went.
       if (snap.capMs != null) { T.cap = snap.capMs; T.fg = snap.fgMs; T.uia = snap.uiaMs; }
-      fastP = askJev(listRes, fg);
+      fastP = askLocalRules(listRes, fg);
     } else {
       // The window first (about 25 ms), then the capture and the control walk
       // together. Encoding a full-resolution PNG blocks this process for a few
@@ -407,7 +407,7 @@ class GuideSession {
         const tu = now();
         listP = probe.request('uia.list', { hwnd: fg.hwnd, max: 150, budgetMs: 1200 }, 3000).then((r) => { T.uia = now() - tu; return r; }, (e) => { this.d.log('uia.list failed: ' + e.message); return null; });
         const front = fg;
-        fastP = listP.then((r) => askJev(r, front));
+        fastP = listP.then((r) => askLocalRules(r, front));
       }
       const tc = now();
       cap = await Promise.resolve().then(() => this.d.capture()).then((c) => { T.cap = now() - tc; return c; }, (e) => { this.d.log('capture failed: ' + whyFailed(e)); return null; });
@@ -449,7 +449,7 @@ class GuideSession {
 
     // The model: exactly the request it has always been sent.
     const llm = this.d.llm();
-    if (!llm || !llm.ready) { this.explain('No AI is set up yet, so I cannot guide you. Add a free Gemini key or an Anthropic key under Settings > Keys, or sign in to Claude Code. The checklist there tests each one.', { fail: true, provider: '', err: 'No AI is set up' }); return; }
+    if (!llm || !llm.ready) { this.explain('Add your Groq API key under Settings > Keys to use the guide.', { fail: true, provider: 'groq', err: 'No Groq API key' }); return; }
     T.provider = llm.provider || '';
     const req = buildPointRequest({ task: s.task, history: s.steps, window: s.app || { title: '(no app in front)', process: '' }, elements, hint: hint || null, plan: this.planInline(), previous: s.steps.length ? null : this.previousFor(s.task) });
     const ctx = { gen, epoch, stepIndex, fg, cap, originPhys, elements, probe, provider: T.provider };
@@ -485,17 +485,17 @@ class GuideSession {
       }, (err) => ({ err, ms: now() - t0 }))
       .finally(() => { this.modelsInFlight -= 1; });
 
-    // Jev was asked when the control list came in. Live: the thread goes out on its pick.
+    // local rules was asked when the control list came in. Live: the thread goes out on its pick.
     let fast = null, prov = null;
     if (fastP && mode === '1') {
       const first = await Promise.race([fastP.then((f) => ({ f })), modelP.then(() => ({}))]);
       if (gen !== this.gen) return;
-      if (first.f) { fast = first.f; T.jev = fast.ms; if (fast.accept && s.epoch === epoch) prov = this.pointFast(fast, ctx); }
+      if (first.f) { fast = first.f; T.rules = fast.ms; if (fast.accept && s.epoch === epoch) prov = this.pointFast(fast, ctx); }
     }
 
     const m = await modelP;
-    // Whatever Jev has said by now (its own deadline is well under the model's).
-    if (fastP && !fast) { fast = await Promise.race([fastP, new Promise((r) => setTimeout(() => r(null), 0))]); if (fast) T.jev = fast.ms; }
+    // Whatever local rules has said by now (its own deadline is well under the model's).
+    if (fastP && !fast) { fast = await Promise.race([fastP, new Promise((r) => setTimeout(() => r(null), 0))]); if (fast) T.rules = fast.ms; }
     if (gen !== this.gen) return;
     // The person clicked the quick pick and moved on before this reply landed:
     // it may only be written down, never shown, and must not touch the probe.
@@ -546,8 +546,8 @@ class GuideSession {
     // walk, and it is worth the careful brain: the quick one called wrong work
     // right (live 2026-11-23, and the paid check before it).
     const pen = drawing && s.answer === 'check';
-    // It takes about 8 s to its first word; the quick tier caught 2 of 5
-    // mistakes and the middle one wrote nothing, so the wait
+    // It takes about 8 s to its first word (measured on an earlier model; the quick
+    // tier caught 2 of 5 mistakes and the middle one wrote nothing), so the wait
     // is said and shown: asked by voice, the line is spoken after the short ack.
     if (pen) {
       this.d.send('guide:hint', { text: PEN_WAIT_LINE, ms: 12000 });
@@ -848,7 +848,7 @@ class GuideSession {
   planInline() { try { return Boolean(this.d.planMode && this.d.planMode() === 'inline'); } catch (_) { return false; } }
 
   // What the model, one or two replies ago, expected this step to be. It is
-  // only ever shown to Jev, never fed back into the model's own prompt.
+  // only ever shown to local rules, never fed back into the model's own prompt.
   plannedFor(stepIndex) {
     const p = this.session && this.session.plan;
     if (!p || !Array.isArray(p.next)) return null;
@@ -863,7 +863,7 @@ class GuideSession {
     const target = { rect: el.rect, name: el.name || '', type: el.type || '', automationId: el.automationId || '', boxNorm: normRectFromPhys(el.rect, ctx.cap, ctx.originPhys), instruction: (planned && planned.instruction) || templateInstruction(el), note: '', verified: true, source: 'fast', modelMs: 0, confirmed: 'pending', id: el.id };
     s.target = target;
     s.hashes = this.safeHash(ctx.cap, el.rect);
-    this.d.log('fast: pointing at "' + target.name + '" conf=' + fast.confidence.toFixed(2) + ' jev=' + fast.ms + 'ms');
+    this.d.log('fast: pointing at "' + target.name + '" conf=' + fast.confidence.toFixed(2) + ' rules=' + fast.ms + 'ms');
     this.pointAt(target, ctx.gen, { fast: true });
     return target;
   }
@@ -921,7 +921,7 @@ class GuideSession {
     this.recordFast(ctx, fast, mode, outcome, prov, true);
   }
 
-  // One record per step for the shadow log: what Jev picked, what the model
+  // One record per step for the shadow log: what local rules picked, what the model
   // picked, and whether they were the same control.
   recordFast(ctx, fast, mode, outcome, prov, late) {
     if (!fast) return;
@@ -930,7 +930,7 @@ class GuideSession {
     const model = outcome.kind === 'point' ? (t && t.kind === 'bbox' ? 'bbox' : 'element') : outcome.kind === 'finish' ? 'done' : (outcome.why || 'null');
     const same = outcome.kind === 'point' && fast.element ? this.sameControl(outcome, { id: fast.element.id, rect: fast.element.rect, name: fast.element.name }, ctx) : null;
     const verdict = !fast.element ? 'FAST_NONE' : outcome.kind === 'point' ? (same ? 'AGREE' : 'DISAGREE') : 'MODEL_' + String(model).toUpperCase();
-    this.d.log('fast ' + mode + ' pick=' + fast.key + (fast.element ? ' "' + fast.element.name + '"' : '') + ' conf=' + Number(fast.confidence || 0).toFixed(2) + ' margin=' + (fast.margin == null ? '?' : fast.margin.toFixed(2)) + ' gate=' + fast.reason + ' jev=' + fast.ms + 'ms options=' + fast.options + ' -> ' + verdict + (late ? ' (late)' : ''));
+    this.d.log('fast ' + mode + ' pick=' + fast.key + (fast.element ? ' "' + fast.element.name + '"' : '') + ' conf=' + Number(fast.confidence || 0).toFixed(2) + ' margin=' + (fast.margin == null ? '?' : fast.margin.toFixed(2)) + ' gate=' + fast.reason + ' rules=' + fast.ms + 'ms options=' + fast.options + ' -> ' + verdict + (late ? ' (late)' : ''));
     if (!this.d.onFast) return;
     try {
       this.d.onFast({
@@ -1051,8 +1051,8 @@ class GuideSession {
     const T = s && s.T;
     if (!T) return;
     const point = this.d.now() - T.t0;
-    const rec = { at: this.d.now(), session: s.id, task: s.task, app: s.app ? s.app.process : '', step: s.steps.length + 1, how: T.how, end, failed: Boolean(failed), wait: T.wait, fg: T.fg, cap: T.cap, uia: T.uia, uiaInfo: T.uiaInfo, jev: T.jev, model: T.model, recon: T.recon, point, total: T.wait + point, prefetch: T.prefetch, provider: T.provider, firstSpeech: T.firstSpeech == null ? null : T.firstSpeech };
-    this.d.log(`timing step=${rec.step} how=${rec.how} end=${end} wait=${rec.wait} fg=${rec.fg} cap=${rec.cap} uia=${rec.uia}(${rec.uiaInfo}) jev=${rec.jev == null ? '-' : rec.jev} model=${rec.model == null ? '-' : rec.model} recon=${rec.recon} point=${point} total=${rec.total} prefetch=${rec.prefetch}` + (rec.provider ? ' via ' + rec.provider : '') + (rec.app ? ' in ' + rec.app : ''));
+    const rec = { at: this.d.now(), session: s.id, task: s.task, app: s.app ? s.app.process : '', step: s.steps.length + 1, how: T.how, end, failed: Boolean(failed), wait: T.wait, fg: T.fg, cap: T.cap, uia: T.uia, uiaInfo: T.uiaInfo, rules: T.rules, model: T.model, recon: T.recon, point, total: T.wait + point, prefetch: T.prefetch, provider: T.provider, firstSpeech: T.firstSpeech == null ? null : T.firstSpeech };
+    this.d.log(`timing step=${rec.step} how=${rec.how} end=${end} wait=${rec.wait} fg=${rec.fg} cap=${rec.cap} uia=${rec.uia}(${rec.uiaInfo}) rules=${rec.rules == null ? '-' : rec.rules} model=${rec.model == null ? '-' : rec.model} recon=${rec.recon} point=${point} total=${rec.total} prefetch=${rec.prefetch}` + (rec.provider ? ' via ' + rec.provider : '') + (rec.app ? ' in ' + rec.app : ''));
     try { if (this.d.onTiming) this.d.onTiming(rec); } catch (_) { /* logging never breaks a step */ }
   }
 
@@ -1063,10 +1063,7 @@ class GuideSession {
     this.stopWatch();
     this.logTiming(opts.end || 'explain', Boolean(opts.fail || opts.unanswered));
     this.setState('explaining');
-    // A failed answer whose cause is the person's own key: no extra buttons.
-    let extra = [];
-    if (opts.fail && opts.err && typeof this.d.failActions === 'function') { try { extra = this.d.failActions(opts.provider, opts.err) || []; } catch (_) { extra = []; } }
-    const actions = opts.fail ? [{ id: 'settings', label: 'Open Settings', primary: true }, ...extra, { id: 'dismiss', label: 'OK' }] : [{ id: 'dismiss', label: 'OK' }];
+    const actions = opts.fail ? [{ id: 'settings', label: 'Open Settings', primary: true }, { id: 'dismiss', label: 'OK' }] : [{ id: 'dismiss', label: 'OK' }];
     this.d.send('guide:bubble', { text, anchor: 'knot', task: 'ask', kind: opts.fail ? 'error' : '', kicker: opts.fail ? 'could not answer' : (opts.kicker || ''), actions, sessionId: s ? s.id : null, speak: s && s.source === 'voice' && !this.saidThisStep() ? text : undefined });
     this.clearExplain();
     // An answer stays up long enough to read (opts.ms); a step's note does not.

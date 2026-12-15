@@ -26,15 +26,12 @@ if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 // The lag recorder (companion/src/lag): off in a normal install; on in a dev run, with NUS_LAG=1, or
 // with a lag-on.txt in the profile. It wraps IPC and timers, so it goes in before anything registers.
 require('../companion/src/lag').install({ version: app.isPackaged ? app.getVersion() : 'dev' });
-let home = null, companion = null, folders = null, databaseReady = false, gateUi = null;
+let home = null, companion = null, folders = null, databaseReady = false;
 const { createAutostart, isLoginLaunch } = require('./autostart');
 // A second copy the person started (the shortcut, with Nus already in the tray) opens the dashboard
 // and is a real action. One that Windows started at sign-in is neither: it is ignored (src/autostart.js).
 app.on('second-instance', (_event, argv) => {
   if (isLoginLaunch(argv)) return;
-  // Before the database is open there is no dashboard to show. Through 0.1.33 this opened the
-  // dashboard, which read the database before it existed and ended Nūs with
-  // "Cannot read properties of undefined (reading 'prepare')" (db.js all()).
   if (!databaseReady) return;
   if (app.isReady()) { openHome(); try { stats.engaged(); } catch (_) { /* stats may not exist yet */ } }
 });
@@ -43,7 +40,6 @@ const { createQuitGuard } = require('./quit-guard');
 const companionApp = require('../companion');
 const store = require('../companion/src/store');
 store.setStandalone(true);
-const ai = require('./ai');
 const secrets = require('./secrets');
 const sttLocal = require('./stt-local');
 const { open, api, setSaveStateListener } = require('./db');
@@ -56,12 +52,7 @@ const solveBudget = require('../companion/src/guide/solve-budget');
 const { createExamGuard, MESSAGE: EXAM_MESSAGE } = require('../companion/src/win/examguard');
 const { createStats } = require('../companion/src/stats');
 const { createFeedback } = require('../companion/src/feedback');
-const { createAccount, SUPABASE_URL } = require('../companion/src/account');
-const { createLink } = require('../companion/src/account-link');
-const { createSync } = require('../companion/src/settings-sync');
-const { createEntitlement } = require('../companion/src/entitlement');
-const accountOffer = require('../companion/src/account-offer');
-const { createUpdateCheck } = require('../companion/src/updates');
+const { createUpdateCheck, checkChannelThenGithub } = require('../companion/src/updates');
 const { createChannel, channelConfig, safeLink } = require('../companion/src/channel');
 const { createOneClick } = require('../companion/src/one-click');
 const getStarted = require('../companion/src/get-started');
@@ -79,7 +70,7 @@ const WINDOWS = process.platform === 'win32';
 // never on an update. That run sends one app_exit {reason: uninstall} row if stats
 // are on and ends: no window, no sign-in, nothing else.
 const UNINSTALLED = process.argv.includes('--uninstalled');
-const ALLOWED_EXTERNAL = new Set(['https://aistudio.google.com/apikey', 'https://console.anthropic.com', 'https://build.nvidia.com', 'https://github.com/Nabhansh/nus-desktop/releases']);
+const ALLOWED_EXTERNAL = new Set(['https://console.groq.com', 'https://github.com/Nabhansh/nus-companion/releases']);
 function send(channel, value) { if (home && !home.isDestroyed()) home.webContents.send(channel, value); }
 // Packaged: the version electron-builder stamped. A dev run reports Electron's
 // own version from app.getVersion(), so read the build config instead.
@@ -88,7 +79,7 @@ function companionVersion() {
   try { return require('../electron-builder.companion.config').extraMetadata.version + '-dev'; } catch { return app.getVersion(); }
 }
 // Anonymous usage stats (contract: vault growth-os/TELEMETRY-CONTRACT.md). The
-// only server this build talks to besides the AI providers and TypeSafe, and
+// only server this build talks to besides Groq, and
 // only when packaged (or NUS_STATS=1), switched on, and NUS_STATS is not 0.
 // Session length (contract 2026-10-15 b): active minutes, sampled against the
 // system idle clock, sent at quit and at each UTC day change. NUS_STATS_DEV=1 or
@@ -99,79 +90,12 @@ const stats = createStats({ userData, settings: { get: () => store.getSettings()
   appVersion: companionVersion(), platform: process.platform, packaged: app.isPackaged, ...(testBuild.statsUrl ? { url: testBuild.statsUrl } : {}),
   idleSeconds: () => { try { return powerMonitor.getSystemIdleTime(); } catch { return 0; } } });
 crashHandlers.setOnCrash(() => stats.crash());
-function anyKeySaved() { try { return Object.values(store.getSettings().apiKeys || {}).some(Boolean); } catch { return false; } }
 // Feedback to Pranav (companion/src/feedback.js): "tell Pranav ...", a
 // one-tap reaction after the 1st, 5th and 25th ask, a day-3 check-in. Notes
 // wait in the outbox until submit-feedback answers. The install id rides along
 // only while stats are on.
 const feedback = createFeedback({ userData, appVersion: companionVersion(), platform: process.platform, arch: process.arch, packaged: app.isPackaged,
   installId: () => (stats.enabled() ? stats.installId() : null) });
-// The optional account (companion/src/account.js, docs/accounts-b.md). Built
-// once secrets.init has run; a signed-out Companion never touches the network
-// for it. The browser only ever opens Supabase's own authorize page.
-let account = null;
-function getAccount() {
-  if (!account) account = createAccount({
-    secrets: { available: () => secrets.isAvailable(), get: k => secrets.getSecret(k), set: (k, v) => secrets.setSecret(k, v), remove: k => secrets.deleteSecret(k) },
-    openExternal: url => { if (!String(url).startsWith(SUPABASE_URL + '/auth/v1/authorize?')) throw new Error('Sign-in link is not allowed.'); return shell.openExternal(url); },
-    onChange: () => send('home:account', accountState()) });
-  return account;
-}
-// The link (companion/src/account-link.js): the install id goes to
-// link-install only while the stats switch is on.
-let accountLink = null;
-function getLink() {
-  if (!accountLink) accountLink = createLink({ account: getAccount(), installId: () => (stats.status().enabled ? stats.installId() : null),
-    memory: { get: () => (databaseReady ? api.getPreferences().account_link || null : null), set: value => { if (databaseReady) api.setPreference('account_link', value); } },
-    appVersion: companionVersion(), platform: process.platform });
-  return accountLink;
-}
-// Selective settings sync (companion/src/settings-sync.js): off until ticked.
-// What comes from the account goes through the same doors as Home's own
-// switches: settingsPatch, the talk-key rebind, and Fable only once it is
-// installed on this computer.
-let settingsSync = null, syncTimer = null, applyingSync = false;
-function getSync() {
-  if (!settingsSync) settingsSync = createSync({ account: getAccount(), settings: () => store.getSettings(),
-    memory: { get: () => (databaseReady ? api.getPreferences().account_sync || null : null), set: value => { if (databaseReady) api.setPreference('account_sync', value); } },
-    apply: async patch => {
-      applyingSync = true;
-      try {
-        const { ptt, voice, ...rest } = patch;
-        console.log('[settings] from the account: ' + Object.keys(patch).join(', ') + (patch.hands === false ? ' (hands off)' : ''));
-        if (ptt) companion.setPttShortcut(ptt);
-        if (voice === 'system' || (voice === 'fable' && companion.voiceStatus && companion.voiceStatus().installed)) rest.voice = voice;
-        if (Object.keys(rest).length) settingsPatch(rest);
-      } finally { applyingSync = false; }
-      send('home:state', companion.status());
-    } });
-  return settingsSync;
-}
-// A change in Home goes up five seconds later, batched; nothing while signed
-// out or with sync off.
-function scheduleSync() {
-  if (applyingSync || !account || !getAccount().status().signedIn || !getSync().status().syncOn) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => getSync().sync().then(() => send('home:account', accountState())).catch(() => {}), 5000);
-  if (syncTimer.unref) syncTimer.unref();
-}
-// The plan (companion/src/entitlement.js): shown on the card, gates nothing.
-let entitlement = null;
-function getEntitlement() {
-  if (!entitlement) entitlement = createEntitlement({ account: getAccount(), appVersion: companionVersion(),
-    secrets: { available: () => secrets.isAvailable(), get: k => secrets.getSecret(k), set: (k, v) => secrets.setSecret(k, v), remove: k => secrets.deleteSecret(k) } });
-  return entitlement;
-}
-function accountState() {
-  const s = getAccount().status();
-  return { ...s, ...getLink().status(), ...getSync().status(), ...getEntitlement().status(), offer: databaseReady && accountOffer.shouldOffer(api.getPreferences(), s.signedIn) };
-}
-// The offer counts days the Companion was opened: a launch, or a Home window.
-function countAccountOpen() {
-  if (SMOKE || !databaseReady) return;
-  const patch = accountOffer.countOpen(api.getPreferences());
-  if (patch) for (const [key, value] of Object.entries(patch)) api.setPreference(key, value);
-}
 function notes() { try { return fs.readFileSync(notesFile, 'utf8').split(/\r?\n/).filter(Boolean); } catch { return []; } }
 // Once a day: is there a newer Companion (companion/src/updates.js)? The
 // result sits in the preferences table; the Home window offers Download.
@@ -208,9 +132,7 @@ function updateState() {
 // The daily fetch. When the signed file answers, GitHub is not asked; when it
 // cannot be reached, or has never been published, the old check still fills the card.
 async function channelCheck() {
-  const r = await getChannel().check().catch(() => ({ ok: false }));
-  if (r.ok && r.fetched) { const u = getChannel().update(); getUpdateCheck().adopt(u ? { version: u.version, url: u.url } : { version: null }); }
-  else if (!r.ok) await getUpdateCheck().check();
+  await checkChannelThenGithub(getChannel(), getUpdateCheck());
   send('home:update', updateState());
 }
 function lifestyleSnapshot() {
@@ -242,11 +164,10 @@ function openHome() {
   // Get started (companion/src/get-started.js) is for an install whose very
   // first window is this one; an upgrade has home_seen already and never sees it.
   for (const [key, value] of Object.entries(tourMod.onFirstWindow(api.getPreferences()))) api.setPreference(key, value);
-  countAccountOpen();
   home.on('closed', () => {
     home = null;
     if (stats.status().asked) return;
-    if (!anyKeySaved()) stats.onboardingStep('key_skipped');
+    if (!store.getSettings().apiKeys?.groq) stats.onboardingStep('key_skipped');
     stats.onboardingStep('first_window_closed');
   });
   home.loadFile(homeFile);
@@ -261,21 +182,8 @@ function publicSettings() {
   return { ...rest, keys: Object.fromEntries(Object.entries(apiKeys || {}).map(([k,v]) => [k, !!v])), openMic: s.openMic ?? (process.env.NUS_REFLEX_OPENMIC === '1'), _dictation: dictation };
 }
 // One key store. The Companion's settings (companion/src/store.js, encrypted)
-// hold every key; the desktop-side Claude client (src/ai.js, shared with the
-// student app) reads its Anthropic key from secrets.js, so that copy is kept
-// as a mirror of the store, written here and only here.
-function mirrorAnthropicKey(value) {
-  const key = String(value || '').trim();
-  try { if (key) ai.setApiKey(key); else ai.clearApiKey(); } catch (e) { console.log('[nus-companion] anthropic key mirror failed:', e.message); }
-}
-// 0.1.1 profiles saved the Anthropic key only in secrets.js; carry it into
-// the store once so the checklist and the provider switch can see it.
-function adoptLegacyAnthropicKey() {
-  const s = store.getSettings();
-  if (s.apiKeys && s.apiKeys.anthropic) { mirrorAnthropicKey(s.apiKeys.anthropic); return; }
-  const legacy = secrets.getSecret('anthropic_api_key');
-  if (legacy) store.setSettings({ apiKeys: { anthropic: legacy } });
-}
+// hold every key. Groq is the only own-key AI provider; the key is stored there
+// and read by createLLM. Nothing is written to secrets.js for AI keys.
 // Start with Windows: a login item that runs this exe with --autostart, under one fixed name
 // (src/autostart.js). Only a packaged build registers one; a dev run would register electron.exe.
 const autostart = createAutostart({ app, log: m => console.log(m) });
@@ -299,31 +207,22 @@ function settingsPatch(patch) {
   if (patch.voice === 'system' || patch.voice === 'fable') clean.voice = patch.voice;
   // The microphone (Settings, Voice): a device id and its name, '' for the Windows default.
   for (const key of ['micDeviceId', 'micDeviceLabel']) if (typeof patch[key] === 'string' && patch[key].length <= 512) clean[key] = patch[key];
-  // What writes down a finished sentence: unset or parakeet means Parakeet once installed, whisper keeps Whisper (companion/src/voice/parakeet.js).
-  if (patch.speechModel === 'whisper' || patch.speechModel === 'parakeet') clean.speechModel = patch.speechModel;
   if (patch.apiKeys && typeof patch.apiKeys === 'object') {
     clean.apiKeys = {};
-    for (const key of ['gemini','anthropic','openai','nvidia']) if (typeof patch.apiKeys[key] === 'string' && patch.apiKeys[key].length <= 4096) clean.apiKeys[key] = patch.apiKeys[key].trim();
-    // The answer provider follows the key just pasted; a Gemini key wins because
-    // it is the free one, an Anthropic key takes over only when no Gemini key exists.
-    const current = store.getSettings().apiKeys || {};
-    if (clean.apiKeys.gemini) clean.provider = 'gemini';
-    else if (clean.apiKeys.anthropic && !current.gemini) clean.provider = 'anthropic';
-    else if (clean.apiKeys.gemini === '' && (clean.apiKeys.anthropic || current.anthropic) && store.getSettings().provider === 'gemini') clean.provider = 'anthropic';
-    else if (clean.apiKeys.nvidia && store.getSettings().provider !== 'nvidia') clean.provider = 'nvidia';
+    if (typeof patch.apiKeys.groq === 'string' && patch.apiKeys.groq.length <= 4096) clean.apiKeys.groq = patch.apiKeys.groq.trim();
+    // The answer provider follows the key just pasted: a Groq key answers.
+    if (clean.apiKeys.groq) clean.provider = 'groq';
   }
   if (Number.isFinite(patch.audioRetentionDays)) clean.audioRetentionDays = Math.max(1, Math.min(365, Math.round(patch.audioRetentionDays)));
   if (['tl','tr','bl','br'].includes(patch.knotCorner)) clean.knotCorner = patch.knotCorner;
   if (patch.knotDisplayId === null || screen.getAllDisplays().some(d => d.id === patch.knotDisplayId)) clean.knotDisplayId = patch.knotDisplayId;
   companion.setSettings(clean);
   if (typeof clean.startWithWindows === 'boolean') applyAutostart(clean.startWithWindows);
-  if (clean.apiKeys && Object.prototype.hasOwnProperty.call(clean.apiKeys, 'anthropic')) mirrorAnthropicKey(clean.apiKeys.anthropic);
   // A pasted key counts as key_connected (the provider name only, never the key).
   for (const [provider, value] of Object.entries(clean.apiKeys || {})) if (value) stats.keyConnected(provider);
   // The stats switch is the one setting the stats module writes itself: off
   // sends a last stats_off first, so it is not part of the plain patch above.
   if (typeof patch.sendStats === 'boolean') stats.setEnabled(patch.sendStats);
-  scheduleSync();
   return publicSettings();
 }
 // The checklist: one short call per key, so a person knows which one is
@@ -342,21 +241,15 @@ async function timed(fn) {
 async function testKeys(which) {
   const s = store.getSettings();
   const keys = Object.values(s.apiKeys || {});
-  const ping = provider => async () => {
-    // Test the key itself, not the provider answering the asks.
-    const llm = createLLM({ ...s, provider, smart: false }, { ownKey: true });
+  // Test the saved Groq key directly.
+  const ping = async () => {
+    const llm = createLLM({ ...s, provider: 'groq', smart: false }, { ownKey: true });
     if (!llm.ready) return { error: 'no key' };
     const text = await llm.complete({ system: 'Reply with exactly the word OK.', turns: [{ role: 'user', text: 'ping' }], maxTokens: 8 });
     return /ok/i.test(String(text)) ? { ok: true } : { ok: true, error: '' };
   };
-  const tests = {
-    gemini: () => s.apiKeys.gemini ? timed(ping('gemini')) : { ok: false, ms: 0, error: 'no key' },
-    nvidia: () => s.apiKeys.nvidia ? timed(ping('nvidia')) : { ok: false, ms: 0, error: 'no key' },
-    anthropic: () => s.apiKeys.anthropic ? timed(ping('anthropic')) : { ok: false, ms: 0, error: 'no key' },
-    cli: async () => (await ai.status()).cli ? timed(() => ai.testConnection()) : { ok: false, ms: 0, error: 'not installed' },
-  };
-  // One row at a time: Claude Code alone takes seconds, and a missing key
-  // should answer at once.
+  const tests = { groq: () => s.apiKeys.groq ? timed(ping()) : { ok: false, ms: 0, error: 'no key' } };
+  // A missing key should answer at once.
   const names = tests[which] ? [which] : Object.keys(tests);
   const out = {};
   // Each failure gets one plain sentence (Apple review fix 4); the scrubbed raw
@@ -364,9 +257,8 @@ async function testKeys(which) {
   for (const k of names) { out[k] = await tests[k](); out[k].error = scrub(out[k].error, keys); if (!out[k].ok && out[k].error) out[k].message = getStarted.plainKeyError(k, out[k].error); }
   return out;
 }
-// Get started, step 1. Claude Code: one real answer through the pool proves it
-// is installed and signed in. Gemini: the pasted key answers one word before it
-// is saved, so a bad key never becomes the answer source.
+// Get started, step 1. The pasted Groq key answers one word before it is saved,
+// so a bad key never becomes the answer source.
 function withTimeout(promise, ms, label) {
   let timer;
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + ' timed out')), ms); })]).finally(() => clearTimeout(timer));
@@ -379,7 +271,7 @@ function handle(channel, fn) {
 }
 function registerHomeIpc() {
   // The first window paints the stats notice: one step, counted once.
-  handle('home:status', async () => ({ ...companion.status(), ai: await ai.status(), llmReady: createLLM(store.getSettings()).ready, version: companionVersion(),
+  handle('home:status', async () => ({ ...companion.status(), llmReady: createLLM(store.getSettings()).ready, version: companionVersion(),
     ...(stats.status().firstRun ? (stats.onboardingStep('stats_notice_seen'), {}) : {}),
     hotkeys: { ptt: companion.status().ptt.accelerator, assist: store.getSettings().shortcuts.assist, ...(process.platform === 'darwin' ? { select: 'Control+Shift+T', toggle: 'Control+Shift+Space', panic: 'Control+Shift+X' } : { select: 'Ctrl+Shift+T', toggle: 'Ctrl+Shift+Space', panic: 'Ctrl+Shift+X' }) },
     displays: screen.getAllDisplays().map(d => ({ id: d.id, label: d.label || d.size.width + ' × ' + d.size.height })),
@@ -389,7 +281,6 @@ function registerHomeIpc() {
     usage: companion.usage ? companion.usage(1) : null,
     update: (() => { const u = updateState(); if (u.available && !u.dismissed) stats.updateOffered('card', u.available.version); return u; })(),
     voice: companion.voiceStatus ? companion.voiceStatus() : null,
-    speech: companion.speechStatus ? companion.speechStatus() : null,
     assignmentSpend: solveBudget.summary(process.env.NUS_ASSIGNMENT_BUDGET_FILE || path.join(userData, 'companion', 'assignment-budget.json')) }));
   handle('home:settings:get', publicSettings);
   handle('home:settings:set', settingsPatch);
@@ -420,22 +311,7 @@ function registerHomeIpc() {
   handle('home:contact:status', () => companion.contactStatus());
   handle('home:contact:give', email => companion.contactGive(String(email || '').slice(0, 200)));
   handle('home:contact:decline', () => companion.contactDecline());
-  // The optional account: Sign in with Google resolves when the browser comes
-  // back (or the five minute attempt ends); Home stays usable meanwhile.
-  handle('home:account:status', accountState);
-  handle('home:account:signin', async () => {
-    const r = await getAccount().signIn();
-    if (r.ok) { openHome(); getLink().forget(); await getLink().link().catch(() => {}); await getEntitlement().refresh().catch(() => {}); }
-    return { ...accountState(), error: r.ok || r.cancelled ? '' : r.error };
-  });
-  handle('home:account:cancel', () => { getAccount().cancelSignIn(); return accountState(); });
-  handle('home:account:signout', async () => { await getAccount().signOut(); getEntitlement().clear(); return accountState(); });
-  handle('home:account:unlink', async () => { await getLink().unlink(); return accountState(); });
-  handle('home:account:link', async () => { getLink().forget(); await getLink().link(); return accountState(); });
-  handle('home:account:sync', async on => { await getSync().setOn(on === true); return accountState(); });
-  handle('home:account:sync-now', async () => { await getSync().sync(); return accountState(); });
-  handle('home:account:delete', async () => { const r = await getLink().deleteAccount(); if (r.ok) { await getSync().setOn(false); getEntitlement().clear(); } return { ...accountState(), deleted: r.ok, error: r.ok ? '' : r.error }; });
-  handle('home:account:dismiss', () => { api.setPreference('account_offer_dismissed', true); return accountState(); });
+
   // The tour (companion/src/tour.js): where it stands, start it, or skip it for good.
   handle('home:tasks:list', () => companion.tasksHome());
   handle('home:task:action', p => companion.taskAction(p));
@@ -466,16 +342,16 @@ function registerHomeIpc() {
   handle('home:memory:panel', () => companion.memoryPanel());
   handle('home:memory:add', (key, value) => { companion.memoryAdd(String(key || 'note').slice(0, 40), String(value || '').slice(0, 500)); return companion.memoryPanel(); });
   handle('home:memory:remove', id => { companion.memoryRemove(String(id || '')); return companion.memoryPanel(); });
-  handle('home:memory:import', (source, text) => { if (!['chatgpt', 'claude', 'gemini', 'ai'].includes(source)) throw new Error('Unknown source.'); companion.memoryImport(source, String(text || '').slice(0, 40000)); return companion.memoryPanel(); });
+  handle('home:memory:import', (source, text) => { if (source !== 'chatgpt') throw new Error('Unknown source.'); companion.memoryImport(source, String(text || '').slice(0, 40000)); return companion.memoryPanel(); });
   handle('home:memory:forget-source', source => { companion.memoryForgetSource(String(source || '')); return companion.memoryPanel(); });
   handle('home:memory:prompt', () => companion.memoryPrompt());
-  // Layer 1 memory (companion/src/recall): the notes folder, imported AI chats,
+  // Layer 1 memory (companion/src/recall): the notes folder, imported ChatGPT chats,
   // and forgetting them. Files are only ever picked by the person here.
   handle('home:recall:panel', () => companion.recallPanel());
   handle('home:recall:vault', async () => { const picked = await dialog.showOpenDialog(home, { title: 'Choose your notes folder', properties: ['openDirectory'] }); return picked.canceled || !picked.filePaths[0] ? { canceled: true } : companion.recallSetVault(fs.realpathSync(picked.filePaths[0])); });
   handle('home:recall:vault-clear', () => companion.recallSetVault(''));
   handle('home:recall:import-folder', () => companion.recallImportFolder());
-  handle('home:recall:import-file', async () => { const picked = await dialog.showOpenDialog(home, { title: 'Import an export (ChatGPT, Claude, Google Takeout, Apple Notes)', properties: ['openFile'], filters: [{ name: 'Export', extensions: ['zip', 'json', 'md'] }] }); return picked.canceled || !picked.filePaths[0] ? { canceled: true } : companion.recallImportFile(picked.filePaths[0]); });
+  handle('home:recall:import-file', async () => { const picked = await dialog.showOpenDialog(home, { title: 'Import an export (ChatGPT, Google Keep, Apple Notes)', properties: ['openFile'], filters: [{ name: 'Export', extensions: ['zip', 'json', 'md'] }] }); return picked.canceled || !picked.filePaths[0] ? { canceled: true } : companion.recallImportFile(picked.filePaths[0]); });
   handle('home:recall:topics', () => companion.recallTopics());
   handle('home:recall:watch', on => companion.recallSetWatch({ watchImports: Boolean(on) }));
   handle('home:recall:watch-folder', async clear => { if (clear) return companion.recallSetWatch({ watchFolder: '' }); const picked = await dialog.showOpenDialog(home, { title: 'Also watch this folder for exports', properties: ['openDirectory'] }); return picked.canceled || !picked.filePaths[0] ? { canceled: true } : companion.recallSetWatch({ watchFolder: fs.realpathSync(picked.filePaths[0]) }); });
@@ -483,9 +359,6 @@ function registerHomeIpc() {
   // The Knot's own voice: where it stands, and the one-time model download.
   handle('home:voice:status', () => companion.voiceStatus());
   handle('home:voice:install', name => companion.voiceInstall(String(name || 'fable')));
-  // Parakeet, the optional speech model: where it stands, and its one-time download.
-  handle('home:speech:status', () => companion.speechStatus());
-  handle('home:speech:install', () => companion.speechInstall());
   // Activity: the last 50 model requests from the usage ledger, in plain words.
   handle('home:activity', () => companion.activity());
   // Reminders and timers set by voice ("remind me at 4 to ..."): list and remove.
@@ -616,12 +489,9 @@ app.whenReady().then(async () => {
   }
   const exam = await examGuard.check();
   if (exam) { standDown(exam); return; }
-  // Nūs's own anonymous stats start before any screen the Companion owns: install on the first run
-  // ever, app_open now and once a day from the tray. Never awaited: a slow or missing network must
-  // not hold anything up. --autostart is the argument Windows passes when it starts Nus at sign-in.
+  // Anonymous stats are fire-and-forget; they never gate startup or require an account.
   if (!SMOKE) stats.boot({ via: process.argv.includes('--autostart') ? 'login' : 'manual' });
-  // Fable comes with Nūs (resources/voice). Its engine loads now, while the person is on the sign-in
-  // window, so the Knot's first word is already Fable. One instance, handed to the companion.
+  // Fable comes with Nūs (resources/voice). Its engine loads while the app starts.
   if (!SMOKE) {
     try {
       const { createVoice } = require('../companion/src/voice');
@@ -636,7 +506,7 @@ app.whenReady().then(async () => {
   databaseReady = true;
   secrets.init(userData); sttLocal.init({ userData });
   folders = createFolders({ api, database, userData, onProgress: value => send('home:indexing', value) });
-  companion = companionApp.initCompanion({ standalone: true, desktopComplete: (p,o) => ai.complete(p, require('../companion/src/computer-words').paramsWithComputer(o || {})), desktopWarm: o => ai.warm(o),
+  companion = companionApp.initCompanion({ standalone: true,
     audioRoot: () => path.join(userData,'companion','audio'), showDesktop: openHome,
     showFeedback: () => { const w = openHome(); const go = () => send('home:view', { view: 'feedback' }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
     showMyNus: () => { const w = openHome(); const go = () => send('home:view', { view: 'mynus' }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
@@ -684,12 +554,11 @@ app.whenReady().then(async () => {
       const cb = w.getContentBounds(), off = o => ({ x: cb.x + o.x, y: cb.y + o.y, w: o.w, h: o.h });
       return { button: off(r.button), rail: off(r.rail || r.button) };
     },
-    // Card 7: who answers, as this process knows it (Claude Code on the path,
-    // or a saved key that createLLM accepts), and the same one-word key check
-    // the dashboard's Keys card runs.
-    tourAi: async () => ({ cli: !!(await ai.status()).cli, key: createLLM(store.getSettings()).ready }),
+    // Card 7: who answers, as this process knows it (a saved Groq key that
+    // createLLM accepts), and the same one-word key check the dashboard's Keys
+    // card runs.
     tourTestKey: which => testKeys(String(which || '')),
-    tourSaveKey: (kind, key) => settingsPatch({ apiKeys: { [kind]: String(key || '') } }),
+    tourSaveKey: (_kind, key) => settingsPatch({ apiKeys: { groq: String(key || '') } }),
     // Card 10: the dashboard on the far side of the screen from the Knot, and
     // where its rail buttons are, in screen pixels, so the Knot can point.
     tourDashboard: async ({ side, narrow, views } = {}) => {
@@ -718,14 +587,12 @@ app.whenReady().then(async () => {
       said: item => { getChannel().said(item); if (item.kind === 'update') stats.updateOffered('bubble', item.version); else stats.noticeShown(item.id); },
       canUpdate: () => getOneClick().available(),
       update: () => getOneClick().run(),
-      openPage: () => { const u = getChannel().update(); const url = safeLink(u && u.url) || 'https://github.com/potlakai/nus-desktop/releases'; shell.openExternal(url).catch(() => {}); },
+      openPage: () => { const u = getChannel().update(); const url = safeLink(u && u.url) || 'https://github.com/Nabhansh/nus-companion/releases'; shell.openExternal(url).catch(() => {}); },
       openNotice: item => { const url = safeLink(item && item.link); if (!url) return; stats.noticeClicked(item.id); shell.openExternal(url).catch(() => {}); },
     },
     onSessionStart: meta => store.getSettings().persistTranscripts === false ? null : api.addCompanionSession(meta),
     onSessionEnd: (id,meta) => { const first = api.listCompanionMessages(id)[0]; api.updateCompanionSession(id, { ended_at: meta.ended_at, audio_path: meta.audio_path || '', title: first ? first.text.slice(0,80) : 'Silent session' }); api.flushPersist(); send('home:state', companion.status()); },
     onMessage: (id,turn) => { if (store.getSettings().persistTranscripts !== false) api.addCompanionMessage(id,turn); send('home:state',companion.status()); } });
-  adoptLegacyAnthropicKey();
-  countAccountOpen();
   registerHomeIpc();
   // The daily version check: at start and every six hours after (the check
   // itself only asks GitHub once a day); never in smoke runs.
@@ -763,18 +630,6 @@ app.whenReady().then(async () => {
   // Windows ties notifications to this id (the build's appId). (stats.boot now runs at the top,
   // before the sign-in gate.)
   if (process.platform === 'win32') { try { app.setAppUserModelId('com.nus.companion'); } catch (_) { /* notifications only */ } }
-  // A signed-in computer whose link missed (offline at sign-in, or stats
-  // turned back on) tries again once, 20 s in. Signed out: nothing at all.
-  if (!SMOKE && getAccount().status().signedIn) setTimeout(() => getLink().ensure().then(() => getEntitlement().refresh()).then(() => send('home:account', accountState())).catch(() => {}), 20000).unref();
-  // Sync (when ticked) and the plan: 30 s in, then every six hours; sync also
-  // 5 s after a change.
-  if (!SMOKE) {
-    const syncTick = () => {
-      if (!getAccount().status().signedIn) return;
-      Promise.resolve(getSync().status().syncOn ? getSync().sync() : null).then(() => getEntitlement().refresh()).then(() => send('home:account', accountState())).catch(() => {});
-    };
-    setTimeout(syncTick, 30000).unref(); setInterval(syncTick, 6 * 3600000).unref();
-  }
   // Notes left waiting (offline, or the server not answering yet) go a
   // minute after start and every half hour after.
   if (!SMOKE) { setTimeout(() => feedback.flush().catch(() => {}), 60000); setInterval(() => feedback.flush().catch(() => {}), 30 * 60000).unref(); }

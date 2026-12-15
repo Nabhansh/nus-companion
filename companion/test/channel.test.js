@@ -15,8 +15,8 @@ const cfg = channelConfig({ nusBuild: { channelUrl: 'https://x.test/c.json', cha
 const SHA = 'A'.repeat(86) + '==';
 const INSTALLER = v => ({ url: cfg.installerBase + 'companion-v' + v + '/Nus-Companion-Setup.exe', sha512: SHA, size: 200000000 });
 const body = (over = {}) => ({ schema: 1, issued_at: '2026-11-10T00:00:00Z', latest: '0.1.16', min_supported: '0.1.5',
-  release_url: 'https://github.com/potlakai/nus-desktop/releases/tag/companion-v0.1.16', installer: INSTALLER('0.1.16'), messages: [], ...over });
-const msg = (over = {}) => ({ id: 'n1', text: 'Exams soon? Focus guard is one word away.', link: 'https://potlakai.github.io/nus/', versions: { min: '0.1.10' }, ends: '2026-12-31', ...over });
+  release_url: 'https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.16', installer: INSTALLER('0.1.16'), messages: [], ...over });
+const msg = (over = {}) => ({ id: 'n1', text: 'Exams soon? Focus guard is one word away.', link: 'https://github.com/Nabhansh/nus-companion/releases', versions: { min: '0.1.10' }, ends: '2026-12-31', ...over });
 
 function rig({ current = '0.1.15', file = body(), status = 200, at = '2026-11-10T12:00:00Z', keyName = 'k1', key = privateKey } = {}) {
   const prefs = {};
@@ -41,14 +41,13 @@ test('the file is verified whole: tampered, unsigned, wrong-key and unknown-key 
   assert.throws(() => openEnvelope('not json', KEYS), /not JSON/);
 });
 
-test('links go to Nūs places only, over https, on a path boundary', () => {
-  assert.ok(safeLink('https://potlakai.github.io/nus/'));
-  assert.ok(safeLink('https://potlakai.github.io/nus'));
-  assert.ok(safeLink('https://github.com/potlakai/nus-desktop/releases/tag/companion-v0.1.16'));
-  for (const bad of ['http://potlakai.github.io/nus/', 'https://potlakai.github.io/nusty', 'https://potlakai.github.io/other', 'https://potlakai.github.io.evil.com/nus',
-    'https://evil.com/nus', 'https://potlakai.github.io@evil.com/nus', 'https://x:y@potlakai.github.io/nus', 'https://potlakai.github.io:8443/nus',
-    'file:///C:/Windows/System32/calc.exe', 'javascript:alert(1)', 'nus-desktop://x', 'https://github.com/potlakai/other', 'https://github.com/evil/nus-desktop/releases',
-    'https://potlakai.github.io/nus/../other', 'https://potlakai.github.io/%6Eus/', '', null, 7, {}]) assert.equal(safeLink(bad), null, String(bad));
+test('links stay on this project release page, over https, on a path boundary', () => {
+  assert.ok(safeLink('https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.16'));
+  for (const bad of ['http://github.com/Nabhansh/nus-companion/releases', 'https://github.com/Nabhansh/nus-companion/releases-evil',
+    'https://github.com/Nabhansh/nus-other/releases', 'https://github.com/evil/nus-companion/releases',
+    'https://github.com@evil.example/Nabhansh/nus-companion/releases', 'https://github.com:8443/Nabhansh/nus-companion/releases',
+    'file:///C:/Windows/System32/calc.exe', 'javascript:alert(1)', 'nus-desktop://x',
+    'https://github.com/Nabhansh/nus-companion/releases/../other', '', null, 7, {}]) assert.equal(safeLink(bad), null, String(bad));
 });
 
 test('a message carries id, text, link and nothing else; a bad one is dropped and the rest stand', () => {
@@ -175,12 +174,14 @@ test('a stored file is re-checked field by field on read', async () => {
   assert.equal(r.c.manifest().messages.length, 0);
 });
 
-test('the release config has no test block, the real URL is https, and a public key is pinned', () => {
+test('the release config keeps signed delivery disabled and preserves its Ed25519 verifier key', () => {
   const cfgFile = require('../../electron-builder.companion.config.js');
   assert.equal(cfgFile.extraMetadata.nusBuild, undefined);
   const real = channelConfig(null);
-  assert.equal(real.url, CHANNEL_URL);
-  assert.match(CHANNEL_URL, /^https:\/\/potlakai\.github\.io\/nus\//);
+  assert.equal(CHANNEL_URL, null);
+  assert.equal(real.enabled, false);
+  assert.equal(real.url, null);
+  assert.deepEqual(real.keys, {});
   assert.ok(Object.keys(PUBLIC_KEYS).length >= 1);
   for (const k of Object.values(PUBLIC_KEYS)) assert.equal(crypto.createPublicKey({ key: Buffer.from(k, 'base64'), format: 'der', type: 'spki' }).asymmetricKeyType, 'ed25519');
 });

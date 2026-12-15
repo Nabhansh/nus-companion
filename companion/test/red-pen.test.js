@@ -131,7 +131,7 @@ function harness(reply) {
   const g = new GuideSession({
     capture: async () => CAP,
     probe: { available: true, async request(op) { if (op === 'fg') return { hwnd: 7, title: 'Homework 4 - Chrome', process: 'chrome', pid: 5 }; if (op === 'uia.list') return { elements: [] }; return {}; }, async watch() { return { ok: true }; }, async unwatch() { return { ok: true }; }, status() { return { watching: null }; } },
-    llm: () => ({ ready: true, provider: 'nvidia', async complete(req) { prompts.push(req); return reply; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(req) { prompts.push(req); return reply; } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
@@ -164,7 +164,7 @@ test('a check opens with what it found, on the careful brain, with no control li
   assert.match(req.system, /The first sentence says what you found, like "I found three mistakes\." or "This all checks out\.", never "not sure"\./);
   assert.ok(!/First say whether it looks right: yes, no, or not sure/.test(req.system), 'the verdict word is gone from a pen check');
   assert.match(req.system, /Redo each calculation yourself, step by step/);
-  assert.equal(req.model, undefined, 'no special pen model: the single provider answers');
+  assert.equal(req.model, undefined, 'the Groq model is selected by the shared Groq client');
   assert.equal(walked, 0, 'no control walk: the pen marks words');
   assert.ok(!/Controls in the front window/.test(req.turns[0].text));
   const hints = h.sent.filter(([c]) => c === 'guide:hint').map(([, p]) => p.text);
@@ -175,9 +175,9 @@ test('a check opens with what it found, on the careful brain, with no control li
   assert.ok(says.includes('I found one mistake.'), JSON.stringify(says));
   // Room to finish: the careful brain's thinking counts against the limit.
   assert.equal(req.maxTokens, 1500);
-  // Another provider is never sent a pen-only model name.
+  // The check follows the same configured Groq model as other guide asks.
   const own = harness('This all checks out.');
-  own.g.d.llm = () => ({ ready: true, provider: 'gemini', async complete(r) { own.prompts.push(r); return 'This all checks out.'; } });
+  own.g.d.llm = () => ({ ready: true, provider: 'groq', async complete(r) { own.prompts.push(r); return 'This all checks out.'; } });
   await own.g.start('check my work', 'typed', { answer: 'check' });
   await flush();
   assert.equal(own.prompts[0].model, undefined);

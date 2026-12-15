@@ -110,12 +110,12 @@ test('a guide ask that got no answer is written down as a failure, not as an ans
   await flush();
   assert.deepEqual(none.timings.map((t) => [t.end, t.failed]), [['explain', true]], 'no AI set up');
   none.g.dismiss('test');
-  const broke = session({ ready: true, provider: 'nvidia', async complete() { throw new Error('HTTP 500'); } });
+  const broke = session({ ready: true, provider: 'groq', async complete() { throw new Error('HTTP 500'); } });
   await broke.g.start('what is this', 'typed', { answer: 'explain' });
   await flush();
   assert.deepEqual(broke.timings.map((t) => [t.end, t.failed]), [['explain', true]], 'the answer failed');
   broke.g.dismiss('test');
-  const fine = session({ ready: true, provider: 'nvidia', async complete() { return 'It is a page of notes.'; } });
+  const fine = session({ ready: true, provider: 'groq', async complete() { return 'It is a page of notes.'; } });
   await fine.g.start('what is this', 'typed', { answer: 'explain' });
   await flush();
   assert.equal(fine.timings.length >= 1 && fine.timings.every((t) => t.failed === false), true, 'an answer is an answer');

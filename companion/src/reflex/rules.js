@@ -1,13 +1,19 @@
 'use strict';
-// Rule-based routing for when the classifier service is not configured.
+// Rule-based routing for desktop actions.
 //
-// Without a TypeSafe key the whole reflex layer used to be dark: no "open
-// notepad", no "how do I" detection, no quick pointer. These rules answer the
+// These rules answer the
 // same questions the classifier is asked (intent, app, site, free-text slot,
 // complete, addressed) in the same answer shape, so decide() and the rest of
 // the engine run unchanged. They are conservative: when in doubt the clause is
 // handed to the thinking model or dropped, never fired.
 const { soundsLike } = require('./soundslike');
+
+// Question descriptors are consumed by the local rule client. This keeps the
+// action routers declarative without a network classifier.
+const choice = (instructions, criteria) => ({ type: 'choice', instructions, criteria });
+const noul = (instructions, criteria) => criteria
+  ? { type: 'noul', instructions, criteria }
+  : { type: 'noul', instructions };
 
 const POLITE = '(?:(?:hey|ok|okay|so|um|uh|please|nus|can you|could you|would you|lets|let\'s|now|just|and|then)[\\s,]+)*';
 const lead = (body) => new RegExp('^' + POLITE + '(?:' + body + ')\\b', 'i');
@@ -249,7 +255,7 @@ function trimCutOff(text) {
 // Chrome", "on YouTube")? Such an ask belongs to Hands when Hands is on: the
 // reflex layer's one-key rules (new tab = Ctrl+T) act on whatever is in front,
 // which live 2026-10-11 was the wrong window. apps: catalog entries or names.
-const KNOWN_TARGETS = ['notepad', 'word', 'excel', 'powerpoint', 'outlook', 'onenote', 'teams', 'chrome', 'firefox', 'edge', 'brave', 'safari', 'browser', 'discord', 'slack', 'spotify', 'youtube', 'gmail', 'canvas', 'blackboard', 'moodle', 'google docs', 'docs', 'sheets', 'slides', 'drive', 'vs code', 'vscode', 'visual studio', 'code', 'explorer', 'file explorer', 'settings', 'terminal', 'powershell', 'steam', 'zoom', 'whatsapp', 'telegram', 'reddit', 'twitter', 'x', 'instagram', 'tiktok', 'amazon', 'indeed', 'linkedin', 'github', 'chatgpt', 'claude', 'netflix', 'calendar', 'mail', 'paint', 'calculator', 'photos', 'camera', 'minecraft'];
+const KNOWN_TARGETS = ['notepad', 'word', 'excel', 'powerpoint', 'outlook', 'onenote', 'teams', 'chrome', 'firefox', 'edge', 'brave', 'safari', 'browser', 'discord', 'slack', 'spotify', 'youtube', 'gmail', 'canvas', 'blackboard', 'moodle', 'google docs', 'docs', 'sheets', 'slides', 'drive', 'vs code', 'vscode', 'visual studio', 'code', 'explorer', 'file explorer', 'settings', 'terminal', 'powershell', 'steam', 'zoom', 'whatsapp', 'telegram', 'reddit', 'twitter', 'x', 'instagram', 'tiktok', 'amazon', 'indeed', 'linkedin', 'github', 'netflix', 'calendar', 'mail', 'paint', 'calculator', 'photos', 'camera', 'minecraft'];
 // "on Notepad", "in Chrome", and the verb forms "search YouTube", "go on Chrome"
 // (live 2026-10-11 "search youtube for lofi beats" went to the plain web search).
 const TARGET_LEADS = new Set(['on', 'in', 'into', 'inside', 'using', 'with', 'through', 'to', 'search', 'open', 'launch', 'start', 'check', 'play', 'use', 'browse']);
@@ -417,4 +423,4 @@ function createRulesClient({ apps = () => [], sites = [], now = () => Date.now()
   };
 }
 
-module.exports = { ruleAnswers, createRulesClient, needsScreen, asksAboutSelf, isTask, multistep, carriesText, namesTarget, bareLaunch, handsTakes, launchClause, rewriteAsk, asksDue, readsPage, greeting, messageAsk, fieldFollowUp, trimCutOff, endsMidPhrase, RULES };
+module.exports = { ruleAnswers, createRulesClient, choice, noul, needsScreen, asksAboutSelf, isTask, multistep, carriesText, namesTarget, bareLaunch, handsTakes, launchClause, rewriteAsk, asksDue, readsPage, greeting, messageAsk, fieldFollowUp, trimCutOff, endsMidPhrase, RULES };

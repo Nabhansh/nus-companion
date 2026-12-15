@@ -1,20 +1,5 @@
 'use strict';
-// jev.js (TypeSafe reflex engine) was removed in Phase 2. createWarm's default
-// client is now a no-op stub: ready() returns false so the warm-up call never
-// fires, and noul() is a simple data constructor.
-const jevStub = {
-  ready: () => false,
-  systemOne: async () => null,
-  noul: (system) => ({ system, type: 'noul' }),
-};
-function createWarm({ client = jevStub, now = Date.now } = {}) {
-  let last = -Infinity, running = false;
-  return function warm() {
-    if (!client.ready() || running || now() - last < 3000) return;
-    last = now(); running = true;
-    Promise.resolve().then(() => client.systemOne({ state: { utterance: 'hello' }, questions: { warm: client.noul('The utterance is a greeting.') }, timeoutMs: 1000, retries: 0 })).catch(() => {}).finally(() => { running = false; });
-  };
-}
+function createWarm() { return function warm() {}; }
 function words(s) { return String(s || '').toLowerCase().match(/[a-z]+|\d+(?:\.\d+)?|[+\-*/^=<>]/g) || []; }
 function criticalTokens(s) { return words(s).filter(t => /\d|[+\-*/^=<>]/.test(t)); }
 function critical(s) { return criticalTokens(s).join('|'); }
@@ -34,7 +19,7 @@ function cacheSimilarity(a, b) {
   let intersection = 0; for (const t of aa) if (bb.has(t)) intersection++;
   return intersection / Math.max(aa.size, bb.size, 1);
 }
-// A page that looks like homework, from its words alone (no Jev). Both lists
+// A page that looks like homework, from its words alone. Both lists
 // take plurals and verb forms: on 2026-10-12 "Which of the following integrals
 // represents the length of the curve" plus "Submit Answers" matched neither
 // "integral" nor "answer", so the Companion never asked the model (DHW 7, P1).

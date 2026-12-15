@@ -1,5 +1,5 @@
-// The reflex engine: words in, actions out, at the speed of a classifier.
-// Jev (System One) decides; this file sequences. It has no Companion code in
+// The reflex engine: words in, actions out, at the speed of a local classifier.
+// The rule set decides; this file sequences. It has no Companion code in
 // it, so the same engine can sit behind the Knot, the desktop dashboard, or the
 // vault's Telegram bridge. Anything it is not sure about is handed back to the
 // caller's thinking model through onBrain.
@@ -24,15 +24,15 @@ const { createWarm } = require('../guide/assignment-watch');
 // Words that open a request for guidance. Code can see this at once, with no
 // model: such a clause is never cut at a command verb, and a caller that knows
 // the words were meant for it (typed, or spoken with the talk key held) may
-// start reading the screen before Jev has even answered.
+// start reading the screen before a route is chosen.
 const GUIDE_OPEN = /^(?:(?:hey|ok|okay|so|um|uh|please|nus|nus|can you|could you|would you)[\s,]+)*(?:how (?:do|can|would|should) (?:i|you|we)|how to|help me|show me|where is|where's|where are|where do i|where can i|walk me through|point (?:at|to|me to)|guide me|teach me)\b/i;
 function opensLikeGuideAsk(text) { return GUIDE_OPEN.test(String(text || '').trim()); }
 
-function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, onWillFire, onBrain, onVerb, onSpeak, onIntent, jevClient, spawnFn, routinesFile, onOffer, onOfferClosed, offerDelayMs, onUnavailable, onFocusGuard, refuseSite, onStep, rules = true, launchApp, openIn, isBrowser }) {
+function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, onWillFire, onBrain, onVerb, onSpeak, onIntent, rulesClient, spawnFn, routinesFile, onOffer, onOfferClosed, offerDelayMs, onUnavailable, onFocusGuard, refuseSite, onStep, rules = true, launchApp, openIn, isBrowser }) {
   const say = log || (() => {});
   // With no classifier key the rules (src/reflex/rules.js) answer the same
   // questions, so the engine still runs: conservative, never a guess fired.
-  const client = jevClient || createRulesClient({ apps: () => apps });
+  const client = rulesClient || createRulesClient({ apps: () => apps });
   const exec = createExecutor({ probe, hands, shell, log: say, vaultDir, notesFile, spawnFn, refuseSite, launchApp, openIn });
   const session = { lastApp: '', lastSite: '', lastAction: '' };
   const cache = new Map();
@@ -76,31 +76,29 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
   }
 
   async function start() {
+    if (!client.ready()) { say('[reflex] local rules are unavailable'); return false; }
     apps = await loadCatalog(probe, say);
     say('[reflex] ready, ' + apps.length + ' apps');
     warm();
     return true;
   }
 
-  // Cold costs measured live 2026-09-21: the first Jev call on a fresh
-  // connection is ~700 ms against ~180 ms warm, and the key-press sidecar takes
-  // ~3 s to start. Pay both before the person speaks: at startup and whenever
-  // the mic opens.
+  // Warm the local application catalog before the person speaks.
   let warmedAt = 0;
-  const warmJev = createWarm({ client });
+  const warmRules = createWarm({ client });
   function warm() {
     if (!enabled() || Date.now() - warmedAt < 3000) return;
     warmedAt = Date.now();
     if (hands) hands.request('ping', {}, 10000).catch(() => {});
-    warmJev();
+    warmRules();
   }
 
-  function enabled() { return process.env.NUS_REFLEX !== '0'; }
+  function enabled() { return client.ready() && process.env.NUS_REFLEX !== '0'; }
 
   async function decideClause(clause, final, keyed) {
     const key = (final ? 'F|' : 'P|') + (keyed ? 'K|' : '') + clause.toLowerCase();
     if (cache.has(key)) return Object.assign({}, cache.get(key), { ms: 0, cached: true });
-    const d = await route(clause, { final, apps, context: session, jev: client, log: say, keyed });
+    const d = await route(clause, { final, apps, context: session, classifier: client, log: say, keyed });
     if (cache.size > 200) cache.clear();
     cache.set(key, d);
     return d;
@@ -109,7 +107,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
   function brief() {
     if (!vaultDir) return null;
     try {
-      const j = JSON.parse(fs.readFileSync(path.join(vaultDir, 'work', 'jev', 'brief-top3.json'), 'utf8'));
+      const j = JSON.parse(fs.readFileSync(path.join(vaultDir, 'work', 'classifier', 'brief-top3.json'), 'utf8'));
       return j && j.spoken ? j : null;
     } catch (_) { return null; }
   }
@@ -174,22 +172,20 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     }, offerDelayMs == null ? 1500 : offerDelayMs);
   }
 
-  // The words right after the offer. Jev decides yes, no, or "that was not an
-  // answer" (a new command goes on to be handled normally).
-  const YES = /^(?:ye?s|yeah|yep|sure|ok(?:ay)?|please|do it|save it|save those|go ahead|right|absolutely)\b/i;
-  const NO = /^(?:no|nope|nah|not now|do not|don.t|no thanks|i.am good|never mind|nevermind|leave it)\b/i;
+  // The words right after the offer. Local rules decide yes, no, or "that was not
+  // an answer" (a new command goes on to be handled normally).
   async function answerOffer(text, offer) {
-    const t = String(text || '').trim();
-    let reply = 'other';
-    if (YES.test(t)) reply = 'yes';
-    else if (NO.test(t)) reply = 'no';
-    if (reply === 'yes') {
+    let reply = { choice: 'other', confidence: 0 };
+    const answer = String(text || '').trim().toLowerCase();
+    if (/^(?:yes|yeah|yep|sure|save it|do it|okay|ok|please)[.!\s]*$/.test(answer)) reply = { choice: 'yes', confidence: 1 };
+    else if (/^(?:no|nope|nah|not now|no thanks|i am good|i'm good)[.!\s]*$/.test(answer)) reply = { choice: 'no', confidence: 1 };
+    if (reply.choice === 'yes' && reply.confidence >= 0.6) {
       const saved = routines.save(routinesFile, offer.steps);
       say('[reflex] routine saved: ' + (saved ? saved.name + ' (' + saved.steps.length + ' steps)' : 'nothing to save'));
       if (onOfferClosed) onOfferClosed('saved', saved);
       return { consumed: true, answer: 'yes' };
     }
-    if (reply === 'no') {
+    if (reply.choice === 'no' && reply.confidence >= 0.6) {
       say('[reflex] routine declined');
       if (onOfferClosed) onOfferClosed('declined', null);
       return { consumed: true, answer: 'no' };
@@ -229,7 +225,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
       // land in whatever the person has focused, so they are not sent.
       if (!landed) {
         say('[reflex] skip ' + d.intent + ': the launch before it did not come to the front');
-        if (onFire) onFire({ intent: d.intent, label: 'waiting for the window', confidence: d.confidence, jevMs: d.ms, totalMs: Date.now() - heardAt, early: !d.final, ok: false, refused: null });
+        if (onFire) onFire({ intent: d.intent, label: 'waiting for the window', confidence: d.confidence, rulesMs: d.ms, totalMs: Date.now() - heardAt, early: !d.final, ok: false, refused: null });
         return { ok: false, error: 'launch did not land' };
       }
     }
@@ -260,8 +256,8 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     if (d.url) session.lastSite = d.url;
     session.lastAction = d.intent;
     const total = Date.now() - heardAt;
-    say('[reflex] fire ' + d.intent + ' "' + (d.label || '') + '" conf=' + d.confidence.toFixed(2) + ' jev=' + d.ms + 'ms act=' + (Date.now() - t0) + 'ms total=' + total + 'ms' + (d.final ? '' : ' EARLY') + (result.ok ? '' : ' FAILED ' + (result.refused || result.error || '')));
-    if (onFire) onFire({ intent: d.intent, label: d.label || d.intent, confidence: d.confidence, jevMs: d.ms, totalMs: total, early: !d.final, ok: result.ok, refused: result.refused || null, line: result.line || '', text: d.text || '', clause: d.clause || '' });
+    say('[reflex] fire ' + d.intent + ' "' + (d.label || '') + '" conf=' + d.confidence.toFixed(2) + ' route=' + d.ms + 'ms act=' + (Date.now() - t0) + 'ms total=' + total + 'ms' + (d.final ? '' : ' EARLY') + (result.ok ? '' : ' FAILED ' + (result.refused || result.error || '')));
+    if (onFire) onFire({ intent: d.intent, label: d.label || d.intent, confidence: d.confidence, rulesMs: d.ms, totalMs: total, early: !d.final, ok: result.ok, refused: result.refused || null, line: result.line || '', text: d.text || '', clause: d.clause || '' });
     if (result.ok) noteStep(d);
     return result;
   }
@@ -309,7 +305,6 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     // The talk key or the keyboard, not the open room mic (see router.js decide).
     const keyed = Boolean(opts && opts.keyed);
     if (!enabled()) return Promise.resolve({ handled: false, brainText: final ? text : null });
-    if (jevClient && !jevClient.ready()) return Promise.resolve({ handled: false, brainText: final ? text : null });
     text = withCarry(String(text || ''));
     if (final) {
       carry = { text: '', at: 0 };
@@ -351,14 +346,14 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
 
   // whisper often drops the comma: "create a new note type hello from nus"
   // arrives as one clause. Code proposes a cut before a command verb; the cut is
-  // kept only if Jev says the part before it is a complete action of its own
+  // kept only if local rules say the part before it is a complete action of its own
   // that carries no free text. So "search how to type faster" stays whole (its
   // front half is a search), and "create a new note | type hello" splits.
   const VERB_AT = /^(?:open|launch|create|make|type|write|search|google|close|switch|snap|take|turn|mute|play|pause|add|remember|remind|maximize|minimize)$/i;
   const CARRIES_TEXT = new Set(['type_text', 'web_search', 'remember_note', 'ask', 'guide', 'none', 'brief', 'focus_guard']);
   // "help me make a pivot table": the "make" is part of the ask, not a second
   // command. A clause that opens like a request for guidance is never cut, which
-  // also saves the Jev call that only existed to find that out.
+  // also avoids a separate network call just to find that out.
   async function splitAtVerb(clause, keyed) {
     if (GUIDE_OPEN.test(clause.trim())) return null;
     if (keyed && plainDictation(clause)) return null;   // a sentence being typed is never cut
@@ -408,9 +403,9 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
       let d;
       try { d = await decideClause(clauses[i], clauseFinal, keyed); }
       catch (e) {
-        say('[reflex] jev failed: ' + e.message);
-        // Jev being down is not a reason to wake the slow thinking model with a
-        // plain command (live 2026-09-21: TypeSafe returned 503 for minutes and
+        say('[reflex] local route failed: ' + e.message);
+        // local rules being down is not a reason to wake the slow thinking model with a
+        // plain command (live 2026-09-21: local rules returned 503 for minutes and
         // every "open notepad" became a guide session). Say so, do nothing.
         if (clauseFinal) { utt.done.add(i); down = true; }
         continue;
