@@ -4,7 +4,7 @@
 //   brief    "what's my brief", "what does my brief say about career"
 //   today    "what's on my plate today", "what should I work on today"
 //   merge    "look at my eigenvalues chat and my diagonalization chat and find the gap"
-//   chats    "what did I ask Claude about FPL", "across my chats, ...", "in my chats ..."
+//   chats    "what did I ask about FPL", "across my chats, ...", "in my chats ..."
 //   recent   "what was I working on last week"
 //   vault    "what's in my vault about the telemetry contract", "search my notes for ..."
 //   leftoff  "where did I leave off", "what did I ask you yesterday"
@@ -12,7 +12,7 @@
 // -> { kind, query, sinceMs, label, picks } or null. Anything else routes as before.
 
 const CHAT = '(?:chats?|conversations?|threads?)';
-const VENDOR = '(?:claude|chat ?gpt|gpt|gemini|the ai|ai|my ai)';
+const VENDOR = '(?:chat ?gpt|gpt|the ai|ai|my ai)';
 const QUESTION = /\b(what|whats|what's|which|when|where|who|why|how|did|do|does|have|has|was|were|is|are|find|search|show|tell|remind|look|pull|list|summari[sz]e|any)\b/i;
 
 const BRIEF = /\b(my|the|today'?s|this morning'?s|morning)\s+(morning\s+)?brief\b(?!ing)|^\s*(brief|my brief|morning brief)\s*[.?!]*\s*$/i;
@@ -32,8 +32,8 @@ const CHATS = [
   new RegExp('\\bwhat\\s+did\\s+i\\s+(ask|tell|say to|talk to|discuss with|ask about with)\\s+' + VENDOR + '\\b', 'i'),
   new RegExp('\\b(did|have)\\s+i\\s+(ever\\s+)?(ask|asked|tell|told|talk(ed)?\\s+to|discuss(ed)?)\\s+' + VENDOR + '\\b', 'i'),
   new RegExp('\\bwhen\\s+i\\s+(asked|was asking|talked to|was talking to)\\s+' + VENDOR + '\\b', 'i'),
-  new RegExp('\\bin\\s+(my\\s+)?(claude|chat ?gpt|gemini)(\\s+' + CHAT + ')?\\b', 'i'),
-  new RegExp('\\bwhat\\s+(did|does)\\s+(claude|chat ?gpt|gpt|gemini)\\s+(say|tell me|suggest|recommend)\\b', 'i'),
+  new RegExp('\\bin\\s+(my\\s+)?(chat ?gpt)(\\s+' + CHAT + ')?\\b', 'i'),
+  new RegExp('\\bwhat\\s+(did|does)\\s+(chat ?gpt|gpt)\\s+(say|tell me|suggest|recommend)\\b', 'i'),
 ];
 const RECENT = [
   /\bwhat\s+(was|were|have|had)\s+(i|we)\s+(been\s+)?(working on|doing|busy with|focused on|up to|building|thinking about)\b/i,

@@ -25,7 +25,7 @@ function fakeProbe(log) {
   };
 }
 // A stand-in classifier: says what each clause is, with a set confidence.
-function jevSays(map) {
+function rulesSays(map) {
   return {
     ready: () => true, provider: 'fake',
     async systemOne({ state }) {
@@ -83,7 +83,7 @@ test('the rules hear the ways people turn it up and down', () => {
 
 test('"turn it down a bit" presses the volume key once', async () => {
   const ops = [];
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jevSays([[/down/, 'volume_down', 0.9]]), spawnFn: () => ({ unref() {} }) });
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rulesSays([[/down/, 'volume_down', 0.9]]), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('turn it down a bit', { final: true });
   assert.equal(ops.filter((o) => o === 'keys.chord:' + VK.VOL_DOWN).length, 1);
@@ -91,8 +91,8 @@ test('"turn it down a bit" presses the volume key once', async () => {
 
 test('two quick actions in one sentence both run', async () => {
   const ops = [], fires = [];
-  const jev = jevSays([[/volume|turn it/, 'volume_down', 0.85], [/maximi/, 'maximize', 0.9]]);
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jev, onFire: (f) => fires.push(f.intent), spawnFn: () => ({ unref() {} }) });
+  const rules = rulesSays([[/volume|turn it/, 'volume_down', 0.85], [/maximi/, 'maximize', 0.9]]);
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules, onFire: (f) => fires.push(f.intent), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   const out = await reflex.handle('maximize this and turn the volume down a bit', { final: true });
   assert.deepEqual(fires, ['maximize', 'volume_down']);
@@ -102,8 +102,8 @@ test('two quick actions in one sentence both run', async () => {
 
 test('a wavering key-press clause in a chain is not pressed', async () => {
   const ops = [], fires = [];
-  const jev = jevSays([[/maximi/, 'maximize', 0.9], [/volume/, 'volume_down', 0.6]]);
-  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, jevClient: jev, onFire: (f) => fires.push(f.intent), spawnFn: () => ({ unref() {} }) });
+  const rules = rulesSays([[/maximi/, 'maximize', 0.9], [/volume/, 'volume_down', 0.6]]);
+  const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules, onFire: (f) => fires.push(f.intent), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   const out = await reflex.handle('maximize this and turn the volume down', { final: true });
   assert.deepEqual(fires, ['maximize']);

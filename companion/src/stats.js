@@ -36,7 +36,7 @@ const PROP_KEYS = new Set(['acq_action_id', 'utm_source', 'utm_medium', 'utm_cam
 // ask, at most ASK_SPEED_PER_DAY a day, from the same numbers the usage ledger keeps here.
 // speed: seconds from the ask (key up, Enter) to the answer finished or the step pointed. gap:
 // minutes since the ask before it in this run of the app, first when there was none since the
-// app started. Parakeet unloads after 5 quiet minutes, whisper's server after 10, Fable after 30,
+// app started. Whisper's server and Fable can unload after quiet periods,
 // so the gap says what was cold. Nothing about what was asked or answered.
 const SPEEDS = ['under2', '2to4', '4to8', '8to15', 'over15'];
 const GAPS = ['first', 'under5', '5to30', 'over30'];
@@ -67,7 +67,8 @@ const STEPS = ['welcome_seen', 'stats_notice_seen', 'key_prompt_seen', 'key_skip
   'tour_dashboard', 'tour_done', 'tour_skipped', 'struggle_picked', 'autostart_on', 'autostart_off',
   // 0.1.37: the dictation card after the talk key's card (seventh edition on the server).
   'tour_dictate',
-];
+  // The Groq key card and its free-key link.
+  'tour_get_key'];
 // Amendment (e), 2026-11-06: the honest retention ladder. Each list is fixed;
 // anything else is dropped before the send.
 // hook: which retention loop was put in front of the person, or taken up.
@@ -87,12 +88,7 @@ const HOOKS = ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 
 // open), other. A crash or a killed process sends none; sleep is not an exit.
 const EXIT_REASONS = ['quit', 'shutdown', 'update', 'uninstall', 'exam', 'other'];
 // path: how answers are possible on this install, sent once after the key card.
-const AI_PATHS = ['key', 'claude_code', 'none'];
-// cohort: was a different version here before this one (update) or not (new).
-const COHORTS = ['new', 'update'];
-// The door's rows wait on this computer until the server takes them: the door
-// is where the app quits, and where the network is most often missing. A short
-// list in stats-state.json, oldest first, tried again at the next launch.
+const AI_PATHS = ['key', 'none'];
 const QUEUE_MAX = 30;
 const QUEUE_MAX_AGE_MS = 14 * 24 * 3600 * 1000;
 const QUEUE_MAX_TRIES = 8;
@@ -200,8 +196,6 @@ function createStats(o) {
   let engagedInFlight = false;
   let retryTimer = null;
   let crashesSent = 0;
-  // The sign-in door in this process, and the rows the server refused this run.
-  let gate = null;
   let flushing = null;
   const refused = new Set();
   const stepsTried = new Set();
@@ -220,11 +214,6 @@ function createStats(o) {
     let g = s.nudgeGroup;
     if (g !== 'on' && g !== 'off') { g = (o.random || Math.random)() < NUDGE_HOLDOUT ? 'off' : 'on'; remember({ nudgeGroup: g }); }
     return dev ? 'on' : g;
-  }
-  // New vs returning install: 'new' on first boot, 'update' on every later one. Kept once in stats-state.json.
-  function cohort() {
-    const s = st();
-    if (!COHORTS.includes(s.cohort)) { remember({ cohort: s.installed ? 'update' : 'new' }); }
   }
 
   function switchedOn() { const s = o.settings.get() || {}; return s.sendStats !== false; }
@@ -298,12 +287,10 @@ function createStats(o) {
 
   // Once per boot: install on the very first run, then this process's app_open,
   // then a 15 minute check so a Companion left in the tray says hello once a day.
-  // The host calls this BEFORE the sign-in door (amendment f), so an install
-  // that never gets through is still an install.
+  // An install is counted before any other event.
   async function boot(opts = {}) {
     const s = st();
     nudgeGroup();
-    cohort();
     flush();
     // The clock first_run_end reads from: the first launch on this install.
     if (!s.firstLaunchAt) remember({ firstLaunchAt: now() });
@@ -532,8 +519,7 @@ function createStats(o) {
     return last.then(status);
   }
   function status() { return { enabled: switchedOn(), active: enabled(), firstRun: !st().sourceAnswered, asked: !!st().firstAskSent, firstAskSeconds: Number.isFinite(st().firstAskSeconds) ? st().firstAskSeconds : null, lastStep: st().lastStep || null, notice: NOTICE, dev,
-    firstWinAt: st().firstWinAt || null, firstWinFeature: st().firstWinFeature || null, nudgeGroup: nudgeGroup(),
-    cohort: COHORTS.includes(st().cohort) ? st().cohort : null, waiting: queued().length }; }
+    firstWinAt: st().firstWinAt || null, firstWinFeature: st().firstWinFeature || null, nudgeGroup: nudgeGroup(), waiting: queued().length }; }
   // Quit: stop the clocks, close the open feature timers, send the session's
   // minutes and, on a first run that never asked, first_run_end. Resolves
   // within about a second whatever the network does, so the host can wait.
@@ -551,9 +537,6 @@ function createStats(o) {
     if (retryTimer) { timers.clearTimeout(retryTimer); retryTimer = null; }
     const settle = new Promise(resolve => { const t = setTimeout(resolve, 1200, { sent: false, status: 0 }); if (t && typeof t.unref === 'function') t.unref(); });
     const sends = [...openFeatures].map(stopper => stopper());
-    // Quit with the sign-in door still shut: that is signin_closed, written to
-    // disk before the send so a slow network cannot lose it. first_run_end
-    // keeps its meaning (a first run that got in and never asked), so it waits.
     if (reason) sends.push(exit(reason));
     sends.push(flushSession(), firstRunEnd());
     return Promise.race([Promise.all(sends).then(rs => rs[rs.length - 2]), settle]);
@@ -561,8 +544,8 @@ function createStats(o) {
 
   return { track, boot, tick, minute, flushSession, activeMinutes: () => activeMinutes, ask, dictation, askSpeed, featureSession, onboardingStep, firstRunEnd, crash,
     keyConnected, sourceAnswer, setEnabled, status, stop, exit, installId: id, enabled, dev: () => dev, updateOffered, noticeShown, noticeClicked, noteOneClick,
-    win, engaged, aiReady, hookShown, hookUsed, nudgeGroup, cohort, flush, queued: () => queued().slice() };
+    win, engaged, aiReady, hookShown, hookUsed, nudgeGroup, flush, queued: () => queued().slice() };
 }
 
 module.exports = { createStats, TRACK_URL, EVENTS, PROP_KEYS, SOURCES, MODES, FEATURES, OUTCOMES, STEPS, EXIT_REASONS, SPEEDS, GAPS, ASK_SPEED_PER_DAY, speedOf, gapOf, SURFACES, NOTICE_ID, NOTICE, IDLE_LIMIT_S, DEV_FILE, utcDay,
-  HOOKS, AI_PATHS, STRUGGLES, VIAS, NUDGE_HOLDOUT, COHORTS, QUEUE_MAX, QUEUE_MAX_AGE_MS, QUEUE_MAX_TRIES };
+  HOOKS, AI_PATHS, STRUGGLES, VIAS, NUDGE_HOLDOUT, QUEUE_MAX, QUEUE_MAX_AGE_MS, QUEUE_MAX_TRIES };

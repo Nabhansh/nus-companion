@@ -66,7 +66,7 @@ test('the talk key tracker never fires on Ctrl + Win, and index.js keeps the two
 // What the probe answered on Pranav's PC, 2026-11-23 (op 'focus.text'), per window.
 const FOCUS = {
   notepad: { cls: 'Notepad', focusCls: 'RichEditD2DPT', type: 'Document', caret: true, hasValue: true, readOnly: false, hasText: true, textReadOnly: false },
-  claudeBox: { cls: 'Chrome_WidgetWin_1', type: 'Group', caret: true, caretVia: 'acc', hasValue: false, hasText: false },
+  assistantBox: { cls: 'Chrome_WidgetWin_1', type: 'Group', caret: true, caretVia: 'acc', hasValue: false, hasText: false },
   edgeInput: { cls: 'Chrome_WidgetWin_1', type: 'Edit', caret: true, caretVia: 'acc', hasValue: true, readOnly: false, hasText: true, textReadOnly: false },
   edgeEditable: { cls: 'Chrome_WidgetWin_1', type: 'Group', caret: true, caretVia: 'acc', hasValue: false, hasText: true, textReadOnly: false },
   edgePage: { cls: 'Chrome_WidgetWin_1', type: 'Document', caret: false, hasValue: true, readOnly: true, hasText: true, textReadOnly: true },
@@ -76,7 +76,7 @@ const FOCUS = {
 };
 
 test('Ctrl + Win wakes only where words can go: a text box, a document, a terminal', () => {
-  for (const k of ['notepad', 'claudeBox', 'edgeInput', 'edgeEditable']) assert.equal(Dictate.focusTakesText(FOCUS[k]).text, 'yes', k);
+  for (const k of ['notepad', 'assistantBox', 'edgeInput', 'edgeEditable']) assert.equal(Dictate.focusTakesText(FOCUS[k]).text, 'yes', k);
   assert.equal(Dictate.focusTakesText({ cls: 'CASCADIA_HOSTING_WINDOW_CLASS', type: 'Text' }).text, 'yes', 'a terminal always takes typing');
   assert.equal(Dictate.focusTakesText({ cls: 'X', type: 'Edit' }).text, 'yes', 'an edit box that says nothing more');
   assert.equal(Dictate.focusTakesText({ cls: 'OpusApp', type: 'Document', hasText: true, textReadOnly: null }).text, 'yes', 'a document that does not say read-only');
@@ -110,7 +110,7 @@ test('index.js asks before anything wakes: no mic, no Knot and no hint until the
   assert.match(gate, /probe\.request\('focus\.text', \{ ignorePid: process\.pid \}, DICT_GATE_MS\)/);
   assert.match(gate, /if \(dict\.gate !== g\) return;/, 'let go before the answer: nothing happens');
   assert.match(gate, /if \(!Dictate\.gateOpens\(verdict, tour && tour\.dictating\)\) \{\s+g\.blocked = true;/);
-  assert.doesNotMatch(gate.slice(0, gate.indexOf('dictStart(g);')), /send\(|getParakeet|getHands|flash\(/, 'nothing is shown or loaded before the answer');
+  assert.doesNotMatch(gate.slice(0, gate.indexOf('dictStart(g);')), /send\(|getWhisper|getHands|flash\(/, 'nothing is shown or loaded before the answer');
   assert.match(gate, /g\.blocked && reason === 'release' && Date\.now\(\) - g\.at >= DICT_NUDGE_MS/, 'only a long hold with no text box is told why');
   assert.match(dictBlock, /dict\.startedAt = gate && gate\.at \? gate\.at : Date\.now\(\);/, 'a tap is timed from the keys going down');
   const ps = fs.readFileSync(path.join(__dirname, '..', 'src', 'win', 'probe.ps1'), 'utf8');
@@ -172,7 +172,7 @@ test('how a dictation ended, in the stats words', () => {
 });
 
 test('the check log line keeps the raw words and timings, nothing else about the person', () => {
-  const line = JSON.parse(Dictate.checkLine({ at: Date.parse('2026-11-23T20:00:00Z'), n: 3, audioMs: 2501.4, engine: 'parakeet', decodeMs: 270, loadMs: 0, keyUpToPasteMs: 612, raw: 'Hello there.', pasted: ' Hello there.', how: 'paste', verified: true, app: 'notepad', wav: '1.wav' }));
+  const line = JSON.parse(Dictate.checkLine({ at: Date.parse('2026-11-23T20:00:00Z'), n: 3, audioMs: 2501.4, engine: 'whisper', decodeMs: 270, loadMs: 0, keyUpToPasteMs: 612, raw: 'Hello there.', pasted: ' Hello there.', how: 'paste', verified: true, app: 'notepad', wav: '1.wav' }));
   assert.deepEqual(Object.keys(line), ['at', 'n', 'audioMs', 'engine', 'decodeMs', 'loadMs', 'keyUpToPasteMs', 'raw', 'pasted', 'how', 'verified', 'app', 'wav']);
   assert.equal(line.audioMs, 2501);
   assert.equal(line.raw, 'Hello there.');
@@ -225,12 +225,11 @@ test('the host counts a dictation as engaged, under its own hook, and never thro
   assert.match(main, /if \(typeof patch\.dictation === 'boolean'\) clean\.dictation = patch\.dictation;/, 'the dashboard switch reaches the store');
 });
 
-test('the whole path stays on this computer: Parakeet or whisper, the Hands paste, no model, no cloud speech', () => {
-  assert.match(dictBlock, /getParakeet\(\)/);
+test('the whole path stays on this computer: local Whisper and the Hands paste, no model or cloud speech', () => {
   assert.match(dictBlock, /getListener\(\)\.whole\(/);
   assert.match(dictBlock, /stt-local/);
   assert.match(dictBlock, /getHands\(\)\.request\('keys\.text'/, 'the paste that puts the old clipboard back');
-  for (const banned of [/createSTT\(/, /guideLlm\(/, /createLLM\(/, /\.complete\(/, /routeUtterance\(/, /gemini/i, /fetch\(/]) assert.doesNotMatch(dictBlock, banned, String(banned));
+  for (const banned of [/createSTT\(/, /guideLlm\(/, /createLLM\(/, /\.complete\(/, /routeUtterance\(/, /fetch\(/]) assert.doesNotMatch(dictBlock, banned, String(banned));
 });
 
 test('the probe watches the Win keys only when dictation is on; off, it asks for what 0.1.36 asked for', () => {
@@ -286,17 +285,4 @@ test('the dashboard has the switch and paints it from the effective state', () =
   assert.match(html, /<input id="dictation" type="checkbox">Dictation/);
   assert.match(js, /'dictation':\['dictation',e=>e\.checked\]/);
   assert.match(js, /\$\('#dictation'\)\.checked=!!\(s\._dictation&&s\._dictation\.on\)/);
-});
-
-test('the transcript check script scores a log against the sentences', () => {
-  const { score } = require('../../scripts/dictate-check');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-dict-check-'));
-  fs.writeFileSync(path.join(dir, 's.txt'), 'Open Notepad.\nAdd bread and butter.\n');
-  fs.writeFileSync(path.join(dir, 'log.jsonl'), [Dictate.checkLine({ raw: 'Open notepad.', engine: 'parakeet' }), Dictate.checkLine({ raw: 'Add bread and better.', engine: 'parakeet' })].join('\n') + '\n');
-  const out = [];
-  const log = console.log; console.log = (m) => out.push(String(m));
-  try { score(path.join(dir, 'log.jsonl'), path.join(dir, 's.txt')); } finally { console.log = log; }
-  assert.ok(out.some((l) => /1 of 6 words wrong \(16\.7%\), 1 of 2 sentences word-perfect/.test(l)), out.join('\n'));
-  assert.ok(out.some((l) => /More than 1 word in 10/.test(l)));
-  fs.rmSync(dir, { recursive: true, force: true });
 });

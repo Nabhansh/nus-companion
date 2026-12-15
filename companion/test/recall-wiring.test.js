@@ -74,15 +74,15 @@ test('a guide ask never waits for the first notes index', async () => {
   assert.match(await r.vaultContext('what does my memo say about the raise'), /The raise is a pre-seed/);
 });
 
-test('v2 wiring: export watcher (off switch, never in smoke), meaning search, instant ack, early warm-up, topics', () => {
+test('v2 wiring: export watcher, meaning search, no speculative model request, topics', () => {
   const main = read('companion/index.js');
   assert.match(main, /enabled: \(\) => store\.getSettings\(\)\.watchImports !== false/);
   assert.match(main, /if \(!process\.argv\.includes\('--smoke'\)\) \{[\s\S]{0,400}getImportWatcher\(\)\.start\(\);/);
   assert.match(main, /embedder: createEmbedder\(/);
   assert.match(main, /sayAck\('recall', source, heardAt\); warmRecallBrain\(\);/);
-  assert.match(main, /if \(parseRecallAsk\(text\)\) \{ warmRecallBrain\(\); return; \}/, 'the answer prompt warms while the person is still talking');
-  assert.match(main, /system: guideSystemPrompt\(answerSystem\(ANSWER_SYSTEM\)\)/, 'warms exactly the prompt answerPlain sends');
-  assert.match(main, /const system = answerSystem\(opts\.system \|\| ANSWER_SYSTEM\);/);
+  assert.match(main, /function warmRecallBrain\(\) \{\}/, 'recall does not issue a speculative model request');
+  assert.match(main, /if \(parseRecallAsk\(text\)\) \{ warmRecallBrain\(\); return; \}/, 'partial words never trigger the answer provider');
+  assert.match(main, /const system = answerSystem\(opts\.system \|\| ANSWER_SYSTEM\);/, 'the Groq prompt is built only when the final ask is routed');
   assert.match(main, /recallTopics: \(\) =>/);
   assert.match(read('companion/src/store.js'), /watchImports: true,\n  watchFolder: '',/);
   const mc = read('src/main-companion.js');

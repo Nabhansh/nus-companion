@@ -18,19 +18,14 @@
 const fs = require('fs');
 const path = require('path');
 
-// USD per million tokens (input, output). Used only when the brain reports
-// token counts without a cost of its own.
-const PRICES = {
-  'claude-opus-5-5': [15, 75], 'claude-sonnet-5': [3, 15], 'claude-haiku-5-5': [1, 5],
-  'claude-sonnet-4-5': [3, 15], 'claude-haiku-4-5': [1, 5],
-  'gemini-3.6-flash': [0.3, 2.5], 'gemini-3.6-pro': [2, 12], 'gemini-flash-latest': [0.3, 2.5],
-  'gpt-5': [1.25, 10], 'gpt-5-mini': [0.25, 2],
-};
+// Groq pricing depends on the selected model and changes over time. The ledger
+// records costs only when the API reports one.
+const PRICES = {};
 const MAX_LINES = 5000;
 const TASK_FEATURE = 'task';
 
 function textTokens(text) { return Math.ceil(String(text || '').length / 4); }
-// Anthropic's image formula: width x height / 750, capped where the model resizes.
+// Image token estimates are not used for Groq cost reporting.
 function imageTokens(width, height) { return Math.min(1600, Math.ceil((Number(width) || 0) * (Number(height) || 0) / 750)); }
 
 function priceFor(model) {
@@ -111,13 +106,7 @@ function createLedger({ file, now = () => Date.now(), log = () => {} } = {}) {
 const FEATURE_LABELS = { reflex: 'Quick action', guide: 'Walkthrough', hands: 'Hands', answer: 'Answer', ask: 'Answer', solve: 'Homework help', rewrite: 'Rewrite', page: 'Read the page', file: 'File question' };
 const OUTCOME_LABELS = { ok: 'Done', explain: 'Answered in words', 'step-failed': 'A step did not work', error: 'Failed', busy: 'Busy', stopped: 'Stopped' };
 function providerLabel(provider) {
-  const p = String(provider || '').toLowerCase();
-  if (!p) return '';
-  if (/claude \(desktop\)|claude code|cli/.test(p)) return 'Claude Code';
-  if (/anthropic|claude/.test(p)) return 'Claude';
-  if (/gemini|google/.test(p)) return 'Gemini';
-  if (/openai|gpt/.test(p)) return 'OpenAI';
-  return String(provider);
+  return String(provider || '').toLowerCase() === 'groq' ? 'Groq' : '';
 }
 function clockLabel(d) { let h = d.getHours(); const m = d.getMinutes(); const pm = h >= 12; h = h % 12 || 12; return h + ':' + String(m).padStart(2, '0') + ' ' + (pm ? 'PM' : 'AM'); }
 function dayStart(t) { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }

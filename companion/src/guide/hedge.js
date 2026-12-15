@@ -1,5 +1,5 @@
 // One guide step is one model call, and on a bad day that one call is the
-// whole wait: live 2026-09-21, Gemini Flash held a pointing request for 24 s,
+// whole wait: a slow second request can leave a pointing request waiting too long,
 // then answered a second one with a 503 after 16 s, while its normal is 2 to 4 s.
 //
 // A hedge: when the call has been out longer than a normal answer takes, the
@@ -8,7 +8,7 @@
 // retried at once instead of becoming "I could not reach the model". Nothing
 // about the request changes, so nothing about the answer's quality does.
 //
-// Every extra request is paid for. The free Gemini tier allows 20 requests a
+// Every extra request adds latency and cost. The service has a request limit:
 // day per model (seen live the same day: a 429 "quota exceeded ... limit: 20"),
 // so the hedge only fires on a real stall, never on a merely slow answer, at
 // most once, and a quota or rate-limit error is never retried.

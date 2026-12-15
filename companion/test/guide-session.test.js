@@ -39,7 +39,7 @@ function harness(replies, opts = {}) {
   const g = new GuideSession({
     capture: async () => CAP,
     probe,
-    llm: () => ({ ready: opts.ready !== false, provider: 'gemini', async complete() { const r = replies.shift(); if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); } }),
+    llm: () => ({ ready: opts.ready !== false, provider: 'groq', async complete() { const r = replies.shift(); if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); } }),
     send: (ch, p) => sent.push([ch, p]),
     screenToDip: (p) => p,
     dipToScreen: (p) => p,
@@ -182,7 +182,7 @@ test('with a screen watcher a click waits for the screen to move and still, and 
   const sent = [], logs = [];
   const g = new GuideSession({
     capture: async () => CAP, probe: fakeProbe(),
-    llm: () => ({ ready: true, provider: 'gemini', async complete() { return JSON.stringify({ instruction: 'Click Assignments', target: { kind: 'element', id: 1 }, confidence: 0.9 }); } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete() { return JSON.stringify({ instruction: 'Click Assignments', target: { kind: 'element', id: 1 }, confidence: 0.9 }); } }),
     send: (ch, p) => sent.push([ch, p]), screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
     // Same gray print every time: without the watcher's verdict this would read as unchanged.
@@ -209,7 +209,7 @@ test('a streamed reply is spoken sentence by sentence before the thread lands, a
   const sent = [];
   const g = new GuideSession({
     capture: async () => CAP, probe: fakeProbe(),
-    llm: () => ({ ready: true, provider: 'claude', async complete(params) {
+    llm: () => ({ ready: true, provider: 'assistant', async complete(params) {
       // The model writes the sentence, then the tags, in pieces.
       for (const piece of ['Click the Assign', 'ments link on the left. ', '[POINT:1] [CONF:0.9]']) params.onDelta(piece);
       return 'Click the Assignments link on the left. [POINT:1] [CONF:0.9]';
@@ -236,7 +236,7 @@ test('firstSpeech is the time to the first spoken sentence, not to the end of th
   const timings = [];
   const g = new GuideSession({
     capture: async () => CAP, probe: fakeProbe(),
-    llm: () => ({ ready: true, provider: 'claude', async complete(params) {
+    llm: () => ({ ready: true, provider: 'assistant', async complete(params) {
       clock += 300;
       for (const piece of ['Click the Assign', 'ments link on the left. ']) params.onDelta(piece);
       clock += 1200;
@@ -259,7 +259,7 @@ test('a typed ask with a streamed reply shows the sentence early but says nothin
   const sent = [];
   const g = new GuideSession({
     capture: async () => CAP, probe: fakeProbe(),
-    llm: () => ({ ready: true, provider: 'claude', async complete(params) { params.onDelta('Click Assignments. [POINT:1] [CONF:0.9]'); return 'Click Assignments. [POINT:1] [CONF:0.9]'; } }),
+    llm: () => ({ ready: true, provider: 'assistant', async complete(params) { params.onDelta('Click Assignments. [POINT:1] [CONF:0.9]'); return 'Click Assignments. [POINT:1] [CONF:0.9]'; } }),
     send: (ch, p) => sent.push([ch, p]), screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }),
     hashCapture: () => null, selfPid: 999, log: () => {}, sleep: async () => {}, now: () => 1000,
@@ -301,7 +301,7 @@ test('no key, a dead model, and a busy session all explain instead of hanging', 
   const noKey = harness([], { ready: false });
   await noKey.g.start('x', 'typed');
   const noKeyBubble = last(noKey.sent, 'guide:bubble');
-  assert.match(noKeyBubble.text, /No AI is set up yet[\s\S]*Settings > Keys/);
+  assert.match(noKeyBubble.text, /Add your Groq API key under Settings > Keys/);
   assert.equal(noKeyBubble.kind, 'error');
   assert.equal(noKeyBubble.actions[0].id, 'settings', 'the fix is the first button');
   noKey.g.dismiss('test');
@@ -375,7 +375,7 @@ test('a replay miss hands the step to the live loop with the saved step as a hin
   store.record({ task: 'submit my essay', app: { process: 'chrome', title: 'Canvas' }, steps: [{ instruction: 'Click Assignments', name: 'Assignments (old)', type: 'Hyperlink' }] });
   const prompts = [];
   const { g, sent, probe } = harness([{ instruction: 'Click Assignments', target: { kind: 'element', id: 1 }, confidence: 0.9 }], { walkthroughs: store });
-  g.d.llm = () => ({ ready: true, provider: 'gemini', async complete({ turns }) { prompts.push(turns[0].text); return JSON.stringify({ instruction: 'Click Assignments', target: { kind: 'element', id: 1 }, confidence: 0.9 }); } });
+  g.d.llm = () => ({ ready: true, provider: 'groq', async complete({ turns }) { prompts.push(turns[0].text); return JSON.stringify({ instruction: 'Click Assignments', target: { kind: 'element', id: 1 }, confidence: 0.9 }); } });
   probe.request = async (op, params) => {
     probe.calls.push({ op, params });
     if (op === 'fg') return { hwnd: 77, title: 'Canvas', process: 'chrome', pid: 500 };

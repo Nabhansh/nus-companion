@@ -41,3 +41,26 @@ test('every src/ file the packaged Companion requires is in its build files list
   }
   assert.deepEqual([...new Set(missing)], []);
 });
+
+test('the Companion package exposes Windows targets only and keeps NSIS enabled', () => {
+  const targets = config.win.target.map((target) => typeof target === 'string' ? target : target.target);
+  assert.ok(targets.includes('nsis'), 'the Windows installer target is configured');
+  assert.equal('mac' in config, false);
+  assert.equal('dmg' in config, false);
+  assert.equal('afterPack' in config, false);
+
+  const pkg = require(path.join(root, 'package.json'));
+  assert.match(pkg.scripts['dist:companion'], /electron-builder --win --config electron-builder\.companion\.config\.js/);
+  assert.equal(pkg.scripts['dist:companion:mac'], undefined);
+});
+
+test('the Windows workflow builds with Node 22 and uploads the NSIS installer', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'build-windows.yml'), 'utf8');
+  assert.match(workflow, /runs-on:\s*windows-latest/);
+  assert.match(workflow, /node-version:\s*'22'/);
+  assert.match(workflow, /run:\s*npm ci/);
+  assert.match(workflow, /npm run dist:companion/);
+  assert.doesNotMatch(workflow, /dist:companion:win/);
+  assert.match(workflow, /actions\/upload-artifact@v4/);
+  assert.match(workflow, /dist-companion\/Nus-Companion-Setup\.exe/);
+});

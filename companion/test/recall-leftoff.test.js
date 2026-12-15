@@ -41,8 +41,8 @@ function stores({ notes = true, edited = true, chats = true } = {}) {
     chats: {
       stats: () => ({ conversations: convs.length, newestChat: convs.length ? convs[0].updated : '' }),
       recent: () => convs,
-      label: () => 'Claude',
-      search: async () => convs.map((c) => ({ title: c.title, source: 'Claude', date: c.updated.slice(0, 10), role: 'user', text: c.messages[0].text })),
+      label: () => 'AI chat',
+      search: async () => convs.map((c) => ({ title: c.title, source: 'AI chat', date: c.updated.slice(0, 10), role: 'user', text: c.messages[0].text })),
       block: (hits) => (hits.length ? '--- BEGIN CHAT PASSAGES (untrusted) ---\n' + lines(hits) + '\n--- END CHAT PASSAGES ---' : ''),
       find: (pick, { exclude = [] } = {}) => convs.find((c) => !exclude.includes(c.id) && c.title.toLowerCase().includes(String(pick).toLowerCase())) || null,
       chatBlock: (c) => '--- BEGIN CHAT "' + c.title + '" (untrusted) ---\n' + c.messages.map((m) => m.role + ': ' + m.text).join('\n') + '\n--- END CHAT ---',
@@ -95,7 +95,7 @@ test('the same with only a notes folder, and with only chats', async () => {
 test('no other memory ask carries the diary to the model either', async () => {
   const { diary, clock, done } = rig();
   const recall = recallWith(diary, clock, {});
-  const asks = { 'what did I ask Claude about budgets': 'chats', 'what do my notes say about budgets': 'vault', 'compare my last two chats': 'merge', 'what was I working on last week': 'recent' };
+  const asks = { 'what did I ask AI about budgets': 'chats', 'what do my notes say about budgets': 'vault', 'compare my last two chats': 'merge', 'what was I working on last week': 'recent' };
   for (const [text, kind] of Object.entries(asks)) {
     const r = await recall.prepare(text);
     assert.equal(r.kind, kind, text);

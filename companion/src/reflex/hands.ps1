@@ -1,7 +1,7 @@
 # Nus reflex hands: the only process in the Companion that presses keys.
 # Kept apart from win/probe.ps1 on purpose: the probe's promise is that it only
 # ever reads the screen, and that promise is tested. This sidecar is started
-# only when the reflex layer is on (TYPESAFE_API_KEY set).
+# only when the deterministic reflex layer is on.
 #
 # Same wire format as the probe: JSON lines in on stdin, JSON lines out.
 #   {"id":1,"op":"ping"}

@@ -10,8 +10,8 @@ test('tokenize folds case and accents, drops stop words, plurals and hashes', ()
 });
 
 test('queryTerms drops the frame of an ask but indexing keeps those words', () => {
-  assert.deepEqual(queryTerms('What did I ask Claude about the FPL moneyball bot last week?'), ['fpl', 'moneyball', 'bot']);
-  assert.ok(tokenize('notes about Claude').includes('claude'), 'a note about Claude is still findable');
+  assert.deepEqual(queryTerms('What did I ask AI about the FPL moneyball bot last week?'), ['fpl', 'moneyball', 'bot']);
+  assert.ok(tokenize('notes about AI chat').includes('ai'), 'a note about AI chats is still findable');
 });
 
 test('BM25 ranks the passage with more and rarer matching words first', () => {

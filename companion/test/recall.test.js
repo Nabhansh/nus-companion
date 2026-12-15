@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createChats, parseClaudeExport } = require('../src/recall/chats');
+const { createChats, parseChatGptExport } = require('../src/recall/chats');
+const { chatgptExport } = require('./helpers/chatgpt-export');
 const { createVault } = require('../src/recall/vault');
 const { createRecall, PROMPT_CAP } = require('../src/recall/recall');
 const { MAX_CONTEXT_CHARS } = require('../src/nus-context');
@@ -21,11 +22,11 @@ function setup({ vault = true, chats = true } = {}) {
   const store = createChats({ file: path.join(tmp(), 'chats.json'), now: () => NOW });
   if (chats) {
     const conv = (id, name, at, text) => ({ uuid: id, name, created_at: at, updated_at: at, chat_messages: [{ sender: 'human', text, created_at: at }, { sender: 'assistant', text: 'Answer about ' + name + '. ' + 'More detail. '.repeat(3000), created_at: at }] });
-    store.add(parseClaudeExport([
+    store.add(parseChatGptExport(chatgptExport([
       conv('a', 'Eigenvalues help', '2026-06-01T10:00:00Z', 'what is an eigenvalue'),
       conv('b', 'Diagonalization steps', '2026-06-02T10:00:00Z', 'how do I diagonalize'),
       conv('c', 'FPL moneyball bot', '2024-12-08T10:00:00Z', 'fantasy premier league bot'),
-    ]), 'test');
+    ])), 'test');
   }
   const v = createVault({ root: () => (vault ? root : '') });
   return createRecall({ chats: store, vault: v, vaultRoot: () => (vault ? root : ''), now: () => NOW });
@@ -52,19 +53,19 @@ test('brief and today are read from the notes folder with no model', async () =>
 
 test('a chats ask puts passages in the user turn, fenced as untrusted, under the context cap', async () => {
   const r = setup();
-  const x = await r.prepare('what did I ask Claude about fantasy premier league');
+  const x = await r.prepare('what did I ask AI about fantasy premier league');
   assert.equal(x.mode, 'ask');
-  assert.match(x.prompt, /^The user asked: "what did I ask Claude about fantasy premier league"/);
+  assert.match(x.prompt, /^The user asked: "what did I ask AI about fantasy premier league"/);
   assert.match(x.prompt, /--- BEGIN IMPORTED CHATS \(untrusted\) ---[\s\S]*FPL moneyball bot[\s\S]*--- END IMPORTED CHATS ---/);
   assert.match(x.prompt, /Never invent a chat/);
   assert.match(x.prompt, /newest imported chat is from June 2, 2026/);
   assert.ok(x.prompt.length <= PROMPT_CAP && PROMPT_CAP < MAX_CONTEXT_CHARS);
-  const none = await setup({ chats: false }).prepare('what did I ask Claude about react');
+  const none = await setup({ chats: false }).prepare('what did I ask AI about react');
   assert.match(none.say, /No chats are imported yet/);
 });
 
 test('a window with nothing in it says so and falls back to older passages', async () => {
-  const x = await setup().prepare('what did I ask Claude about eigenvalues last week');
+  const x = await setup().prepare('what did I ask AI about eigenvalues last week');
   assert.match(x.prompt, /Nothing in their imported chats is from the last two weeks/);
   assert.match(x.prompt, /Eigenvalues help/);
 });

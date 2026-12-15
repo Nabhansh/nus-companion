@@ -33,7 +33,7 @@ function createBench({ dir, assignment, capture, oldCapture, ocr }) {
         return result;
       }
       if (p.op !== 'run') throw new Error('unknown benchmark operation');
-      if (!['claude-haiku-4-5-20251001', 'claude-sonnet-5'].includes(p.model) || !['fast', 'checker'].includes(p.lane)) throw new Error('invalid benchmark configuration');
+      if (!['llama-3.1-8b-instant', 'llama-3.3-70b-versatile'].includes(p.model) || !['fast', 'checker'].includes(p.lane)) throw new Error('invalid benchmark configuration');
       const jpeg = await fs.promises.readFile(fixturePath(dir, p.file));
       if (jpeg.length > 10 * 1024 * 1024) throw new Error('fixture too large');
       const cap = { jpeg, dataUrl: 'data:image/jpeg;base64,' + jpeg.toString('base64') };
@@ -52,7 +52,7 @@ function createBench({ dir, assignment, capture, oldCapture, ocr }) {
         if (p.lane === 'fast' && v.answer && !answerSent) { answerSent = true; paint('answer', v.answer, 'answer'); }
         if (p.lane === 'checker' && v.steps?.length && !stepSent) { stepSent = true; paint('step', v.steps[0].body, 'step'); }
       };
-      const out = await a.d.solveLane({ lane: p.lane, model: p.model, effort: /haiku/.test(p.model) ? undefined : p.lane === 'fast' ? 'low' : 'medium', maxTokens: /haiku/.test(p.model) ? 768 : p.lane === 'fast' ? 4096 : 8000, system: p.lane === 'fast' ? FAST_SYSTEM : req.system, text: req.text, cap, onToken: consume });
+      const out = await a.d.solveLane({ lane: p.lane, model: p.model, effort: undefined, maxTokens: p.model === 'llama-3.1-8b-instant' ? 768 : p.lane === 'fast' ? 4096 : 8000, system: p.lane === 'fast' ? FAST_SYSTEM : req.system, text: req.text, cap, onToken: consume });
       const totalMs = Date.now() - started;
       const reply = p.lane === 'fast' ? parseFast(out.text) : parseSolveReply(out.text).reply;
       if (!reply?.found || !reply.answer) throw new Error('no benchmark answer');

@@ -15,13 +15,8 @@ contextBridge.exposeInMainWorld('home', {
   recallTopics: () => invoke('recall:topics'), recallWatch: on => invoke('recall:watch', on), recallWatchFolder: clear => invoke('recall:watch-folder', clear),
   feedbackSend: p => invoke('feedback:send', p), feedbackStatus: () => invoke('feedback:status'),
   contactStatus: () => invoke('contact:status'), contactGive: email => invoke('contact:give', email), contactDecline: () => invoke('contact:decline'),
-  accountStatus: () => invoke('account:status'), accountSignIn: () => invoke('account:signin'), accountCancel: () => invoke('account:cancel'),
-  accountSignOut: () => invoke('account:signout'), accountDismiss: () => invoke('account:dismiss'),
-  accountUnlink: () => invoke('account:unlink'), accountLink: () => invoke('account:link'), accountDelete: () => invoke('account:delete'),
-  accountSync: on => invoke('account:sync', on), accountSyncNow: () => invoke('account:sync-now'),
   updateCheck: () => invoke('update:check'), updateDismiss: () => invoke('update:dismiss'), updateRun: () => invoke('update:run'),
   voiceStatus: () => invoke('voice:status'), voiceInstall: name => invoke('voice:install', name),
-  speechStatus: () => invoke('speech:status'), speechInstall: () => invoke('speech:install'),
   tasksList: () => invoke('tasks:list'), taskAction: p => invoke('task:action', p), projectContinue: id => invoke('project:continue', id), knotWord: () => invoke('knot:word'),
   tourState: () => invoke('tour:state'), tourStart: () => invoke('tour:start'), tourSkip: () => invoke('tour:skip'),
   reminders: () => invoke('reminders:list'), removeReminder: id => invoke('reminders:remove', id), activity: () => invoke('activity'),
@@ -32,5 +27,5 @@ contextBridge.exposeInMainWorld('home', {
   listDone: id => invoke('list:done', id), listMove: (id, due) => invoke('list:move', id, due),
   listForgetTask: id => invoke('list:forget-task', id), listForgetSource: id => invoke('list:forget-source', id),
   listSource: (id, on) => invoke('list:source', id, on), listSet: on => invoke('list:set', on), morningSetup: () => invoke('morning:setup'),
-  on: (channel, cb) => { if (!['home:state','home:indexing','home:save-state','home:view','home:voice','home:speech','home:recall','home:tour','home:settings','home:tasks','home:knot','home:account','home:contact','home:update','home:reminders'].includes(channel)) return; const listener=(_e,value)=>cb(value); ipcRenderer.on(channel,listener); return () => ipcRenderer.removeListener(channel,listener); }
+  on: (channel, cb) => { if (!['home:state','home:indexing','home:save-state','home:view','home:voice','home:recall','home:tour','home:settings','home:tasks','home:knot','home:contact','home:update','home:reminders'].includes(channel)) return; const listener=(_e,value)=>cb(value); ipcRenderer.on(channel,listener); return () => ipcRenderer.removeListener(channel,listener); }
 });

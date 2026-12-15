@@ -1,7 +1,7 @@
 'use strict';
 // The key helpers that outlived Get started (companion/src/get-started.js):
-// the Gemini key shape check, plain-words provider errors, the answer source
-// order. The first screen of a new install is the tour now (companion/src/tour.js,
+// the Groq key shape check, plain-words provider errors, the answer source.
+// The first screen of a new install is the tour now (companion/src/tour.js,
 // tour.test.js).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,49 +14,39 @@ const { createStats, EVENTS } = require('../src/stats');
 const root = path.resolve(__dirname, '../..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-test('a Gemini key is shape-checked before any network call, in plain words', () => {
-  const good = 'AIza' + 'B'.repeat(35);
-  assert.deepEqual(gs.geminiKeyShape('  ' + good + '\n'), { ok: true, key: good, message: '' });
-  assert.equal(gs.geminiKeyShape('"' + good + '"').ok, true, 'quotes from a copy are dropped');
-  for (const bad of ['', 'sk-ant-api03-abc', 'hello world', 'AIzaShort', 'ya29.' + 'x'.repeat(40)]) {
-    const r = gs.geminiKeyShape(bad);
+test('a Groq key is shape-checked before any network call, in plain words', () => {
+  const good = 'gsk_' + 'B'.repeat(40);
+  assert.deepEqual(gs.groqKeyShape('  ' + good + '\n'), { ok: true, key: good, message: '' });
+  assert.equal(gs.groqKeyShape('"' + good + '"').ok, true, 'quotes from a copy are dropped');
+  for (const bad of ['', 'legacy-opaque-key', 'hello world', 'gsk_Short', 'ya29.' + 'x'.repeat(40)]) {
+    const r = gs.groqKeyShape(bad);
     assert.equal(r.ok, false, bad);
     assert.ok(r.message.length > 10 && r.message.length < 140, bad);
     assert.doesNotMatch(r.message, /[{}]/);
   }
-  assert.match(gs.geminiKeyShape('sk-ant-api03-abc').message, /Anthropic key/);
-  assert.match(gs.geminiKeyShape('AIzaShort').message, /cut off/);
-  // AI Studio's new auth keys start with "AQ." and must not be turned away.
-  const aq = 'AQ.Ab8RN6' + 'x_Y-z9'.repeat(8);
-  assert.deepEqual(gs.geminiKeyShape(' ' + aq + ' '), { ok: true, key: aq, message: '' });
-  assert.match(gs.geminiKeyShape('AQ.Ab8').message, /cut off/);
-  assert.equal(gs.geminiKeyShape('AQAb8RN6' + 'x'.repeat(40)).ok, false, 'no dot, not a key');
+  assert.match(gs.groqKeyShape('legacy-opaque-key').message, /Groq key/);
+  assert.match(gs.groqKeyShape('gsk_Short').message, /cut off/);
+  assert.deepEqual(gs.groqKeyShape(' ' + good + ' '), { ok: true, key: good, message: '' });
+  assert.match(gs.groqKeyShape('gsk_Ab8').message, /cut off/);
+  assert.equal(gs.groqKeyShape('gskAb8RN6' + 'x'.repeat(40)).ok, false, 'no underscore, not a key');
 });
 
 test('provider failures become one sentence a person can act on (Apple review fix 4)', () => {
-  const raw400 = 'got status: 400 Bad Request. {"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}';
-  assert.equal(gs.plainKeyError('gemini', raw400), 'Google did not accept this key. Copy it again from AI Studio; it starts with AQ. or AIza.');
-  assert.match(gs.plainKeyError('gemini', '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'), /out of free asks/);
-  assert.match(gs.plainKeyError('gemini', 'TypeError: fetch failed'), /could not reach Google/);
-  assert.match(gs.plainKeyError('gemini', 'network timed out'), /could not reach Google/);
-  assert.match(gs.plainKeyError('gemini', '{"error":{"code":403,"status":"PERMISSION_DENIED"}}'), /AI Studio, not in Google Cloud/);
-  assert.match(gs.plainKeyError('cli', 'cli_not_logged_in'), /not signed in/);
-  assert.match(gs.plainKeyError('cli', 'cli_timeout'), /too long/);
-  assert.match(gs.plainKeyError('cli', 'not installed'), /not on this computer/);
-  assert.match(gs.plainKeyError('anthropic', '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'), /did not accept/);
-  for (const p of ['gemini', 'cli', 'anthropic', 'other']) {
+  assert.match(gs.plainKeyError('groq', 'got status: 401. {"error":{"code":401,"message":"Invalid API Key"}}'), /did not accept/);
+  assert.match(gs.plainKeyError('groq', '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}'), /out of free asks/);
+  assert.match(gs.plainKeyError('groq', 'TypeError: fetch failed'), /could not reach Groq/);
+  assert.match(gs.plainKeyError('groq', 'network timed out'), /could not reach Groq/);
+  assert.match(gs.plainKeyError('groq', '{"error":{"code":403,"status":"PERMISSION_DENIED"}}'), /cannot use Groq/);
+  for (const p of ['groq', 'other']) {
     const m = gs.plainKeyError(p, '{"weird":"thing"}');
     assert.doesNotMatch(m, /[{}"]/, p);
     assert.ok(m.length < 160, p);
   }
 });
 
-test('the answer source follows the Knot order; Claude Code counts only once it answered', () => {
-  assert.equal(gs.answerSource({ keys: { gemini: 'x', anthropic: 'y' }, cli: true, cliOk: true }), 'gemini');
-  assert.equal(gs.answerSource({ keys: { anthropic: 'y' } }), 'anthropic');
-  assert.equal(gs.answerSource({ keys: { nvidia: 'nvidia-key' } }), 'nvidia');
-  assert.equal(gs.answerSource({ cli: true, cliOk: false }), null, 'installed is not enough: it must have answered');
-  assert.equal(gs.answerSource({ cli: true, cliOk: true }), 'claude-code');
+test('the answer source follows the Knot order; Groq is the only own key', () => {
+  assert.equal(gs.answerSource({ keys: { groq: 'x' } }), 'groq');
+  assert.equal(gs.answerSource({ keys: {} }), null, 'no key: nothing answers');
 });
 
 test('launch to first ask is kept on this computer, once, even with stats off, and nothing new is sent', async () => {
@@ -91,30 +81,21 @@ test('launch to first ask is kept on this computer, once, even with stats off, a
 
 test('Get started adds no telemetry: the event list matches the contract and the onboarding steps are unchanged', () => {
   const { STEPS } = require('../src/stats');
-  // Amendment (e), 2026-11-06, added ai_ready, engaged, first_win and the two hook events; amendment (j),
-  // 2026-11-24 (Companion 0.1.40), added ask_speed.
-  assert.deepEqual([...EVENTS].sort(), ['ai_ready', 'ai_source', 'app_exit', 'app_open', 'app_session', 'ask', 'ask_speed', 'companion_session', 'crash', 'engaged', 'feature_session', 'first_ask', 'first_run_end', 'first_win', 'hook_shown', 'hook_used', 'install', 'key_connected', 'notice_clicked', 'notice_shown', 'onboarding_step', 'signin', 'signin_clicked', 'signin_closed', 'signin_shown', 'signin_unreachable', 'source_answer', 'stats_off', 'update_installed', 'update_offered']);
+  assert.deepEqual([...EVENTS].sort(), ['ai_ready', 'app_exit', 'app_open', 'app_session', 'ask', 'ask_speed', 'companion_session', 'crash', 'engaged', 'feature_session', 'first_ask', 'first_run_end', 'first_win', 'hook_shown', 'hook_used', 'install', 'key_connected', 'notice_clicked', 'notice_shown', 'onboarding_step', 'source_answer', 'stats_off', 'update_installed', 'update_offered']);
   assert.deepEqual(STEPS.slice(0, 6), ['welcome_seen', 'stats_notice_seen', 'key_prompt_seen', 'key_skipped', 'key_connected', 'first_window_closed']);
   assert.doesNotMatch(read('companion/src/get-started.js'), /track\(|onboardingStep\(/);
 });
 
-test('a NVIDIA key can be pasted, tested and used from Home, without a restart', () => {
+test('a Groq key can be pasted, tested and used from Home, without a restart', () => {
   const html = read('companion/home/index.html');
   const home = read('companion/home/home.js');
   const host = read('src/main-companion.js');
   const store = read('companion/src/store.js');
-  for (const id of ['key-nvidia-home', 'nvidia-state', 'data-test="nvidia"', 'data-clear="nvidia"']) assert.ok(html.includes(id), id);
-  assert.match(home, /\['nvidia'\]\)\$\('#key-'+k+'-home'\)\.value=''/);
-  assert.match(host, /nvidia: \(\) => s\.apiKeys\.nvidia \? timed\(ping\('nvidia'\)\)/);
-  assert.match(store, /setSettings\(patch\) \{ load\(\); data = deepMerge\(data, patch \|\| \{\}\); pickKeyedProvider\(data\);/);
-  assert.match(gs.plainKeyError('nvidia', '401 Unauthorized'), /starts with nvapi-/);
-  assert.match(gs.plainKeyError('nvidia', '429 Too Many Requests'), /free credits/);
-  assert.match(gs.plainKeyError('nvidia', 'TypeError: fetch failed'), /could not reach NVIDIA/);
-});
-
-test('Test on a pasted key saves it first, so it never reads "Not set" (feedback 209, 246)', () => {
-  const home = read('companion/home/home.js');
-  assert.match(home, /async function saveTyped\(which\)\{/);
-  assert.match(home, /api\.settingsSet\(\{apiKeys:\{\[which\]:v\}\}\)/);
-  assert.match(home, /\$\$\('\[data-test\]'\)\.forEach\(b=>b\.onclick=\(\)=>run\(async\(\)=>\{await saveTyped\(b\.dataset\.test\);await testKey\(b\.dataset\.test\);\},b\)\);/);
+  for (const id of ['key-groq-home', 'groq-state', 'data-test="groq"', 'data-clear="groq"']) assert.ok(html.includes(id), id);
+  assert.match(home, /apiKeys:keys\}/);
+  assert.match(host, /groq: \(\) => s\.apiKeys\.groq \? timed\(ping\(\)\)/);
+  assert.match(store, /setSettings\(patch\) \{ load\(\); data = deepMerge\(data, patch \|\| \{\}\); normalizeAISettings\(data\); save\(\);/);
+  assert.match(gs.plainKeyError('groq', 'Invalid API Key'), /starts with gsk_/);
+  assert.match(gs.plainKeyError('groq', '429 Too Many Requests'), /out of free asks/);
+  assert.match(gs.plainKeyError('groq', 'TypeError: fetch failed'), /could not reach Groq/);
 });

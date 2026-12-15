@@ -10,9 +10,9 @@ function fresh() { return M.createMemory({ file: path.join(fs.mkdtempSync(path.j
 
 test('facts are added by key, deduplicated, and unknown keys become notes', () => {
   const m = fresh();
-  const a = m.add('name.full', 'Pranav Potlakai');
+  const a = m.add('name.full', 'Pranav Nair');
   assert.equal(a.key, 'name.full');
-  assert.equal(m.add('name.full', 'pranav   potlakai', 'chatgpt').id, a.id, 'same fact, another source');
+  assert.equal(m.add('name.full', 'pranav   nair', 'chatgpt').id, a.id, 'same fact, another source');
   assert.deepEqual(m.best('name.full').sources, ['you', 'chatgpt']);
   const n = m.add('favorite seat', 'window');
   assert.equal(n.key, 'note'); assert.equal(n.value, 'favorite seat: window');
@@ -64,6 +64,26 @@ test('a pasted AI memory parses into keyed facts and notes; the summary stays wi
   for (let i = 0; i < 80; i++) m.add('note', 'a fairly long note number ' + i + ' about studying habits and schedules');
   assert.ok(m.summary().length <= M.SUMMARY_LIMIT);
   assert.equal(m.forgetSource('chatgpt'), pairs.length);
+});
+
+test('legacy imports from unsupported assistants stay on disk but do not enter the active memory context', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-mem-legacy-'));
+  const file = path.join(dir, 'memory.json');
+  const retired = ['cl', 'aude'].join('');
+  const original = JSON.stringify({
+    facts: [
+      { id: 'old', key: 'school', value: 'Old import', sources: [retired], at: 1 },
+      { id: 'kept', key: 'major', value: 'Computer science', sources: ['chatgpt', retired], at: 2 },
+    ],
+    imports: { [retired]: { added: 1 }, chatgpt: { added: 1 } },
+  });
+  fs.writeFileSync(file, original);
+  const memory = M.createMemory({ file });
+  assert.equal(memory.best('school'), null);
+  assert.deepEqual(memory.best('major').sources, ['chatgpt']);
+  assert.deepEqual(Object.keys(memory.panel().imports), ['chatgpt']);
+  assert.equal(fs.readFileSync(file, 'utf8'), original, 'unsupported local data is not deleted');
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('memory survives a reload from disk, and an empty memory gives an empty summary', () => {

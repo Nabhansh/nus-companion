@@ -1,28 +1,13 @@
-// The quick pointer: Jev (System One) picks the next control from the list
-// Windows gave us, in a couple of hundred ms, while the thinking model is still
-// reading the screenshot. It never replaces the model: the model runs every
-// time on the same inputs and its answer always wins. This only decides whether
-// the thread may go out early.
-//
-// Jev cannot see the screen. Its two ways of being badly wrong are "the goal is
-// already finished" and "this is not the app the goal needs", so both are asked
-// in the same call and either one stops the quick point. Irreversible and
-// sensitive controls are never quick-pointed: those wait for the model.
-//
+// The quick pointer uses local word matching to find a clear, named control.
+// The model still reads the screenshot and confirms the step. Irreversible and
+// sensitive controls are never quick-pointed.
+
 // Modes (NUS_GUIDE_FASTPOINT): '0' off, 'shadow' compute and log only, '1' live.
 'use strict';
 
-// jev.js (TypeSafe reflex engine) was removed in Phase 2. fastpoint's default
-// client is now a no-op stub: ready() returns false so the gate falls back to
-// its heuristic path, and choice()/noul() are simple data constructors.
-const jevDefault = {
-  ready: () => false,
-  systemOne: async () => null,
-  choice: (system, criteria) => ({ type: 'choice', system, criteria }),
-  noul: (system) => ({ system, type: 'noul' }),
-};
+const { choice, noul } = require('../reflex/rules');
 
-const MAX_OPTIONS = 200;                 // Jev takes 255; leave room
+const MAX_OPTIONS = 200;
 const NAME_CLIP = 40;
 const DEADLINE_MS = 900;                 // systemOne retries once on a timeout; this is the hard cap
 // Only control kinds whose names are UI labels. List items, tree items and
@@ -31,8 +16,7 @@ const SENT_TYPES = new Set(['Button', 'TabItem', 'MenuItem', 'SplitButton', 'Com
 const IRREVERSIBLE = /\b(submit|pay|send|delete|purchase|buy|order|post|publish|confirm|remove|uninstall|erase|discard|sign|transfer|checkout|check out|reset|format|empty)\b/i;
 const SENSITIVE = /pass(word|code|phrase)|\bpin\b|card ?(number|no)|\bcvv\b|\bcvc\b|\bssn\b|social security|security code|routing|account number/i;
 
-// plannedConfidence: the bar when Jev's pick is the very control the model
-// itself predicted for this step one reply ago (two sources agreeing).
+// plannedConfidence: the bar when the named control matches the model's plan.
 const THRESHOLDS = { confidence: 0.85, margin: 0.35, finishedMax: 0.3, rightAppMin: 0.6, plannedConfidence: 0.6, plannedOverlap: 0.8 };
 
 function tokens(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter((t) => t.length > 1); }
@@ -86,16 +70,16 @@ function buildControlQuestions({ task, window, steps, planned, elements }) {
     planned_next: clip(planned ? [planned.instruction, planned.control].filter(Boolean).join(' / ') : '', 120),
   };
   const questions = {
-    control: jevDefault.choice(
+    control: choice(
       'A person wants to do `goal` in the application in `app`. `steps_done` lists what they already clicked, in order. `planned_next`, when not empty, is what was expected next. Each option is one control visible in the window right now: its type, its name, and where it sits. Which ONE control should they click next to make progress on `goal`? Choose `none` if no listed control is clearly the next click, if the goal is already finished, if the right control is probably not in this list, or if `app` is not the application the goal needs.',
       criteria),
-    finished: jevDefault.noul('Given `steps_done`, `goal` has already been fully achieved and nothing more needs clicking.'),
-    right_app: jevDefault.noul('`app` is the application in which `goal` is carried out.'),
+    finished: noul('Given `steps_done`, `goal` has already been fully achieved and nothing more needs clicking.'),
+    right_app: noul('`app` is the application in which `goal` is carried out.'),
   };
   return { state, questions, options };
 }
 
-// The second-best option's weight, when Jev returns the distribution.
+// The second-best option's weight, when available.
 function marginOf(answer) {
   const probs = answer && answer.probabilities;
   if (!probs || typeof probs !== 'object') return null;
@@ -105,7 +89,7 @@ function marginOf(answer) {
   return Number.isFinite(top) ? top - second : null;
 }
 
-// Pure: Jev's answers + the list -> { accept, reason, element, confidence, margin, finished, rightApp }.
+// Pure: a candidate answer plus the list -> { accept, reason, element, confidence, margin, finished, rightApp }.
 function gate(answers, options, elements, thresholds, planned) {
   const th = Object.assign({}, THRESHOLDS, thresholds || {});
   const a = (answers && answers.control) || {};
@@ -130,8 +114,8 @@ function gate(answers, options, elements, thresholds, planned) {
   return out;
 }
 
-// Jev writes nothing, so the quick bubble's words are a template. The model's
-// own sentence replaces it the moment it confirms.
+// The quick bubble's words are a template. The model's own sentence replaces
+// it the moment it confirms.
 function templateInstruction(el) {
   const name = clip(el && el.name, 48);
   if (!name) return 'Click here.';
@@ -152,34 +136,19 @@ function modeFromEnv(v) {
 // heuristic: with no classifier service, a task that names a control by its
 // words ("click the Insert tab") can still pick it (src/guide/chooser.js). The
 // same gate applies, so only a clear, unambiguous name match goes out early.
-function createFastPointer({ jev, mode, log, thresholds, deadlineMs, heuristic = true } = {}) {
-  const client = jev || jevDefault;
-  const say = log || (() => {});
-  const budget = deadlineMs || DEADLINE_MS;
-
-  function currentMode() { return client.ready() || heuristic ? modeFromEnv(typeof mode === 'function' ? mode() : mode) : '0'; }
+function createFastPointer({ mode, thresholds, heuristic = true } = {}) {
+  function currentMode() { return heuristic ? modeFromEnv(typeof mode === 'function' ? mode() : mode) : '0'; }
 
   // Never throws. -> gate() result plus { ms, options } ; accept:false on any failure.
   async function pick(input) {
     const t0 = Date.now();
-    const { state, questions, options } = buildControlQuestions(input);
+    const { options } = buildControlQuestions(input);
     const base = { accept: false, element: null, key: 'none', confidence: 0, margin: null, finished: null, rightApp: null, options: options.size };
     if (!options.size) return Object.assign(base, { reason: 'no named controls', ms: 0 });
-    if (!client.ready()) {
-      if (!heuristic) return Object.assign(base, { reason: 'jev unavailable', ms: 0 });
-      const { heuristicAnswers } = require('./chooser');
-      const answers = heuristicAnswers({ task: input.task, planned: input.planned, options });
-      return Object.assign(gate(answers, options, input.elements, thresholds, input.planned), { ms: Date.now() - t0, options: options.size, provider: 'words' });
-    }
-    let timer;
-    const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve(null), budget); if (timer.unref) timer.unref(); });
-    let res = null;
-    try {
-      res = await Promise.race([client.systemOne({ state, questions, timeoutMs: budget }).catch((e) => { say('fast: jev failed: ' + e.message); return null; }), deadline]);
-    } finally { clearTimeout(timer); }
-    const ms = Date.now() - t0;
-    if (!res) return Object.assign(base, { reason: 'jev unavailable', ms });
-    return Object.assign(gate(res.answers, options, input.elements, thresholds, input.planned), { ms: res.ms || ms, options: options.size });
+    if (!heuristic) return Object.assign(base, { reason: 'rule pointer disabled', ms: 0 });
+    const { heuristicAnswers } = require('./chooser');
+    const answers = heuristicAnswers({ task: input.task, planned: input.planned, options });
+    return Object.assign(gate(answers, options, input.elements, thresholds, input.planned), { ms: Date.now() - t0, options: options.size, provider: 'words' });
   }
 
   return { mode: currentMode, pick };

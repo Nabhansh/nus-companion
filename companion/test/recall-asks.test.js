@@ -14,8 +14,8 @@ test('memory asks are told apart by code', () => {
   const cases = {
     "what's my brief": 'brief', 'brief': 'brief', 'Read me my morning brief': 'brief', 'what does my brief say about career': 'brief',
     "what's on my plate today": 'today', 'what should I work on today': 'today', "today's tasks": 'today',
-    'what did I ask Claude about fantasy premier league': 'chats', 'across my chats, what have I said about pricing': 'chats',
-    'in my claude chats did I talk about react': 'chats', 'what did ChatGPT say about my resume': 'chats',
+    'what did I ask AI about fantasy premier league': 'chats', 'across my chats, what have I said about pricing': 'chats',
+    'in my AI chats did I talk about react': 'chats', 'what did ChatGPT say about my resume': 'chats',
     'look at my eigenvalues chat and my diagonalization chat and find the gap': 'merge', 'compare those two chats': 'merge',
     "what's the gap in my last two chats": 'merge',
     'what was I working on last week': 'recent', 'last week I was working on what again?': 'recent',
@@ -33,16 +33,16 @@ test('everything else routes as before', () => {
 
 test('a time window comes from the words', () => {
   const day = 86400000;
-  assert.equal(parseRecallAsk('what did I ask Claude about react last week', { now: NOW }).sinceMs, NOW - 14 * day);
-  assert.equal(parseRecallAsk('what did I ask Claude about react yesterday', { now: NOW }).sinceMs, NOW - 2 * day);
-  assert.equal(parseRecallAsk('what did I ask Claude about react', { now: NOW }).sinceMs, 0);
+  assert.equal(parseRecallAsk('what did I ask AI about react last week', { now: NOW }).sinceMs, NOW - 14 * day);
+  assert.equal(parseRecallAsk('what did I ask AI about react yesterday', { now: NOW }).sinceMs, NOW - 2 * day);
+  assert.equal(parseRecallAsk('what did I ask AI about react', { now: NOW }).sinceMs, 0);
   const r = parseRecallAsk('what was I working on', { now: NOW });
   assert.equal(r.sinceMs, NOW - 7 * day, 'recent without a window means the last week');
 });
 
 test('two chats are named by their topic words', () => {
   assert.deepEqual(mergePicks('look at my eigenvalues chat and my diagonalization chat and find the gap'), ['eigenvalues', 'diagonalization']);
-  assert.deepEqual(mergePicks('merge the assistant chat with the voters one'), ['assistant', 'voters']);
+  assert.deepEqual(mergePicks('merge the AI chat about budgeting with the voters one'), ['budgeting', 'voters']);
   assert.deepEqual(mergePicks('find the gap between "Calc 14.1" and "Calc 14.3"'), ['Calc 14.1', 'Calc 14.3']);
   assert.deepEqual(mergePicks('compare my last two chats'), []);
 });

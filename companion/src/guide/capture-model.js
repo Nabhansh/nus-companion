@@ -4,8 +4,8 @@
 // keeping it out of captures. Meant to run inside the capture worker so neither
 // the grab nor the encode touches the UI thread.
 //
-// Why these numbers: Anthropic resizes anything longer than 1568 px before the
-// model sees it, and Gemini tiles at 768 px, so a 2560 px PNG (the guide's old
+// Image capture budget for screen requests:
+// a 2560 px PNG can be reduced before it reaches Groq, keeping requests smaller.
 // capture: several MB of base64 per step, encoded on the main thread) bought no
 // accuracy, only wait. A 1568 px JPEG at quality 80 is about 250 KB.
 const { imageRect, maskBitmap } = require('./assignment-capture');

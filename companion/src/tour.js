@@ -13,7 +13,7 @@
 // the preferences; this file holds the words and the small rules.
 
 // The 0.1.15 order. The capabilities-first order waits for the reworked tour
-// in a later release (its card 5 could not be passed with Claude Code signed out).
+// in a later release (its card 5 had a blocking setup dependency).
 // hello (0) comes before the counted cards, on a first run only: the Knot has just typed into
 // Notepad (companion/src/hello.js) and asks whether to show more. Show me starts card 1.
 // No voice card (Pranav, 2026-11-11: "can we automatically equip the Fable voice? my friend agrees
@@ -21,7 +21,7 @@
 // (companion/index.js, voiceAutoEquip) and the Knot speaks with it from the next sentence on.
 const STEP = { hello: 0, mic: 1, key: 2, questions: 3, home: 4, sharing: 5, ai: 6, guide: 7, hands: 8, dashboard: 9, done: 10 };
 const OF = 10;
-const { geminiKeyShape } = require('./get-started');
+const { groqKeyShape } = require('./get-started');
 const QUESTIONS = [
   { q: 'What are you working on these days?', ack: 'Got it.', note: 'working on' },
   { q: 'What would you like to get done this week?', ack: 'Noted.', note: 'this week' },
@@ -41,7 +41,7 @@ const FIRST_WINS = [
   { struggle: 'remember', label: 'Remember something for me', ai: false },
 ];
 function firstWins(caps = {}) {
-  const ai = !!(caps.keyReady || caps.cli);
+const ai = !!caps.keyReady;
   // The feed guard reads window titles through the Windows probe, so a Mac does not offer it.
   const winOnly = caps.mac ? new Set(['feeds', 'homework_start']) : new Set();
   return FIRST_WINS.filter((w) => (ai || !w.ai) && !winOnly.has(w.struggle)).slice(0, 3);
@@ -90,7 +90,7 @@ const DASHBOARD_TUCK = 'This is the dashboard.';
 const DASHBOARD_FAILED_LINE = 'I could not open the dashboard here. The tray icon opens it any time.';
 const HOME_CHANGED_LINE = 'You can change this later from the tray or on the dashboard.';
 const KEY_OK_LINE = 'The key works. I can answer and point now.';
-const KEY_BAD_LINE = 'That does not look like a NVIDIA API key. It starts with nvapi-. Copy it again and paste the whole key.';
+const KEY_BAD_LINE = 'That does not look like a Groq key, or it is cut off. Copy it again and paste the whole key.';
 const KEY_FAILED_LINE = 'That key did not answer. Check it and try again, or come back to it on the dashboard.';
 
 // Who sees it: an install whose first dashboard window opened on a build with
@@ -115,14 +115,12 @@ function nameFrom(text) {
   return words.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 
-// A pasted key, by its shape: Anthropic keys start with sk-ant-, Gemini keys
-// go through the dashboard's own check (companion/src/get-started.js). Anything
-// else is not saved. -> { kind, key, message }, kind '' when it is not a key.
+// A pasted key, by its shape: Groq keys start with gsk_. -> { kind, key,
+// message }, kind 'groq' when it is a key, '' when it is not.
 function keyCheck(text) {
   const t = String(text || '').trim().replace(/^["']|["']$/g, '');
-  if (/^sk-ant-/i.test(t)) return /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(t) ? { kind: 'anthropic', key: t, message: '' } : { kind: '', key: t, message: 'That key looks cut off. Copy the whole key again.' };
-  const shape = geminiKeyShape(t);
-  if (shape.ok) return { kind: 'gemini', key: shape.key, message: '' };
+  const shape = groqKeyShape(t);
+  if (shape.ok) return { kind: 'groq', key: shape.key, message: '' };
   return { kind: '', key: t, message: /cut off/.test(shape.message) ? shape.message : KEY_BAD_LINE };
 }
 
@@ -147,10 +145,7 @@ function unstuck(actions) { return (actions || []).map((a) => (a.id === 'tour-ne
 // What a card waits to hear, typed or spoken: the name on the talk-key card, the first question on
 // the questions card. The same whether the microphone works or the person types (0.1.20 set nothing
 // for a typed name, so the typed name was dropped).
-// Nothing can answer yet (no key, no Claude Code): the AI card comes
-// right after the hello, not as card 7, so the person can get answers before anything else.
-function aiFirst(caps) { const c = caps || {}; return !!c.aiKnown && !c.keyReady && !c.cli; }
-const GET_KEY_LINE = 'AI Studio is open in your browser. Make a key there, copy it, and paste it here.';
+const GET_KEY_LINE = 'The Groq console is open in your browser. Make a key there, copy it, and paste it here.';
 function hearFor(step) { return step === STEP.key ? 'name' : step === STEP.questions ? 'q1' : null; }
 // A typed name: the same reading as a spoken one, and if that finds no name, the words themselves
 // when they look like a name (up to four words of letters). '' when it is not a name.
@@ -178,7 +173,7 @@ function progressOf(voice) {
 }
 
 // Everything the sheet shows for one step. info: { name, caps: { whisper,
-// source, cli, keyReady, hands, english, ptt, device, island, hideFromCapture,
+// source, keyReady, hands, english, ptt, device, island, hideFromCapture,
 // captureForcedOff, voice: { installed, downloading }, desktopApp }, qa }.
 function card(step, info = {}) {
   const caps = info.caps || {}, name = String(info.name || '').trim();
@@ -213,10 +208,9 @@ function card(step, info = {}) {
   if (step === STEP.home) return Object.assign(base, { kind: 'home', title: 'Where should I live?', body: 'Free, I sit where you put me and you can drag me anywhere. In the island bar I dock at the top of the screen and my words run along it. Tap one and watch.', spoken: 'Where should I live? Tap one and watch me move.', choices: homeChoices(caps.island), status: '', actions: continueActions(false) });
   if (step === STEP.sharing) return Object.assign(base, { kind: 'sharing', title: 'On a call or a recording', body: 'Off, people on your call see me too. On, I am invisible in screen shares and recordings, so only you see me.', spoken: 'On a call, I can stay out of the picture. Your choice.', toggle: sharingToggle(caps), note: caps.captureForcedOff ? 'Turned off for this session by its settings.' : '', status: '', actions: continueActions(false) });
   if (step === STEP.ai) {
-    if (caps.cli) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Claude Code is installed on this computer. If it is signed in, I use it to answer and to point, with no key at all.', spoken: 'Claude Code is here, so I can answer with no key.', note: 'A NVIDIA API key can go on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
-    if (caps.keyReady) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'An AI key is saved already. I use it to answer and to point.', spoken: 'Your AI key is saved. I can answer and point.', note: 'Keys live on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
-    return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Paste your NVIDIA API key from build.nvidia.com. It stays on this device, encrypted. You can add or change it any time on the dashboard, under Settings, Keys.', spoken: 'Who answers your questions? Paste a key here, or later on the dashboard.',
-      input: { action: 'tour-key', placeholder: 'NVIDIA API key', label: 'Save', secret: true }, status: '', actions: [{ id: 'tour-get-key', label: 'Get a free key' }, { id: 'tour-next', label: 'Later' }] });
+    if (caps.keyReady) return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Your Groq key is saved on this device. I use it to answer and point.', spoken: 'Your Groq key is saved. I can answer and point.', note: 'You can change it any time on the dashboard, under Settings, Keys.', status: '', actions: continueActions(false) });
+    return Object.assign(base, { kind: 'ai', title: 'Who answers', body: 'Paste a Groq key. It stays on this device, encrypted. You can add or change it any time on the dashboard, under Settings, Keys.', spoken: 'Who answers your questions? Paste a Groq key here, or later on the dashboard.',
+      input: { action: 'tour-key', placeholder: 'Groq key', label: 'Save', secret: true }, status: '', actions: [{ id: 'tour-get-key', label: 'Get a free key' }, { id: 'tour-next', label: 'Later' }] });
   }
   if (step === STEP.guide) {
     if (caps.source && caps.macTyped) return Object.assign(base, { kind: 'guide', title: 'I see what you see', body: 'Click me and type a question about the window behind this card.', spoken: 'Click me and type a question about the window behind this card.', chip: GUIDE_CHIP_ANY, status: '', actions: continueActions(true) });
@@ -316,15 +310,15 @@ function spokenLines(caps) {
 // mac: the Mac's own cards (press, not hold; no Hands). Run 43780708564 made 37 Windows tour lines on a
 // Mac that would never be said, about 25 s of every core.
 function cachedLines(mac = process.platform === 'darwin') {
-  const caps = Object.assign({ whisper: true, source: true, cli: false, keyReady: false, hands: true, english: true, voice: { installed: true } }, mac ? { mac: true, macTyped: false, hands: false } : {});
+  const caps = Object.assign({ whisper: true, source: true, keyReady: false, hands: true, english: true, voice: { installed: true } }, mac ? { mac: true, macTyped: false, hands: false } : {});
   const lines = new Set(spokenLines(caps).filter((l) => !/Maya/.test(l)));
   lines.add(HELLO_LINE); lines.add(HELLO_UNTYPED_LINE);
   if (!mac) { lines.add(dictateCard({ caps }).spoken); lines.add(DICTATE_DONE_LINE); }
-  const extras = mac ? [{ source: false }, { cli: true }, { keyReady: true }, { macTyped: true, whisper: false }] : [{ source: false }, { cli: true }, { keyReady: true }, { hands: false }, { whisper: false }];
+  const extras = mac ? [{ source: false }, { keyReady: true }, { macTyped: true, whisper: false }] : [{ source: false }, { keyReady: true }, { hands: false }, { whisper: false }];
   for (const extra of extras) for (let s = 1; s <= OF; s++) { const c = Object.assign({}, caps, extra); if (!skipStep(s, c)) lines.add(card(s, { caps: c }).spoken); }
   return [...lines].filter(Boolean);
 }
 
-module.exports = { aiFirst, GET_KEY_LINE, HELLO_LINE, HELLO_UNTYPED_LINE, HELLO_ACTIONS, STEP, OF, QUESTIONS, HANDS_LINES, TRY_CHIPS, FIRST_WINS, firstWins, GUIDE_DEMO_LINE, guideChip, HANDS_CARD, HANDS_DONE_LINE, HANDS_UNSURE_LINE, NOT_ENGLISH_LINE, VOICE_MB, VOICE_LANDED_LINE, VOICE_FAILED_LINE, DASHBOARD_STOPS, DASHBOARD_DONE_LINE, DASHBOARD_TUCK, DASHBOARD_FAILED_LINE, HOME_CHANGED_LINE, KEY_OK_LINE, KEY_BAD_LINE, KEY_FAILED_LINE,
+module.exports = { GET_KEY_LINE, HELLO_LINE, HELLO_UNTYPED_LINE, HELLO_ACTIONS, STEP, OF, QUESTIONS, HANDS_LINES, TRY_CHIPS, FIRST_WINS, firstWins, GUIDE_DEMO_LINE, guideChip, HANDS_CARD, HANDS_DONE_LINE, HANDS_UNSURE_LINE, NOT_ENGLISH_LINE, VOICE_MB, VOICE_LANDED_LINE, VOICE_FAILED_LINE, DASHBOARD_STOPS, DASHBOARD_DONE_LINE, DASHBOARD_TUCK, DASHBOARD_FAILED_LINE, HOME_CHANGED_LINE, KEY_OK_LINE, KEY_BAD_LINE, KEY_FAILED_LINE,
   shouldShow, onFirstWindow, englishLocale, nameFrom, typedName, hearFor, UNSTICK_MS, stuck, unstuck, keyCheck, keycaps, skipStep, continueActions, qaRows, homeChoices, sharingToggle, progressOf, card, tuckLine, spokenLines, cachedLines,
   DICTATE_PRACTICE, DICTATE_DONE_LINE, DICTATE_MISSED_LINE, dictateCard, PERMS, PERMS_SPOKEN, PERMS_SCREEN_STEPS, PERMS_SCREEN_AGAIN, permsCard };

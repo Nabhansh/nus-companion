@@ -98,7 +98,7 @@ test('main sends the words around a fix, in the overlay\'s coordinates, and only
   const g = new GuideSession({
     capture: async () => CAP,
     probe: { available: true, async request(op) { if (op === 'fg') return { hwnd: 7, title: 'Essay - Firefox', process: 'firefox', pid: 5 }; return { elements: [] }; }, async watch() { return { ok: true }; }, async unwatch() { return { ok: true }; }, status() { return { watching: null }; } },
-    llm: () => ({ ready: true, provider: 'nvidia', async complete() { return 'Two slips. Their should be they\'re. [WRONG:"Their going" = They\'re going] The rest reads well. [RIGHT:"if they stop"]'; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete() { return 'Two slips. Their should be they\'re. [WRONG:"Their going" = They\'re going] The rest reads well. [RIGHT:"if they stop"]'; } }),
     send: (ch, p) => sent.push([ch, p]),
     // The overlay window starts 40 px down: what is sent is in its coordinates.
     screenToDip: (p) => p, dipToScreen: (p) => p, winBounds: () => ({ x: 0, y: 40, width: 1920, height: 1040 }),

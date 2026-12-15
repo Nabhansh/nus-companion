@@ -1,14 +1,10 @@
 // The reflex router: one utterance clause in, one decided action out.
-// Jev never generates anything. It picks an intent from a fixed registry, picks
+// Local rules pick an intent from a fixed registry, pick
 // an app or site from a list, and picks the first and last word of any free
 // text ("search norbert wiener") out of the words that were actually said.
 // Code owns the policy: what may fire on a half-finished sentence, what waits,
 // and what goes to the thinking model instead.
-// jev.js (TypeSafe reflex engine) was removed in Phase 2. choice() and noul()
-// are simple data constructors used to build question objects for the reflex
-// layer. They no longer need an external client.
-function choice(system, criteria) { return { system, criteria, type: 'choice' }; }
-function noul(system) { return { system, type: 'noul' }; }
+const { choice, noul } = require('./rules');
 const { soundsLike } = require('./soundslike');
 const { parseFocusCommand, looseFocusCommand } = require('./focus-guard');
 
@@ -52,8 +48,6 @@ const SITES = {
   github: ['https://github.com', 'GitHub'],
   reddit: ['https://www.reddit.com', 'Reddit'],
   instagram: ['https://www.instagram.com', 'Instagram'],
-  claude: ['https://claude.ai', 'Claude'],
-  chatgpt: ['https://chatgpt.com', 'ChatGPT'],
   calendar: ['https://calendar.google.com', 'Google Calendar'],
   drive: ['https://drive.google.com', 'Google Drive'],
   docs: ['https://docs.google.com', 'Google Docs'],
@@ -151,7 +145,7 @@ function buildQuestions(clause, apps) {
 
 // Command words that are never part of the payload. When one of these opens
 // the clause, code knows exactly where the free text starts (measured live
-// 2026-09-21: Jev's END word is reliable, its START word wavers between
+// 2026-09-21: An early endpoint label can be reliable while its start label wavers between
 // neighbours on notes, e.g. "akrit" 0.53 over "call").
 const POLITE = '(?:(?:can|could|would) you |please |lets |let\'s |now |and |then |just )*';
 // Whisper writes the breath after the verb as a comma, a full stop or a question
@@ -175,7 +169,7 @@ const PREFIX = {
 // "docs") goes only with the pause whisper writes after it ("in Word, hello"), so
 // "type in the word hello" keeps its words.
 const PLACE_SURE = '(?:(?:this|the|my)\\s+)?(?:notepad|note pad|chrome|firefox|edge|discord|slack|excel|powerpoint|outlook|onenote|google docs|vs ?code|gmail|whatsapp|telegram)|(?:this|the|my)\\s+(?:document|doc|text (?:box|field|area|editor)|search (?:box|bar)|box|field)';
-const PLACE_MAYBE = '(?:(?:this|the|my)\\s+)?(?:word|docs|sheets|slides|code|teams|mail|terminal|powershell|canvas|x|twitter|reddit|youtube|chatgpt|claude|instagram|linkedin|github|zoom|paint|browser|chat|note|file|window|app|page|tab|here|there)';
+const PLACE_MAYBE = '(?:(?:this|the|my)\\s+)?(?:word|docs|sheets|slides|code|teams|mail|terminal|powershell|canvas|x|twitter|reddit|youtube|instagram|linkedin|github|zoom|paint|browser|chat|note|file|window|app|page|tab|here|there)';
 const PLACE = '(?:(?:' + PLACE_SURE + ')\\b(?:\\s*[,.:;!?]+\\s*|\\s+|$)|(?:' + PLACE_MAYBE + ')\\b(?:\\s*[,.:;!?]+\\s*|\\s*$))';
 // "type in notepad ...": the verb took the "in". "write in notepad ...", "type
 // into the document ...": the place brings its own. Without a place after it the
@@ -271,7 +265,7 @@ function slotText(ws, answers, minConf, intent, clause) {
   const s = answers.slot_start; const e = answers.slot_end;
   if (!s || s.choice === 'none' || (s.confidence || 0) < minConf) return '';
   let a = Number(String(s.choice).slice(1));
-  // The earliest word Jev gave real weight to: the payload starts there.
+  // The earliest word with meaningful weight: the payload starts there.
   const probs = s.probabilities || {};
   for (const k of Object.keys(probs)) {
     const i = Number(k.slice(1));
@@ -285,9 +279,9 @@ function slotText(ws, answers, minConf, intent, clause) {
 
 const TEXT_INTENTS = new Set(['type_text', 'web_search', 'remember_note']);
 
-// Turn Jev's answers into a decision. Pure: no I/O, easy to test.
+// Turn local rule answers into a decision. Pure: no I/O, easy to test.
 const CAREFUL = new Set(['new_item', 'new_tab', 'close_tab', 'next_tab']);
-const CAREFUL_MIN = 0.7;         // the rules client gives 0.7 to a plain "new tab"; Jev's half-guesses sit lower
+const CAREFUL_MIN = 0.7;         // local rules give 0.7 to a plain "new tab"; weaker matches sit lower
 const ASK_WORDS = /\b(?:how|where|why|what|teach|show me|help me|walk me|explain|insert)\b/i;
 
 function decide(clause, answers, { final, apps, keyed }) {
@@ -320,8 +314,8 @@ function decide(clause, answers, { final, apps, keyed }) {
     // (A clause that plainly reads "keep me off reels ..." rescues a wavering
     // focus_guard the same way a "type ..." prefix rescues type_text.)
     // (A clause that plainly starts "type ...", "search ..." or "add a note ..."
-    // is rescued above: Jev gave "type second run" 0.54 live, a hair under the bar.)
-    // "Open node path": Jev half-believes it is an app launch (0.52 live) because
+    // is rescued above: a weak match fell just under the bar.)
+    // "Open node path": a weak match can mistake it for an app launch because
     // the name is garbled. If the sound is clearly one app, that settles it.
     if (name === 'open_app' && conf >= POLICY.brainBelow) {
       const heard = soundsLike(clause, apps);
@@ -338,7 +332,7 @@ function decide(clause, answers, { final, apps, keyed }) {
     const a = answers.app || {};
     const app = apps.find((x) => x.key === a.choice);
     if (!app || (a.confidence || 0) < targetMin) {
-      // Jev is sure an app is wanted but cannot name it: try the sound of it.
+      // The local rules recognize an app launch but cannot name it: try the sound of it.
       const heard = final ? soundsLike(clause, apps) : null;
       if (heard) return Object.assign(out, { fire: true, app: heard.app, label: heard.app.name, targetConfidence: heard.score, heardAs: heard.heard });
       out.brain = !!final && !app && addressed >= POLICY.brainAddressedMin;
@@ -362,7 +356,7 @@ function decide(clause, answers, { final, apps, keyed }) {
     return Object.assign(out, { fire: true, text, label: (name === 'web_search' ? 'Search: ' : name === 'type_text' ? 'Type: ' : 'Note: ') + text.slice(0, 32) });
   }
   // The focus guard: code reads the feed, the duration or the end condition
-  // out of the words. Jev only says that this is what the sentence is; with no
+  // out of the words. The route classifier only identifies the sentence; with no
   // readable condition the guard runs for its default (20 minutes), and with no
   // feed it can read, on every configured feed. Never on a half sentence.
   if (name === 'focus_guard') {
@@ -377,7 +371,7 @@ function decide(clause, answers, { final, apps, keyed }) {
   return Object.assign(out, { fire: true, label: name.replace(/_/g, ' ') });
 }
 
-async function route(clause, { final, apps, context, jev, log, keyed }) {
+async function route(clause, { final, apps, context, classifier, log, keyed }) {
   const { ws, questions } = buildQuestions(clause, apps);
   if (!ws.length) return { clause, intent: 'none', confidence: 0, fire: false, brain: false, final: !!final, ms: 0 };
   // Plain dictation through the talk key needs no classifier at all: nothing it
@@ -387,7 +381,7 @@ async function route(clause, { final, apps, context, jev, log, keyed }) {
     d.ms = 0; d.model = 'code';
     return d;
   }
-  const res = await jev.systemOne({ state: { utterance: clause, context: context || {} }, questions, log });
+  const res = await classifier.systemOne({ state: { utterance: clause, context: context || {} }, questions, log });
   const d = decide(clause, res.answers, { final, apps, keyed });
   d.ms = res.ms;
   d.model = res.model;

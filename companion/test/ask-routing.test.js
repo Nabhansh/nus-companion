@@ -1,6 +1,6 @@
 // Questions about the screen get an answer; only "where" and "how do I" get
 // pointed at (live 2026-11-11: "summarize the output here" was walked through
-// clicks, the Knot circled Claude's text box and said to type "summarize").
+// clicks, the Knot circled chat app's text box and said to type "summarize").
 // The test set and its scorer live in test/ask-routing/.
 'use strict';
 const test = require('node:test');
@@ -105,7 +105,7 @@ test('too vague to act on: ask back', () => {
 test('a step that hands the ask back, or says there is nothing to click, is caught', () => {
   assert.ok(handsAskBack('Type "summarize for me" in the message box.', 'summarize what you see'));
   assert.ok(handsAskBack("Click the text box and type 'summarize this'.", 'summarize the output here'));
-  assert.ok(handsAskBack('Ask Claude to summarize it for you.', 'I want you to summarize it for me'));
+  assert.ok(handsAskBack('Ask the chat to summarize it for you.', 'I want you to summarize it for me'));
   assert.ok(handsAskBack('Type your question in the chat box.', 'what does this mean'));
   assert.ok(!handsAskBack('Click Insert, top left.', 'how do I make a table'));
   assert.ok(!handsAskBack('Type hello.', 'open notepad and type hello'), 'the ask itself is about typing');
@@ -130,12 +130,12 @@ test('the pointing prompt sends questions back with [ANSWER] and forbids handing
 });
 
 test('the screen answer prompt answers in words, short and plain', () => {
-  const q = buildScreenAnswer({ ask: 'summarize the output here', mode: 'summarize', window: { title: 'Claude', process: 'claude' } });
+  const q = buildScreenAnswer({ ask: 'summarize the output here', mode: 'summarize', window: { title: 'chat app', process: 'assistant' } });
   assert.match(q.system, /Answer the question yourself, in words/);
   assert.match(q.system, /Never tell them to type their question/);
   assert.match(q.system, /Summarize what is on the screen/);
   assert.match(q.system, /no em dashes/);
-  assert.match(q.text, /Front window: Claude \(claude\)\nThey asked: "summarize the output here"/);
+  assert.match(q.text, /Front window: chat app \(assistant\)\nThey asked: "summarize the output here"/);
   assert.ok(answerMs('word '.repeat(60)) > answerMs('Yes.'));
   assert.ok(answerMs('word '.repeat(500)) <= 60000);
 });
@@ -143,10 +143,10 @@ test('the screen answer prompt answers in words, short and plain', () => {
 // ---- the guide session -------------------------------------------------------
 const CAP = { dataUrl: 'data:image/png;base64,AAAA', width: 1280, height: 720, pxWidth: 1920, pxHeight: 1080, display: { bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 1 } };
 const ELEMENTS = [
-  { id: 3, name: 'Write your prompt to Claude', type: 'Edit', rect: { x: 600, y: 900, w: 700, h: 60 } },
+  { id: 3, name: 'Write your prompt to chat app', type: 'Edit', rect: { x: 600, y: 900, w: 700, h: 60 } },
   { id: 4, name: 'Submit', type: 'Button', rect: { x: 1500, y: 900, w: 160, h: 40 } },
 ];
-const FG = { hwnd: 77, title: 'Claude', process: 'claude', pid: 500 };
+const FG = { hwnd: 77, title: 'chat app', process: 'assistant', pid: 500 };
 function harness(replies) {
   const sent = [], prompts = [], logs = [], timings = [];
   const probe = {
@@ -156,7 +156,7 @@ function harness(replies) {
   };
   const g = new GuideSession({
     capture: async () => CAP, probe,
-    llm: () => ({ ready: true, provider: 'nvidia', async complete(args) { const { onDelta, ...asked } = args; prompts.push(asked); const r = replies.shift(); if (onDelta && typeof r === 'string') onDelta(r); return r; } }),
+    llm: () => ({ ready: true, provider: 'groq', async complete(args) { const { onDelta, ...asked } = args; prompts.push(asked); const r = replies.shift(); if (onDelta && typeof r === 'string') onDelta(r); return r; } }),
     send: (ch, p) => sent.push([ch, p]), screenToDip: (p) => p, dipToScreen: (p) => p,
     winBounds: () => ({ x: 0, y: 0, width: 1920, height: 1040 }), hashCapture: () => ({ whole: new Uint8Array(32), crop: new Uint8Array(32) }),
     selfPid: 999, log: (m) => logs.push(m), sleep: async () => {}, now: () => 1000, onTiming: (r) => timings.push(r),

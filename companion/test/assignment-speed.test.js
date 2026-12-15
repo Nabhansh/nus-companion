@@ -23,7 +23,7 @@ test('production gate rejects a non-homework screen without starting either lane
     await r.a.look({settled:true}); await tick(); assert.deepEqual(r.w.calls, []);
   }
 });
-test('both lanes wait for the Jev result and a second changed problem is not blocked by a running solver', async () => {
+test('both lanes wait for the local rules result and a second changed problem is not blocked by a running solver', async () => {
   let judgeDone; const { a,w } = rig({ judge: () => new Promise(r => { judgeDone = r; }) });
   const looking = a.look({ settled:true }); await tick(); assert.equal(w.calls.length,0);
   judgeDone(w.gate); await looking; await tick(); await tick();
@@ -31,13 +31,13 @@ test('both lanes wait for the Jev result and a second changed problem is not blo
   assert.equal(a.looking, false);
   assert.equal(w.records.length,1); assert.equal(w.records[0].agreed, true);
 });
-test('Jev outage requires two stable OCR reads and empty OCR never falls open', async () => {
+test('local rules outage requires two stable OCR reads and empty OCR never falls open', async () => {
   const { a,w } = rig({ later: () => 1, cancel: () => {} }); w.gate = null;
   await a.look({ settled:true }); assert.equal(w.calls.length,0);
   await a.look({ settled:true }); await tick(); await tick(); assert.equal(w.calls.length,2);
   const empty = rig(); empty.w.text = ''; await empty.a.look({ settled:true }); assert.equal(empty.w.calls.length,0);
 });
-test('without Jev a typed answer or a submit does not re-solve, a new problem does', async () => {
+test('without local rules a typed answer or a submit does not re-solve, a new problem does', async () => {
   const { a,w } = rig({ judge: null, later: () => 1, cancel: () => {} });
   a.lookText = a.solveText = text; a.view = { problem:'Question 16', answer:'x^3 + C', steps:[], index:0 };
   w.text = text + ' 3 x ^ 3 + C'; await a.look({ settled:true }); await tick();
@@ -53,19 +53,18 @@ test('criticalRemoved counts lost numbers with repeats and ignores added ones', 
   assert.equal(criticalRemoved('Problem 1 Problem 2 x^2 + 3', 'Problem 1 Problem 2 x^2 + 3 answer 9'), 0);
   assert.equal(criticalRemoved('Problem 1 Problem 2 / 2 x - 3', 'Problem 1 Problem 2 / 1 x + 5'), 3);
 });
-test('cache restores a checked view without Jev or Claude and rejects changed numeric problems', async () => {
-  const { a,w } = rig({ judge: async () => { throw new Error('cache must precede Jev'); } });
+test('cache restores a checked view without local rules or chat app and rejects changed numeric problems', async () => {
+  const { a,w } = rig({ judge: async () => { throw new Error('cache must precede local rules'); } });
   a.cache.push({ text, view: { problem:'Question 16', answer:'x^3 + C', steps:[{body:'Reason'}], index:0, checkState:'checked' } });
   await a.look({ settled:true }); assert.equal(w.calls.length,0); assert.equal(w.records[0].cacheHit,true);
   assert.equal(cacheSimilarity(text, text.replace('16','17')),0);
   assert.equal(cacheSimilarity('Question 1: x+2', 'Question 1: x-2'),0);
 });
-test('warm only runs on invocation, at most once per three seconds and never overlaps', async () => {
-  let now = 0, calls = 0, finish;
-  const warm = createWarm({ now: () => now, client: { ready: () => true, systemOne: () => { calls++; return new Promise(r => { finish=r; }); } } });
-  warm(); warm(); await tick(); assert.equal(calls,1);
-  now = 4000; warm(); await tick(); assert.equal(calls,1);
-  finish(); await tick(); warm(); await tick(); assert.equal(calls,2); finish();
+test('retired network warming stays a no-op', async () => {
+  let calls = 0;
+  const warm = createWarm({ client: { ready: () => true, systemOne: async () => { calls++; } } });
+  warm(); warm(); await tick();
+  assert.equal(calls, 0);
 });
 test('mask converts physical coordinates and only clears the actual bubble pixels', () => {
   const rect = imageRect({x:150,y:100,w:100,h:50}, {x:100,y:50}, {width:200,height:100}, {width:4,height:2});
@@ -152,6 +151,6 @@ test('homeworkText accepts plural and multiple-choice WeBWorK wording, rejects a
   assert.equal(homeworkText(dhw7), true);
   assert.equal(homeworkText('Homework Question 17 Evaluate the integral of 5 x to the 4 and enter your answer'), true);
   assert.equal(homeworkText('Problem 3 Determine whether the series converges or diverges. Submit Answers'), true);
-  assert.equal(homeworkText('Claude chat window showing assignment mode status, no problem or question visible'), false);
+  assert.equal(homeworkText('chat app chat window showing assignment mode status, no problem or question visible'), false);
   assert.equal(homeworkText('short problem'), false);
 });

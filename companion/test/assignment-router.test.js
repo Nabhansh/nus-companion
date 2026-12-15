@@ -4,7 +4,7 @@ const { createAssignmentRouter, obvious } = require('../src/guide/assignment-rou
 const { Assignment } = require('../src/guide/assignment');
 
 test('style commands and Whisper garble never request a solve', async () => {
-  const route = createAssignmentRouter({ client: { ready() { throw new Error('local command must not use Jev'); } } });
+  const route = createAssignmentRouter();
   for (const t of ['walkthrough mode off', 'just give me the answers', 'answers only', 'answer mode', 'walk through mode of just give me the answers']) assert.equal((await route(t, { on: true })).intent, 'answers_only');
   assert.equal(obvious('walkthrough mode on', true), 'walkthrough_on');
   assert.equal(obvious('walk me through it', true), 'walkthrough_on');
@@ -27,21 +27,10 @@ test('voice off keeps assignment active and mutes future voice answers without a
   a.setVoice(true); assert.equal(sent.at(-1)[1].speak,'42','voice on immediately resumes the current answer');
 });
 
-test('a narration mentioning solve before activation still requires addressed classification', async () => {
-  let calls=0;
-  const route=createAssignmentRouter({ client:{ready:()=>true, systemOne:async()=>{calls++;return {answers:{intent:{choice:'not_for_me',confidence:0.95},addressed:{noul:0.1}}};}} });
-  const r=await route('Promise, you could solve this manually. Hold on, let me try some.',{on:false,source:'voice'});
-  assert.equal(r.intent,'not_for_me'); assert.equal(calls,1);
-});
-test('one Jev decision requires both a confident problem question and addressed speech', async () => {
-  let calls = 0, confidence = 0.61, addressed = 0.7;
-  const route = createAssignmentRouter({ client: { ready: () => true, async systemOne(r) { calls++; assert.equal(Object.keys(r.questions).length, 2); return { ms: 17, answers: { intent: { choice: 'question_about_problem', confidence }, addressed: { noul: addressed } } }; } } });
-  assert.equal((await route('why divide by two', { on: true })).intent, 'question_about_problem');
-  confidence = 0.59;
-  assert.equal((await route('why divide by two', { on: true })).intent, 'not_for_me');
-  confidence = 0.8; addressed = 0.2;
-  assert.equal((await route('why divide by two', { on: true })).intent, 'not_for_me');
-  assert.equal(calls, 3);
+test('ambiguous narration is left for ordinary ask routing without a classifier call', async () => {
+  const route = createAssignmentRouter();
+  assert.deepEqual(await route('Promise, you could solve this manually. Hold on, let me try some.', { on: false, source: 'voice' }), { intent: 'unknown', confidence: 0, addressed: 0, ms: 0 });
+  assert.deepEqual(await route('why divide by two', { on: true }), { intent: 'unknown', confidence: 0, addressed: 0, ms: 0 });
 });
 test('style switches reuse the current result without calling a model', () => {
   const sent = [];

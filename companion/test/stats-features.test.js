@@ -104,7 +104,7 @@ test('first-run steps count once per install, are marked only after a 204, and t
   await later.stats.onboardingStep('welcome_seen');
   await later.stats.onboardingStep('not_a_step');
   assert.equal(later.named('onboarding_step').length, 1, 'then never again');
-  await later.stats.keyConnected('gemini');
+  await later.stats.keyConnected('groq');
   assert.deepEqual(later.names().slice(-2), ['onboarding_step', 'key_connected']);
   assert.deepEqual(later.named('onboarding_step')[1].body.props, { step: 'key_connected' });
   assert.equal(later.stats.status().lastStep, 'key_connected');

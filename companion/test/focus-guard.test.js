@@ -310,7 +310,7 @@ test('the guard is wired: typed and spoken words reach it, the switch stops it, 
   const main = read('index.js'), reflex = read('src', 'reflex', 'index.js'), router = read('src', 'reflex', 'router.js');
   assert.match(main, /const fc = parseFocusCommand\(text, store\.getSettings\(\)\.focusGuardFeeds\)/, 'spoken, before the reflex layer');
   assert.match(main, /const fc = parseFocusCommand\(p\.text, store\.getSettings\(\)\.focusGuardFeeds\)/, 'typed');
-  assert.match(main, /onFocusGuard: \(cmd\) => handleFocusCommand\(cmd, 'voice'\)/, 'Jev-routed variants');
+  assert.match(main, /onFocusGuard: \(cmd\) => handleFocusCommand\(cmd, 'voice'\)/, 'local rules-routed variants');
   assert.match(main, /if \(s\.focusGuard === false\) \{ flash\(FOCUS_COPY\.off/, 'off in Settings means off');
   assert.match(main, /if \(s\.focusGuard !== true\) applySettingsPatch\(\{ focusGuard: true \}\)/, 'first use turns the switch on');
   assert.match(main, /if \(patch\.focusGuard === false && focusGuard && focusGuard\.active\(\)\) focusGuard\.stop\('settings'\)/, 'the switch stops a running guard');

@@ -1,6 +1,6 @@
 // whisper's small model mishears app names: "notepad" came back as "NordPad"
-// and "node path" (live 2026-09-21). Jev reads meaning, not sound, so it could
-// not match those to Notepad. This is the sound half: when Jev is sure the
+// and "node path" (live 2026-09-21). The classifier reads meaning, not sound, so it could
+// not match those to Notepad. This is the sound half: when the local rules are sure the
 // person wants an app opened but cannot say which, compare what was heard with
 // every app's spoken names by spelling distance and take a clear winner.
 const VERB = /^(?:(?:can|could|would) you |please |and |then |now |lets |let's |just )*(?:open(?: up)?|launch|start|go to|switch to|bring up|pull up)\s+(?:the |my |a |an )?/i;

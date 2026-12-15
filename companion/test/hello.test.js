@@ -91,7 +91,7 @@ test('a document that cannot be read on Windows 11 gets a new tab first, to be s
 
 test('Notepad opens behind: it is brought forward, then the same checks, then the note', async () => {
   let nudged = 0;
-  const d = desk({ front: () => (nudged ? { hwnd: 77, process: 'Notepad' } : { hwnd: 5, process: 'claude' }) });
+  const d = desk({ front: () => (nudged ? { hwnd: 77, process: 'Notepad' } : { hwnd: 5, process: 'assistant' }) });
   d.deps.nudge = async () => { nudged++; };
   const r = await H.run(d.deps);
   assert.equal(nudged, 1); assert.equal(r.outcome, 'finished');
@@ -159,12 +159,13 @@ test('wiring: the helper checks before every character, and the run needs no key
   const idx = read('companion/index.js');
   const fn = idx.slice(idx.indexOf('async function tourHello('), idx.indexOf('function tourLater('));
   assert.match(fn, /probe\.request\('fg', \{\}, 1500\)/, 'the real foreground, our windows included');
-  assert.doesNotMatch(fn, /createLLM|guideLlm|apiKeys|typesafe|settings\(\)\.hands|store\.getSettings\(\)\.hands/i);
+  assert.doesNotMatch(fn, /createLLM|guideLlm|apiKeys|localrules|settings\(\)\.hands|store\.getSettings\(\)\.hands/i);
   assert.doesNotMatch(fn, /ctrl\+s|ctrl\+w|0x53|0x57/i, 'never saves or closes');
   assert.match(idx, /if \(action === 'tour-later' && tour\.step === S\.hello\) \{ tourLater\(\); return; \}/);
   const main = read('src/main-companion.js');
   assert.match(main, /if \(firstRun && !SMOKE && process\.env\.NUS_HELLO !== '0'\) setTimeout\(\(\) => \{ try \{ companion\.helloFirstRun\(\);/);
-  assert.ok(main.indexOf('companion.helloFirstRun()') > 0, 'helloFirstRun is wired in');
+  assert.ok(main.indexOf('companion.helloFirstRun()') > 0, 'first run starts without an account gate');
+  assert.doesNotMatch(main, /ensureSignedIn/);
   // Bringing Notepad forward picks a window with a title: Windows 11 runs hidden Notepad processes.
   assert.match(ps, /Sort-Object \{ \[string\]::IsNullOrEmpty\(\[string\]\$_\.MainWindowTitle\) \} \| Select-Object -First 1/);
 });
@@ -185,7 +186,7 @@ test('Fable ships with Nūs: bundled first, loaded during the sign-in, one share
   assert.equal(chose.status().voice, 'system', 'a Windows voice chosen in Settings is kept');
   const main = read('src/main-companion.js');
   const at = main.indexOf('global.__nusVoice = createVoice(');
-  assert.ok(at > 0, 'voice engine wired in');
+  assert.ok(at > 0, 'made during application startup');
   assert.match(main, /if \(st\.installed && st\.voice !== 'system'\) \{ const t0 = Date\.now\(\); global\.__nusVoice\.warm\(\)/, 'and loaded while the person signs in');
   const idx = read('companion/index.js');
   assert.match(idx, /voice = global\.__nusVoice \|\| createVoice\(/, 'the companion uses the same engine');

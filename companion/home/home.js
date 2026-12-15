@@ -37,7 +37,6 @@
     if (s.stats) paintStats(s.stats);
     if (s.update) paintUpdate(s.update);
     if (s.voice) paintVoice(s.voice);
-    if (s.speech) paintSpeech(s.speech);
   }
   // The Knot's own voice row: the switch reflects the setting; the note says
   // installed, downloading (with progress), or how big the one-time download is.
@@ -63,34 +62,6 @@
     paintVoice(await api.voiceStatus());
   });
   api.on('home:voice', v => paintVoice(v));
-  // The optional speech model row, the same shape as the voice row above.
-  function paintSpeech(v) {
-    const box = $('#speech-model'), note = $('#speech-model-note'), prog = $('#speech-model-progress');
-    if (!box) return;
-    box.checked = v.on;
-    if (v.downloading) {
-      const pct = v.downloading.total ? Math.round(100 * v.downloading.got / v.downloading.total) : 0;
-      prog.hidden = false; prog.textContent = 'Downloading the speech model… ' + pct + '% (' + Math.round(v.downloading.got / 1048576) + ' of ' + Math.round(v.downloading.total / 1048576) + ' MB)';
-      box.disabled = true;
-      return;
-    }
-    box.disabled = false; prog.hidden = true;
-    const mem = 'It uses about 800 MB of memory while loaded and lets go after ' + v.idleMinutes + ' quiet minutes.';
-    note.textContent = !v.installed && v.on ? 'Parakeet by NVIDIA (CC-BY-4.0) writes down what you say: it hears you better than the built-in model. It downloads by itself in the background, once (about ' + Math.round(v.modelBytes / 1048576) + ' MB, about 640 MB on disk); until then the built-in Whisper model does it. ' + mem + ' Nothing leaves your machine. Turn this off to keep Whisper and skip the download.'
-      : !v.installed ? 'Parakeet by NVIDIA (CC-BY-4.0), a larger model that runs on this computer and writes down each finished sentence. One download of about ' + Math.round(v.modelBytes / 1048576) + ' MB the first time, about 640 MB on disk. ' + mem + ' Nothing leaves your machine. Off, the built-in Whisper model does it.'
-      : !v.on ? 'Parakeet is installed and off. The built-in Whisper model writes down what you say.'
-      : v.failed ? 'Parakeet did not load, so the built-in Whisper model is writing down what you say. Turn this off and on to try again.'
-      : v.ready ? 'Parakeet is loaded and listening. ' + mem : 'Parakeet is installed. It loads when you press the talk key. ' + mem;
-  }
-  $('#speech-model').onchange = e => run(async () => {
-    const on = e.target.checked;
-    if (!on) { await api.settingsSet({ speechModel: 'whisper' }); paintSpeech(await api.speechStatus()); notice('Back to the built-in speech model.'); return; }
-    let v = await api.speechStatus();
-    if (!v.installed) { notice('Downloading Parakeet. The switch turns on by itself when it is in.'); v = await api.speechInstall(); }
-    if (v.installed) { await api.settingsSet({ speechModel: 'parakeet' }); notice('Parakeet is on.'); }
-    paintSpeech(await api.speechStatus());
-  });
-  api.on('home:speech', v => paintSpeech(v));
   // A newer Companion: the card shows once per version until Later or Download.
   let updateUrl = null, updateOneClick = false;
   function paintUpdate(u) {
@@ -118,40 +89,6 @@
     $('#send-stats').checked = st.enabled !== false;
     $('#stats-state').textContent = st.enabled === false ? 'Off. Nothing is sent.' : 'Which features get used, on a random install id. Never your coursework or what you type.';
   }
-  // The optional account: the Settings card in one of three states, and the
-  // one offer on Saved from the third day the Companion was opened.
-  function paintAccount(a) {
-    if (!a) return;
-    $('#account-out').hidden = a.signedIn || a.signingIn;
-    $('#account-pending').hidden = !a.signingIn;
-    $('#account-in').hidden = !a.signedIn || a.signingIn;
-    $('#account-email').textContent = a.email || 'your Google account';
-    $('#account-detail').textContent = a.offline ? 'Offline. Nūs keeps you signed in and catches up when it can reach the server.' : a.secure === false ? 'This computer has no system encryption, so you stay signed in until Nūs quits.' : '';
-    $('#account-link').textContent = ({ linked: 'This computer is linked to your account.', stats_off: 'Not linked: anonymous usage stats are off on this computer.', unlinked: 'This computer is not linked.', pending: 'Linking this computer when Nūs can reach the server.' })[a.link] || '';
-    $('#account-unlink').hidden = a.link !== 'linked';
-    $('#account-plan').textContent = a.signedIn ? (a.isPro ? 'Plan: Pro' + (a.planUntil ? ' until ' + new Date(a.planUntil).toLocaleDateString() : '') : 'Plan: Free. Everything in Nūs works on it.') : '';
-    $('#account-sync').checked = !!a.syncOn;
-    $('#account-sync-state').textContent = !a.syncOn ? 'Off. Nothing about your settings leaves this computer.' : a.syncOffline ? 'Offline. Changes go up when Nūs can reach the server.' : a.syncLastAt ? 'Last synced ' + new Date(a.syncLastAt).toLocaleString() + '.' : 'Syncing...';
-    $('#account-relink').hidden = a.link !== 'unlinked';
-    const err = a.error || a.linkError || a.syncError || '';
-    $('#account-note').textContent = err;
-    $('#account-note').classList.toggle('error', !!err);
-    $('#account-offer').hidden = !a.offer;
-  }
-  const accountSignIn = e => run(async () => { $('#account-offer').hidden = true; paintAccount(await api.accountSignIn()); }, e.currentTarget);
-  $('#account-signin').onclick = accountSignIn;
-  $('#account-offer-signin').onclick = e => { setView('settings').then(() => $('#account-card').scrollIntoView({ block: 'center' })).catch(() => {}); accountSignIn(e); };
-  $('#account-offer-later').onclick = e => run(async () => { paintAccount(await api.accountDismiss()); }, e.currentTarget);
-  $('#account-cancel').onclick = e => run(async () => { paintAccount(await api.accountCancel()); }, e.currentTarget);
-  $('#account-signout').onclick = e => run(async () => { paintAccount(await api.accountSignOut()); notice('Signed out on this computer.'); }, e.currentTarget);
-  $('#account-unlink').onclick = e => run(async () => { paintAccount(await api.accountUnlink()); }, e.currentTarget);
-  $('#account-relink').onclick = e => run(async () => { paintAccount(await api.accountLink()); }, e.currentTarget);
-  $('#account-delete').onclick = e => run(async () => {
-    if (!confirm('Delete your Nūs account? Your synced settings and links are removed from the server. Nūs keeps working on this computer without an account.')) return;
-    const a = await api.accountDelete(); paintAccount(a); if (a.deleted) notice('Account deleted. Nūs keeps working here as before.');
-  }, e.currentTarget);
-  $('#account-sync').onchange = e => run(async () => { paintAccount(await api.accountSync(e.target.checked)); notice(e.target.checked ? 'Settings sync on.' : 'Settings sync off. Nothing more about your settings is sent.'); }, e.target);
-  api.on('home:account', a => paintAccount(a));
   // The contact card (companion/src/contact.js): one ask for an email, a few
   // minutes after something worked. The words come from the main process.
   // contactHold: a save is under way or its thank-you is up. The main process
@@ -236,18 +173,11 @@
   async function settings() {
     const [s,status,intents] = await Promise.all([api.settingsGet(),api.status(),api.intents()]);
     paintStatus(status);
-    for(const key of ['nvidia']) {
-      const set=s.keys[key];
-      $('#'+key+'-state').textContent=set ? 'Set' : 'Not set';
-      $('#'+key+'-state').classList.toggle('set',!!set);
-    }
-    $('#cli-state').textContent=status.ai.cli?'Found':'Not found';$('#cli-state').classList.toggle('set',!!status.ai.cli);
-    $('#claude-status').textContent=status.ai.cli?'Claude Code is installed. If it is signed in, it answers and points with no key.':'Not installed. Not needed if you have an NVIDIA key.';
+    $('#groq-state').textContent=s.keys.groq ? 'Set' : 'Not set';$('#groq-state').classList.toggle('set',!!s.keys.groq);
     // Voice commands run on the built-in rules with no key (src/reflex/rules.js), so this step is
-    // never "Not set". A saved TypeSafe key is named beside it; it is optional.
-    const answersOk=!!(s.keys.nvidia||status.ai.cli);
-    $('#step-voice').textContent='Ready';$('#step-voice').classList.add('set');
-    $('#step-answers').textContent=answersOk?'Ready'+(s.keys.nvidia?' · NVIDIA':' · Claude Code'):'Not set';$('#step-answers').classList.toggle('set',answersOk);
+    // never "Not set". Groq is the only answer provider; its key is set above.
+    const answersOk=!!s.keys.groq;
+    $('#step-answers').textContent=answersOk?'Ready · Groq':'Not set';$('#step-answers').classList.toggle('set',answersOk);
     $('#voice-status').textContent='Whisper engine: '+(status.voice.whisper?'found':'missing')+' · Speech model: '+(status.voice.model?'found':'missing');
     $('#ptt-live').textContent=chord(status.ptt.accelerator);
     $('#ptt-input').placeholder=chord(status.ptt.accelerator);
@@ -266,7 +196,7 @@
     // Today's requests from the usage ledger, in front of the assignment-mode cap line.
     const u=status.usage;
     const usageLine=u&&u.requests?'Today: '+u.requests+' model request'+(u.requests===1?'':'s')+(u.failed?' ('+u.failed+' failed)':'')+(u.medianFirstTokenMs!=null?', first word in '+(u.medianFirstTokenMs/1000).toFixed(1)+' s (median)':'')+(u.costUsd?', about $'+u.costUsd.toFixed(2)+' at API prices':'')+'. ':'';
-    $('#assignment-spend').textContent=usageLine+(spend&&spend.attempts?'Assignment mode today: '+spend.attempts+' model calls, about $'+spend.usd.toFixed(2)+' of the $'+spend.capUsd+' daily cap on your Anthropic key. Claude Code and Gemini have no cap.':'Assignment mode has a $3 daily cap when it runs on your own Anthropic key. Claude Code and Gemini have no cap.');
+    $('#assignment-spend').textContent=usageLine+(spend&&spend.attempts?'Assignment mode today: '+spend.attempts+' model calls, about $'+spend.usd.toFixed(2)+' of the $'+spend.capUsd+' daily cap on your Groq key.':'Assignment mode has no daily cap on your own Groq key.');
     const keys=[['Talk',status.ptt.accelerator],['Select and ask','Ctrl+Shift+T'],['Show or hide','Ctrl+Shift+Space'],['Hide now','Ctrl+Shift+X']];
     $('#hotkeys').innerHTML=keys.map(([label,key])=>'<dt>'+esc(label)+'</dt><dd>'+esc(chord(key))+'</dd>').join('');
     $('#intent-list').innerHTML=Object.entries(intents).filter(([key])=>key!=='none').map(([key,label])=>'<dt>'+esc(key.replaceAll('_',' '))+'</dt><dd>'+esc(label)+'</dd>').join('');
@@ -282,8 +212,8 @@
     if(imports.length)$('#memory-forget-source').textContent='Remove imported ('+imports.map(([s,i])=>s+' '+i.added).join(', ')+')';
     await renderRecall();
   }
-  // Your notes and AI chats (companion/src/recall): counts, the notes folder, imports.
-  const SOURCE_NAMES={claude:'Claude',chatgpt:'ChatGPT',gemini:'Gemini',keep:'Google Keep','apple-notes':'Apple Notes',ai:'other'};
+  // Your notes and ChatGPT archive (companion/src/recall): counts, the notes folder, imports.
+  const SOURCE_NAMES={chatgpt:'ChatGPT',keep:'Google Keep','apple-notes':'Apple Notes'};
   const when=iso=>iso?new Date(iso).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'never';
   const onDay=iso=>iso?new Date(iso).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):'none';
   async function renderRecall(panel) {
@@ -304,7 +234,7 @@
     $('#recall-watch-folder').textContent=w.folder?'Stop watching '+w.folder.split(/[\\/]/).pop():'Also watch a folder';
     return p;
   }
-  const imported=r=>r&&r.result?(r.result.conversations?'Imported '+r.result.conversations+' chats, '+r.result.messages+' messages.':'No chats found there. Claude and ChatGPT exports are a conversations.json file (unzip the export first).'):'';
+  const imported=r=>r&&r.result?(r.result.conversations?'Imported '+r.result.conversations+' chats, '+r.result.messages+' messages.':'No chats found there. ChatGPT exports contain a conversations.json file (unzip the export first).'):'';
   async function history() {
     const seq=++searchSeq, q=$('#history-search').value.trim();
     let sessions=await api.sessions();
@@ -453,7 +383,7 @@
     } else if(saved==='activity') {
       // What the Knot asked an AI for, newest first: when, what, how it went, how long, which AI, cost.
       const a=await api.activity();
-      $('#saved-activity').innerHTML='<p class="activity-today">'+esc(a.today.line)+'</p>'+(a.rows.length?'<div class="activity-scroll"><table class="activity-table"><thead><tr><th>When</th><th>What</th><th>Result</th><th>Took</th><th>AI</th><th>Cost</th><th>Details</th></tr></thead><tbody>'+a.rows.map(r=>'<tr class="'+(r.ok?'':'not-ok')+'"><td>'+esc(r.when)+'</td><td>'+esc(r.feature)+'</td><td>'+esc(r.outcome)+'</td><td>'+esc(r.seconds)+'</td><td>'+esc(r.model)+'</td><td>'+esc(r.cost)+'</td><td class="activity-note">'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div><p class="muted">The last '+a.rows.length+' requests. Kept only on this computer. Cost is an estimate at API prices; Claude Code on your own plan and free Gemini keys are not charged per request.</p>':'<p class="empty">Nothing yet. Ask the Knot something and it shows up here.</p>');
+      $('#saved-activity').innerHTML='<p class="activity-today">'+esc(a.today.line)+'</p>'+(a.rows.length?'<div class="activity-scroll"><table class="activity-table"><thead><tr><th>When</th><th>What</th><th>Result</th><th>Took</th><th>AI</th><th>Cost</th><th>Details</th></tr></thead><tbody>'+a.rows.map(r=>'<tr class="'+(r.ok?'':'not-ok')+'"><td>'+esc(r.when)+'</td><td>'+esc(r.feature)+'</td><td>'+esc(r.outcome)+'</td><td>'+esc(r.seconds)+'</td><td>'+esc(r.model)+'</td><td>'+esc(r.cost)+'</td><td class="activity-note">'+esc(r.note)+'</td></tr>').join('')+'</tbody></table></div><p class="muted">The last '+a.rows.length+' requests. Kept only on this computer. Cost is an estimate at API prices.</p>':'<p class="empty">Nothing yet. Ask the Knot something and it shows up here.</p>');
     } else {
       const rows=await api.notes();$('#saved-notes').innerHTML=rows.length?rows.map(n=>'<p class="card glass note">'+esc(n.replace(/^- /,''))+'</p>').join(''):'<p class="empty">Say “remember that” followed by your note.</p>';
     }
@@ -480,26 +410,26 @@
   $('#tutorial').onclick=()=>run(()=>api.control('tutorial'));
   $('#capture-toggle').onclick=e=>run(async()=>paintStatus(await api.control('capture')),e.currentTarget);
   $('#key-form').onsubmit=e=>{e.preventDefault();run(async()=>{
-    const keys={};for(const k of ['nvidia']){const input=$('#key-'+k+'-home');if(input.value.trim())keys[k]=input.value.trim();}
+    const keys={};const input=$('#key-groq-home');if(input.value.trim())keys.groq=input.value.trim();
     if(Object.keys(keys).length)await api.settingsSet({apiKeys:keys});
-    for(const k of ['nvidia'])$('#key-'+k+'-home').value='';
+    input.value='';
     await settings();notice(Object.keys(keys).length?'Keys saved. Checking them now.':'Nothing to save.');
     // A bad key is caught at entry, not on the next ask.
-    for(const k of Object.keys(keys))await testKey(k);
+    if(keys.groq)await testKey('groq');
   },e.submitter);};
   $$('[data-clear]').forEach(b=>b.onclick=()=>run(async()=>{await api.settingsSet({apiKeys:{[b.dataset.clear]:''}});await settings();notice('Saved key cleared.');},b));
   // Test buttons: one round trip per key, the result lands on that row's badge.
-  const testLabels={nvidia:'NVIDIA'};
+  const testLabels={groq:'Groq'};
   async function testKey(which){
-    const badge=$('#'+(which==='cli'?'cli-state':which+'-state'));
+    const badge=$('#'+which+'-state');
     // The note sits directly under the row it is about.
     $('[data-test="'+which+'"]').closest('.key-row').after($('#test-note'));
     badge.textContent='Testing…';badge.classList.remove('ok','bad');$('#test-note').textContent='';
     const r=(await api.keysTest(which))[which];
-    badge.textContent=r.ok?'Working · '+r.ms+' ms':r.error==='no key'?'Not set':r.error==='not installed'?'Not found':'Failed';
-    badge.classList.toggle('ok',!!r.ok);badge.classList.toggle('bad',!r.ok&&r.error!=='no key'&&r.error!=='not installed');
+    badge.textContent=r.ok?'Working · '+r.ms+' ms':r.error==='no key'?'Not set':'Failed';
+    badge.classList.toggle('ok',!!r.ok);badge.classList.toggle('bad',!r.ok&&r.error!=='no key');
     // One plain sentence (Apple review fix 4); the provider's own text only behind Details.
-    if(!r.ok&&r.error&&r.error!=='no key'&&r.error!=='not installed')$('#test-note').innerHTML=esc(testLabels[which]+': '+(r.message||r.error))+(r.message?'<details><summary>Details</summary><span>'+esc(r.error)+'</span></details>':'');
+    if(!r.ok&&r.error&&r.error!=='no key')$('#test-note').innerHTML=esc(testLabels[which]+': '+(r.message||r.error))+(r.message?'<details><summary>Details</summary><span>'+esc(r.error)+'</span></details>':'');
   }
   // Test on a freshly pasted key saves it first. Before, Test read only the saved
   // key, so a pasted but unsaved one showed "Not set" (feedback 209 and 246).
@@ -685,7 +615,7 @@
   // What Nūs knows: add, forget one, copy the import prompt, import a paste, drop an import.
   $('#memory-add').onsubmit=e=>{e.preventDefault();run(async()=>{const v=$('#memory-value').value.trim();if(!v)return;await renderMemory(await api.memoryAdd($('#memory-key').value,v));$('#memory-value').value='';$('#memory-note').textContent='Saved.';},e.submitter);};
   $('#memory-list').onclick=e=>{const b=e.target.closest('[data-memory-remove]');if(b)run(async()=>{await renderMemory(await api.memoryRemove(b.dataset.memoryRemove));$('#memory-note').textContent='Forgotten.';},b);};
-  $('#memory-prompt').onclick=e=>run(async()=>{await api.memoryPrompt();$('#memory-note').textContent='Prompt copied. Paste it into your assistant, then paste its answer above.';},e.currentTarget);
+  $('#memory-prompt').onclick=e=>run(async()=>{await api.memoryPrompt();$('#memory-note').textContent='Prompt copied. Paste it into ChatGPT, then paste its answer above.';},e.currentTarget);
   $('#memory-import').onclick=e=>run(async()=>{const text=$('#memory-paste').value.trim();if(!text){$('#memory-note').textContent='Paste the answer first.';return;}const p=await api.memoryImport($('#memory-source').value,text);await renderMemory(p);$('#memory-paste').value='';const i=p.imports&&p.imports[$('#memory-source').value];$('#memory-note').textContent=i?'Imported '+i.added+' of '+i.count+' facts.':'Imported.';},e.currentTarget);
   $('#recall-vault').onclick=e=>run(async()=>{const p=await api.recallVault();if(p&&p.canceled)return;await renderRecall(p);$('#recall-note').textContent='Notes folder set. Reading it in the background.';},e.currentTarget);
   $('#recall-import-folder').onclick=e=>run(async()=>{$('#recall-note').textContent='Importing...';const p=await api.recallImportFolder();await renderRecall(p);$('#recall-note').textContent=imported(p);},e.currentTarget);
@@ -731,11 +661,11 @@
   api.on('home:tasks',p=>homeView.onTask(p));
   api.on('home:knot',w=>homeView.onKnot(w));
   api.on('home:voice',v=>homeView.onVoice(v));
-  window.addEventListener('focus',()=>run(async()=>{paintStatus(await api.status());paintAccount(await api.accountStatus());paintContact(await api.contactStatus());if(view==='saved')await renderSaved();if(view==='settings')await settings();if(view==='start'){await renderStart();await homeView.refresh();}}));
+  window.addEventListener('focus',()=>run(async()=>{paintStatus(await api.status());paintContact(await api.contactStatus());if(view==='saved')await renderSaved();if(view==='settings')await settings();if(view==='start'){await renderStart();await homeView.refresh();}}));
   // The mark in the rail is the Knot itself: the overlay's engine, body only, at
   // rest. The canvas is 116 px because that is the frame the engine draws. It
   // stops drawing while this window is hidden or in the background.
   const mark=window.NusKnotEngine&&window.NusKnotEngine.mount({body:$('#brand-knot'),thread:null,light:{treatment:'none'},pauseWhenHidden:true});
   if(mark){window.addEventListener('blur',()=>mark.knot.pause());window.addEventListener('focus',()=>mark.knot.resume());}
-  run(async()=>{paintStatus(await api.status());paintAccount(await api.accountStatus());paintContact(await api.contactStatus());const st=await api.tourState();paintTour(st);await setView('start');});
+  run(async()=>{paintStatus(await api.status());paintContact(await api.contactStatus());const st=await api.tourState();paintTour(st);await setView('start');});
 })();

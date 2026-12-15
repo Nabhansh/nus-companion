@@ -2,7 +2,7 @@
 // "What's my brief", "what's on my plate today": read out of the newest brief
 // the vault's own morning script saved (scripts/morning_brief.py runs /brief
 // and /today at login and writes logs/brief-YYYY-MM-DD.md). Read only: the
-// Companion never runs claude -p for this, and no model is asked. A brief that
+// Companion never launches an external model for this, and no model is asked. A brief that
 // is not today's says so.
 const fs = require('fs');
 const path = require('path');

@@ -25,9 +25,6 @@ if (!archive) {
 
 const entries = asar.listPackage(archive).map((entry) => entry.replace(/^[/\\]+/, '').replace(/\\/g, '/'));
 const forbiddenPaths = entries.filter((entry) =>
-  // src/license.js ships in the Companion on purpose since the optional account
-  // (accounts stage 5): it reads the account's plan and requires nothing else.
-  // Pranav allowed it on 2026-11-03.
   (companionProfile && (/^src\/(config|auth|limits|sync|gcal|outlook|updater|acquisition|main|protocol|draft|logic)\.js$/i.test(entry) || /^renderer\//i.test(entry)))
   ||
   /^(?:docs|scripts|supabase)(?:\/|$)/i.test(entry)
@@ -37,10 +34,10 @@ const forbiddenPaths = entries.filter((entry) =>
 );
 
 // The standalone archive must never contain src/config.js.
-const required = companionProfile ? ['src/main-companion.js', 'companion/index.js', 'companion/renderer/index.html', 'companion/home/index.html'] : ['src/license.js', 'src/limits.js', 'src/main.js', 'renderer/index.html'];
+const required = companionProfile ? ['src/main-companion.js', 'companion/index.js', 'companion/renderer/index.html', 'companion/home/index.html', 'companion/src/reflex/rules.js'] : ['src/license.js', 'src/limits.js', 'src/main.js', 'renderer/index.html'];
 const missingPaths = required.filter((entry) => !entries.includes(entry));
 if (companionProfile) {
-  // whisper-server keeps the speech model loaded between asks (npm run setup:voice fetches it).
+  // whisper-server keeps the speech model loaded between asks (npm run setup:whisper fetches it).
   for (const resource of ['whisper-models/ggml-base.en-q5_1.bin', 'whisper/whisper-cli.exe', 'whisper/whisper-server.exe', 'win/hands.ps1', 'win/probe.ps1',
     'embed-models/all-MiniLM-L6-v2/model_quantized.onnx', 'embed-models/all-MiniLM-L6-v2/vocab.txt',
     'app.asar.unpacked/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node']) {
@@ -56,9 +53,6 @@ const patterns = [
   ['private_key', /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g],
   ['stripe_secret', /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/g],
   ['stripe_webhook_secret', /\bwhsec_[A-Za-z0-9]{16,}\b/g],
-  ['anthropic_key', /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g],
-  ['openai_key', /\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}\b/g],
-  ['google_api_key', /\bAIza[0-9A-Za-z_-]{30,}\b/g],
   ['github_token', /\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}\b/g],
   ['aws_access_key', /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g],
 ];

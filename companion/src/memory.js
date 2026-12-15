@@ -2,8 +2,8 @@
 // What Nūs knows about the person, kept on their machine.
 //
 // Facts come from what they tell the Knot to remember ("remember I'm in
-// CS 2110 with Professor Lee"), from a memory they paste out of ChatGPT or
-// Claude, and from the desktop app's own settings. Each fact keeps its source.
+// CS 2110 with Professor Lee"), from a memory they paste from ChatGPT, and from the
+// desktop app's own settings. Each fact keeps its source.
 // Sensitive ones (card and identity numbers, passwords) are stored but never
 // put in a prompt; the model only ever sees what kind they are.
 //
@@ -22,8 +22,8 @@ const KEYS = {
   website: 'Website', linkedin: 'LinkedIn', github: 'GitHub', twitter: 'X / Twitter', note: 'Note',
 };
 const MULTI = new Set(['email', 'phone', 'note', 'website']);
-const SOURCE_RANK = { you: 0, desktop: 1, chatgpt: 5, claude: 5, gemini: 5, ai: 5 };
-const SOURCE_LABELS = { you: 'You told Nūs', desktop: 'Nūs desktop', chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', ai: 'AI memory' };
+const SOURCE_RANK = { you: 0, desktop: 1, chatgpt: 5 };
+const SOURCE_LABELS = { you: 'You told Nūs', desktop: 'Nūs desktop', chatgpt: 'ChatGPT' };
 const SENSITIVE_RE = /passport|social security|\bssn\b|card number|credit card|debit card|\bcvv\b|\bcvc\b|routing|account number|iban|password|passcode|\bpin\b|driver'?s? licen[cs]e|tax id/i;
 const REMEMBER_RE = /\b(remember|don'?t forget|keep in mind|note (that|this|down)|make a note|save (that|this)|from now on|always|my name is|i (am|live|work|study|prefer|like|take|have))\b/i;
 const FORGET_RE = /\b(forget|delete|remove|erase|clear|wipe|don'?t remember|stop remembering)\b/i;
@@ -164,8 +164,8 @@ function createMemory({ file, now = () => Date.now(), log = () => {} } = {}) {
     if (!file) return;
     try {
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-      facts = (data.facts || []).filter((f) => f && f.key && f.value).map((f) => ({ id: f.id || newId(), key: String(f.key), value: String(f.value), sources: Array.isArray(f.sources) ? f.sources : ['you'], sensitive: Boolean(f.sensitive), at: Number(f.at) || now() }));
-      imports = data.imports && typeof data.imports === 'object' ? data.imports : {};
+      facts = (data.facts || []).filter((f) => f && f.key && f.value).map((f) => ({ id: f.id || newId(), key: String(f.key), value: String(f.value), sources: (Array.isArray(f.sources) ? f.sources : ['you']).filter((s) => Object.hasOwn(SOURCE_LABELS, s)), sensitive: Boolean(f.sensitive), at: Number(f.at) || now() })).filter((f) => f.sources.length);
+      imports = data.imports && typeof data.imports === 'object' ? Object.fromEntries(Object.entries(data.imports).filter(([source]) => source === 'chatgpt')) : {};
     } catch (_) { /* first run, or unreadable: start clean */ }
   }
   function save() {
@@ -208,6 +208,7 @@ function createMemory({ file, now = () => Date.now(), log = () => {} } = {}) {
     return removed;
   }
   function merge(source, pairs, error = '') {
+    if (source !== 'chatgpt') throw new Error('Unknown source.');
     let added = 0;
     for (const [k, v] of pairs) { const before = facts.length; if (add(k, v, source) && facts.length > before) added++; }
     imports[source] = { count: pairs.length, added, at: now(), error };

@@ -185,7 +185,7 @@ test('wiring: after a win, inside the pop-up budget, never in the tour, never to
   assert.equal((html.match(/id="contact-/g) || []).length, 8, 'one field, two buttons, the words, a note');
 });
 
-test('nothing about the address touches the stats pipe', () => {
+test('nothing about the address touches the anonymous stats', () => {
   const src = read('companion/src/contact.js');
   assert.doesNotMatch(src, /require\(['"][^'"]*stats/);
   const stats = read('companion/src/stats.js');

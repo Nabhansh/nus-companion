@@ -32,7 +32,7 @@ function cleanRects(list) {
   return out;
 }
 // The freeze under a resting Knot (found 2026-11-11, on every release since this window
-// arrived in 0.1.15): Chrome, Edge, every Electron app (the Claude app, the Nus dashboard) and
+// arrived in 0.1.15): Chrome, Edge, and every Electron app (including the Nūs dashboard) and
 // Firefox stop drawing a window they believe is covered. They decide that from the windows
 // above them, and a window whose shape is ONE plain rectangle counts as covering its whole
 // frame, which here is the whole screen. With only the Knot showing the shape was one

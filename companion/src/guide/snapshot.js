@@ -1,10 +1,10 @@
 // The guide's first read, done early. While the person is still saying "help
-// me make a pivot table", Jev already knows it is a guide ask, so the front
+// me make a pivot table", the local router already recognizes a guide ask, so the front
 // window, its controls and the screenshot are fetched then; the session picks
 // them up the moment the sentence ends instead of starting from nothing.
 //
 // Rules (2026-09-21):
-//   - Only kicked once Jev says guide/ask. A blind control walk can hold the
+//   - Only kicked for guide or ask intents. A blind control walk can hold the
 //     single-threaded probe for 1.2 s and time out the reflex layer's own
 //     "did the window land" check, which loses the person's typed text.
 //   - Ids are positional per walk, so fg + list + capture travel together.

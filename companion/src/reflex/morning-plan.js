@@ -128,7 +128,7 @@ function resolveApp(phrase, apps) {
 
 const SITE_ALIASES = {
   youtube: 'youtube', yt: 'youtube', gmail: 'gmail', googlemail: 'gmail', google: 'google', github: 'github', reddit: 'reddit',
-  instagram: 'instagram', insta: 'instagram', claude: 'claude', claudeai: 'claude', chatgpt: 'chatgpt', googlecalendar: 'calendar',
+  instagram: 'instagram', insta: 'instagram', googlecalendar: 'calendar',
   calendar: 'calendar', googledrive: 'drive', drive: 'drive', googledocs: 'docs', docs: 'docs', linkedin: 'linkedin',
   amazon: 'amazon', netflix: 'netflix', x: 'x', twitter: 'x', spotifyweb: 'spotify_web', spotifywebplayer: 'spotify_web',
 };

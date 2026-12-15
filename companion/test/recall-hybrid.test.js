@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createChats, parseClaudeExport } = require('../src/recall/chats');
+const { createChats, parseChatGptExport } = require('../src/recall/chats');
+const { chatgptExport } = require('./helpers/chatgpt-export');
 const { createVault } = require('../src/recall/vault');
 const { createRecall, TOP_K } = require('../src/recall/recall');
 const { topicMap } = require('../src/recall/topics');
@@ -44,7 +45,7 @@ const DATA = [
 function store(embedder) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-hybrid-'));
   const c = createChats({ file: path.join(dir, 'chats.json'), embedder });
-  c.add(parseClaudeExport(DATA), 'test');
+  c.add(parseChatGptExport(chatgptExport(DATA)), 'test');
   return { c, dir };
 }
 
@@ -68,7 +69,7 @@ test('vectors are saved next to the store, reused after a restart, made only for
   const again = createChats({ file: path.join(dir, 'chats.json'), embedder: fakeEmbedder({ calls }) });
   assert.equal(await again.embedPending(), 0, 'nothing new to embed');
   assert.deepEqual(again.vectorStatus(), { available: true, reason: '', passages: 8, embedded: 8, running: false });
-  again.add(parseClaudeExport([conv('new', 'Crash', '2026-06-01T10:00:00Z', 'My brother had a car accident')]), 'test');
+  again.add(parseChatGptExport(chatgptExport([conv('new', 'Crash', '2026-06-01T10:00:00Z', 'My brother had a car accident')])), 'test');
   assert.equal(await again.embedPending(), 1);
   again.forgetAll();
   assert.ok(!fs.existsSync(path.join(dir, 'chats.vectors.bin')));
@@ -90,7 +91,7 @@ test('retrieval on 1,000 messages stays under 150 ms, keywords and hybrid', asyn
     ...Array.from({ length: 10 }, (_, j) => Array.from({ length: 120 }, (_, k) => words[(i * 7 + j * 3 + k) % words.length]).join(' ') + '.')));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-speed-'));
   const c = createChats({ file: path.join(dir, 'chats.json'), embedder: fakeEmbedder() });
-  c.add(parseClaudeExport(many), 'test');
+  c.add(parseChatGptExport(chatgptExport(many)), 'test');
   assert.equal(c.stats().messages, 1000);
   await c.embedPending();
   await c.warm();
@@ -122,15 +123,15 @@ test('a chats ask puts the top 8 passages from hybrid search in the prompt and s
 
 test('topics: chats grouped by meaning, named by their words, one-offs on their own', async () => {
   const { c } = store(fakeEmbedder());
-  c.add(parseClaudeExport([conv('suv2', 'SUV pick', '2026-05-21T10:00:00Z', 'Find me a white Lexus SUV deal'), conv('book2', 'Book money', '2026-04-28T10:00:00Z', 'How would I make money from my novel as an author?')]), 'test');
+  c.add(parseChatGptExport(chatgptExport([conv('suv2', 'SUV pick', '2026-05-21T10:00:00Z', 'Find me a white Lexus SUV deal'), conv('book2', 'Book money', '2026-04-28T10:00:00Z', 'How would I make money from my novel as an author?')])), 'test');
   await c.embedPending();
   const m = topicMap(c.conversations, { vectorOf: (x) => c.conversationVector(x.id), target: 4 });
   assert.equal(m.method, 'meaning');
   const of = (id) => m.topics.findIndex((t) => t.conversations.some((x) => x.id === id));
-  assert.equal(of('claude:suv'), of('claude:suv2'));
-  assert.equal(of('claude:book'), of('claude:book2'));
-  assert.notEqual(of('claude:suv'), of('claude:book'));
-  const suv = m.topics[of('claude:suv')];
+  assert.equal(of('chatgpt:suv'), of('chatgpt:suv2'));
+  assert.equal(of('chatgpt:book'), of('chatgpt:book2'));
+  assert.notEqual(of('chatgpt:suv'), of('chatgpt:book'));
+  const suv = m.topics[of('chatgpt:suv')];
   assert.equal(suv.count, 2);
   assert.equal(suv.from, '2026-05-03');
   assert.equal(suv.to, '2026-05-21');

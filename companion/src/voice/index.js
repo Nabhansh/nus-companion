@@ -45,7 +45,7 @@ function sha256File(file) {
 // A download cut off part way (the PC shut down, the Wi-Fi dropped) picks up
 // where it stopped next time: the .part file is kept and the rest is asked for
 // with a Range header. Before 0.1.40 every try began again from zero, so on a
-// slow line Parakeet's 465 MB (fetched in the background 45 s after each start
+// slow connection could leave a voice archive incomplete across restarts
 // until it lands) could take a piece of every start and never finish. A server
 // that sends the whole file again (200, not 206) starts it over, a file that
 // ends short is never called finished, and the hash checked after it catches

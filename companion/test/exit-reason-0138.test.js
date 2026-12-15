@@ -102,7 +102,7 @@ test('the uninstaller: only on a real uninstall, the app once with --uninstalled
   assert.match(nsh, /\$\{GetOptions\} \$R8 "\/S" \$R9\n    \$\{if\} \$\{Errors\}/, 'never on a scripted silent uninstall');
   assert.match(nsh, /-ArgumentList '--uninstalled'/);
   assert.match(nsh, /WaitForExit\(8000\)\) \{ Stop-Process/);
-  assert.match(nsh, /ExecShell "open" "https:\/\/potlakai\.github\.io\/nus\/feedback\.html\?why=uninstall"/);
+  assert.match(nsh, /ExecShell "open" "https:\/\/github\.com\/Nabhansh\/nus-companion\/issues"/);
   assert.doesNotMatch(nsh, /install_id|installId/, 'nothing from this computer goes with the question');
 });
 

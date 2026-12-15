@@ -17,17 +17,15 @@
 const crypto = require('crypto');
 const { newer, parse } = require('./updates');
 
-const CHANNEL_URL = 'https://potlakai.github.io/nus/companion/channel.json';
+// Signed channel delivery stays dormant until a release build supplies both
+// its matching URL and signing keys. GitHub releases remain the update path.
+const CHANNEL_URL = null;
 // Public half of the signing key(s), SPKI DER in base64, by name. More than one
 // lets a new key be rolled in by a release before the old one is retired.
 const PUBLIC_KEYS = { 'nus-channel-2026-a': 'MCowBQYDK2VwAyEA0744sbI3IupENJUhNEM1qqB7WGzFL9pnYMaXADfYLsM=' };
-const INSTALLER_BASE = 'https://github.com/potlakai/nus-desktop/releases/download/';
-// The only places a message may link to, and a release page may be. No Nūs
-// domain of its own exists yet; add it here when it does.
-const LINK_RULES = [
-  { host: 'potlakai.github.io', prefix: '/nus' },
-  { host: 'github.com', prefix: '/potlakai/nus-desktop/releases' },
-];
+const INSTALLER_BASE = 'https://github.com/Nabhansh/nus-companion/releases/download/';
+// Signed messages may link only to this project's release pages.
+const LINK_RULES = [{ host: 'github.com', prefix: '/Nabhansh/nus-companion/releases' }];
 const DAY_MS = 86400000;
 const WEEK_MS = 7 * DAY_MS;
 const TIMEOUT_MS = 8000;
@@ -48,10 +46,13 @@ const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/;
 // computer. The release config has no such block, and a test asserts that.
 function channelConfig(pkg) {
   const b = (pkg && pkg.nusBuild) || {};
+  const enabled = typeof b.channelUrl === 'string' && /^https:\/\//.test(b.channelUrl) &&
+    b.channelKeys && typeof b.channelKeys === 'object' && Object.keys(b.channelKeys).length > 0;
   return {
-    url: b.channelUrl || CHANNEL_URL,
-    keys: b.channelKeys || PUBLIC_KEYS,
-    installerBase: b.installerBase || INSTALLER_BASE,
+    enabled: !!enabled,
+    url: enabled ? b.channelUrl : null,
+    keys: enabled ? b.channelKeys : {},
+    installerBase: enabled && b.installerBase ? b.installerBase : INSTALLER_BASE,
   };
 }
 
@@ -168,6 +169,7 @@ function createChannel({ current, store, cfg, fetchImpl = global.fetch, now = ()
   // Stored as already-checked data, so a later launch never re-reads the network
   // to know what it was told, and the stored copy is parsed again on read.
   function manifest() {
+    if (!cfg || !cfg.enabled) return null;
     const m = read().manifest;
     if (!m) return null;
     try { return parseManifest(m, cfg); } catch { return null; }
@@ -175,6 +177,7 @@ function createChannel({ current, store, cfg, fetchImpl = global.fetch, now = ()
 
   // One GET, no cookie, no version, no id: the file is the same for everyone.
   async function check(force = false) {
+    if (!cfg || !cfg.enabled) return { ok: false, fetched: false, disabled: true };
     const s = read();
     if (!force && s.checkedAt && now() - s.checkedAt < DAY_MS) return { ok: !!s.lastOk, fetched: false };
     try {

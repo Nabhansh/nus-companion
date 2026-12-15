@@ -102,7 +102,13 @@ test('the app, the build script and the installer agree', () => {
   assert.ok(want.length >= 40, 'the tour and the short replies: ' + want.length);
   assert.ok(!want.some((l) => /^Hi, /.test(l)), 'the greeting with a name is made on the person\'s computer');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.match(pkg.scripts['dist:companion'], /npm run setup:voice && npm run setup:fable && node scripts\/make-voice-lines\.js && electron-builder /, 'every build sets up voice and fable, then makes the lines, before packaging');
+  assert.match(pkg.scripts['prepare:companion'], /npm run setup:voice .*npm run setup:whisper .*npm run setup:embed .*npm run voice:lines .*npm run check:assets:companion/, 'Windows build provisions each model separately, makes lines, and checks all resources');
+  assert.match(pkg.scripts['dist:companion'], /^npm run prepare:companion && electron-builder --win /, 'the Windows target uses the local electron-builder executable through npm');
+  assert.equal(pkg.scripts['setup:voice'], 'node scripts/setup-voice.js', 'setup:voice provisions the Kokoro TTS model');
+  assert.equal(pkg.scripts['setup:whisper'], 'node scripts/setup-whisper.js', 'Whisper recognition assets have a separate setup command');
+  assert.equal(pkg.scripts['setup:win:tts-runtime'], 'node scripts/setup-win-tts-runtime.js', 'the Windows TTS addon is provisioned separately for Fedora cross-builds');
+  assert.equal(pkg.optionalDependencies['sherpa-onnx-win-x64'], '1.13.8', 'the Windows native TTS addon is a direct optional dependency for electron-builder');
+  assert.ok(pkg.devDependencies['electron-builder'], 'electron-builder is a project dependency');
   const cfg = fs.readFileSync(path.join(root, 'electron-builder.companion.config.js'), 'utf8');
   assert.match(cfg, /\{ from: 'vendor\/voice-lines', to: 'voice-lines', filter: \['\*\.wav', 'lines\.json'\] \}/);
 });

@@ -27,7 +27,7 @@
   <!-- The quick ask: one quiet line by the Knot. Click the Knot, type, Enter.
        Voice is optional; this is the everyday path. -->
   <div id="quick-ask" class="glass no-drag hidden" role="dialog" aria-label="Ask Nūs">
-    <textarea id="quick-input" placeholder="What do you need help with?" spellcheck="false" autocomplete="off"></textarea>
+    <input id="quick-input" type="text" placeholder="What do you need help with?" spellcheck="false" autocomplete="off" />
     <button id="quick-more" type="button" title="Open the full sheet" aria-label="Open the full sheet">&#8943;</button>
   </div>
   <!-- App hint: three words by the Knot when the front app has kept
@@ -160,10 +160,9 @@
       <div class="s-body">
         <div data-desktop-only id="nus-link-status" class="nus-link-status">Checking Nūs desktop context…</div>
 
-        <p class="s-note" data-standalone-only>Settings on the dashboard also has the live talk key, privacy choices, and speech model status.</p>
-        <label class="s-label">Gemini API key <span class="s-hint">free at aistudio.google.com/apikey · stored locally and encrypted</span></label>
-        <p class="s-note" data-desktop-only>Only needed for AI answers and listening: <b>"What should I do?" works with no key at all</b>, straight from your semester. One free Gemini key covers both answers and speech-to-text. Also settable in the desktop app under Settings, Companion AI key.</p>
-        <div class="s-field"><span>Gemini</span><input id="key-gemini" type="password" placeholder="AQ... or AIza..." autocomplete="off" /></div>
+        <label class="s-label">Groq API key <span class="s-hint">stored in secure application storage</span></label>
+        <p class="s-note">Nūs sends AI requests directly to Groq. Speech recognition and quick commands run locally.</p>
+        <div class="s-field"><span>Groq</span><input id="key-groq" type="password" autocomplete="off" /></div>
         <div class="s-field nus-share-field"><span>Smart answers <small>Off by default. On: every reply uses the slower, stronger model.</small></span><input id="smart-mode" type="checkbox" /></div>
         <div class="s-field nus-share-field"><span>Speak replies <small>Off by default. On: answers are read aloud with the system voice.</small></span><input id="speak-replies" type="checkbox" /></div>
 
@@ -176,16 +175,7 @@
         <div class="shortcut-hint" id="shortcut-hint" data-desktop-only>Click the shortcut, then press a new key combination.</div>
 
         <details class="s-more">
-          <summary>Use a different provider</summary>
-          <div class="s-seg" id="provider-seg">
-            <button data-provider="gemini">Gemini</button>
-            <button data-provider="openai">OpenAI</button>
-            <button data-provider="anthropic">Anthropic</button>
-            <button data-provider="nvidia">NVIDIA</button>
-          </div>
-          <div class="s-field"><span>OpenAI</span><input id="key-openai" type="password" placeholder="sk-..." autocomplete="off" /></div>
-          <div class="s-field"><span>Anthropic</span><input id="key-anthropic" type="password" placeholder="sk-ant-..." autocomplete="off" /></div>
-          <div class="s-field"><span>NVIDIA</span><input id="key-nvidia" type="password" placeholder="nvapi-..." autocomplete="off" /></div>
+          <summary>Groq models</summary>
           <label class="s-label">Models <span class="s-hint">fast = Smart off · smart = Smart on</span></label>
           <div class="s-field"><span>Fast</span><input id="model-fast" type="text" autocomplete="off" /></div>
           <div class="s-field"><span>Smart</span><input id="model-smart" type="text" autocomplete="off" /></div>
@@ -253,6 +243,7 @@
   <script src="play-fx.js?v=knot-day1"></script>
   <script src="play.js?v=knot-day1"></script>
   <script src="touch-forward.js?v=knot-day1"></script>
+  <script src="island-draft.js?v=knot-day1"></script>
   <script src="renderer.js?v=knot-day1"></script>
 </body>
 </html>

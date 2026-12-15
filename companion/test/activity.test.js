@@ -15,21 +15,21 @@ const NOW = new Date(2026, 9, 12, 15, 0, 0).getTime();
 const iso = (day, h, m = 0) => new Date(2026, 9, day, h, m, 0).toISOString();
 
 const ROWS = [
-  { at: iso(10, 9, 5), feature: 'guide', provider: 'gemini', model: 'gemini-3.6-flash', outcome: 'ok', ms: 3100, costUsd: 0.0004, note: 'click in Word' },
-  { at: iso(11, 22, 58), feature: 'hands', provider: 'claude (desktop)', model: '', outcome: 'step-failed', ms: 11812, costUsd: null, note: 'open Notepad and write my to-do list' },
-  { at: iso(12, 9, 30), feature: 'answer', provider: 'claude (desktop)', model: '', outcome: 'ok', ms: 2400, costUsd: null, note: 'no screen' },
-  { at: iso(12, 10, 0), feature: 'guide', provider: 'anthropic', model: 'claude-sonnet-5', outcome: 'explain', ms: 4200, costUsd: 0.0123, note: 'point in Chrome' },
-  { at: iso(12, 13, 45), feature: 'solve', provider: 'anthropic', model: 'claude-sonnet-5', outcome: 'error', ms: 61000, costUsd: 0.02, note: 'asked in firefox' },
-  { at: iso(12, 14, 59), feature: 'rewrite', provider: 'gemini', model: 'gemini-3.6-flash', outcome: 'ok', ms: 1800, note: 'friendly, replaced, WINWORD' },
+  { at: iso(10, 9, 5), feature: 'guide', provider: 'groq', model: 'llama-3.1-8b-instant', outcome: 'ok', ms: 3100, costUsd: 0.0004, note: 'click in Word' },
+  { at: iso(11, 22, 58), feature: 'hands', provider: 'groq', model: '', outcome: 'step-failed', ms: 11812, costUsd: null, note: 'open Notepad and write my to-do list' },
+  { at: iso(12, 9, 30), feature: 'answer', provider: 'groq', model: '', outcome: 'ok', ms: 2400, costUsd: null, note: 'no screen' },
+  { at: iso(12, 10, 0), feature: 'guide', provider: 'groq', model: 'llama-3.3-70b-versatile', outcome: 'explain', ms: 4200, costUsd: 0.0123, note: 'point in Chrome' },
+  { at: iso(12, 13, 45), feature: 'solve', provider: 'groq', model: 'llama-3.3-70b-versatile', outcome: 'error', ms: 61000, costUsd: 0.02, note: 'asked in firefox' },
+  { at: iso(12, 14, 59), feature: 'rewrite', provider: 'groq', model: 'llama-3.1-8b-instant', outcome: 'ok', ms: 1800, note: 'friendly, replaced, WINWORD' },
 ];
 
 test('the newest request comes first, every field in plain words', () => {
   const v = activityView(ROWS, { now: NOW });
   assert.equal(v.rows.length, 6);
-  assert.deepEqual(v.rows[0], { at: ROWS[5].at, when: 'Today, 2:59 PM', feature: 'Rewrite', outcome: 'Done', ok: true, seconds: '1.8 s', model: 'gemini-3.6-flash', cost: '', note: 'friendly, replaced, WINWORD' });
+  assert.deepEqual(v.rows[0], { at: ROWS[5].at, when: 'Today, 2:59 PM', feature: 'Rewrite', outcome: 'Done', ok: true, seconds: '1.8 s', model: 'llama-3.1-8b-instant', cost: '', note: 'friendly, replaced, WINWORD' });
   assert.equal(v.rows[1].feature, 'Homework help'); assert.equal(v.rows[1].outcome, 'Failed'); assert.equal(v.rows[1].ok, false); assert.equal(v.rows[1].cost, '$0.02'); assert.equal(v.rows[1].seconds, '61.0 s');
   assert.equal(v.rows[2].feature, 'Walkthrough'); assert.equal(v.rows[2].outcome, 'Answered in words'); assert.equal(v.rows[2].ok, true); assert.equal(v.rows[2].cost, '$0.01');
-  assert.equal(v.rows[3].feature, 'Answer'); assert.equal(v.rows[3].model, 'Claude Code', 'the brain is named when the row has no model');
+  assert.equal(v.rows[3].feature, 'Answer'); assert.equal(v.rows[3].model, 'Groq', 'the provider is named when the row has no model');
   assert.equal(v.rows[4].when, 'Yesterday, 10:58 PM'); assert.equal(v.rows[4].feature, 'Hands'); assert.equal(v.rows[4].outcome, 'A step did not work');
   assert.equal(v.rows[5].when, 'Oct 10, 9:05 AM'); assert.equal(v.rows[5].cost, '$0.0004', 'a fraction of a cent still shows');
   for (const r of v.rows) for (const k of ['when', 'feature', 'outcome', 'seconds', 'model', 'cost']) { assert.equal(typeof r[k], 'string'); assert.doesNotMatch(r[k], /[{}"]|—/, k); }
@@ -60,10 +60,10 @@ test('it reads the ledger file the Companion writes', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-activity-')), 'usage.jsonl');
   let t = NOW - 60000;
   const l = createLedger({ file, now: () => t });
-  l.record({ feature: 'hands', provider: 'claude (desktop)', outcome: 'ok', ms: 5000, note: 'open Notepad' });
+  l.record({ feature: 'hands', provider: 'groq', outcome: 'ok', ms: 5000, note: 'open Notepad' });
   fs.appendFileSync(file, '{broken\n');
   t += 1000;
-  l.record({ feature: 'page', provider: 'gemini', model: 'gemini-3.6-flash', outcome: 'ok', ms: 2500, note: 'summarize this page' });
+  l.record({ feature: 'page', provider: 'groq', model: 'llama-3.1-8b-instant', outcome: 'ok', ms: 2500, note: 'summarize this page' });
   const v = activityView(l.read(), { now: NOW });
   assert.deepEqual(v.rows.map((r) => r.feature), ['Read the page', 'Hands']);
   assert.equal(v.today.requests, 2);

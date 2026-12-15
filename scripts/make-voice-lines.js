@@ -13,7 +13,7 @@
 //   node scripts/make-voice-lines.js           make what is missing, drop what is no longer a line
 //   node scripts/make-voice-lines.js --check   exit 1 if any line is missing (makes nothing)
 //
-// Needs the voice on disk: npm run setup:voice. Runs before every dist:companion.
+// Needs the Kokoro TTS model on disk: npm run setup:voice. Runs before every dist:companion.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -33,7 +33,11 @@ async function main() {
   const voice = createVoice({ userData: scratch, settings: { get: () => ({}) }, log: () => {} });
   const st = voice.status();
   const v = voice.VOICES[st.voice];
-  if (!st.installed || !v || st.voice === 'system') { console.error('The voice is not on disk (vendor/voice). Run: npm run setup:fable'); process.exit(2); }
+  if (!st.installed || !v || st.voice === 'system') {
+    fs.rmSync(scratch, { recursive: true, force: true });
+    console.error('Fable TTS assets are missing or incomplete under vendor/voice. Run: npm run setup:voice');
+    process.exit(2);
+  }
   const key = voiceKeyOf(st.voice, v);
   const want = wantedLines();
   const names = new Map(want.map((l) => [fileName(key, l), l]));

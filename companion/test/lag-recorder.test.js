@@ -7,7 +7,6 @@ const path = require('path');
 const { createRecorder, createNoop } = require('../src/lag/recorder');
 const lag = require('../src/lag');
 const pageProbe = require('../src/lag/page-probe');
-const { parse, summarize } = require('../../scripts/lag-report.js');
 
 function rig(opts = {}) {
   const lines = []; let t = 1000000, h = 5000;
@@ -123,6 +122,7 @@ test('lag: on in a dev run, off in an install unless asked for', () => {
 test('lag: windows are named by their page', () => {
   assert.strictEqual(lag.windowName('file:///C:/app/companion/renderer/index.html'), 'overlay');
   assert.strictEqual(lag.windowName('file:///C:/app/companion/home/index.html'), 'dashboard');
+  assert.strictEqual(lag.windowName('file:///C:/app/companion/src/gate.html'), null);
   assert.strictEqual(lag.windowName('file:///C:/app/companion/renderer/touch-pad.html'), 'touchpad');
   assert.strictEqual(lag.windowName('https://example.com/'), null);
 });
@@ -133,21 +133,4 @@ test('lag: the page probe never asks for a frame of its own', () => {
   const own = body.replace(/window\.requestAnimationFrame = function[\s\S]*?\n  \};/, '');
   assert.ok(!/requestAnimationFrame\(/.test(own.replace('window.requestAnimationFrame.bind(window)', '')), 'only the wrapper touches requestAnimationFrame');
   assert.ok(/window\.__nusLag/.test(pageProbe.SOURCE) && /drain\(\)/.test(pageProbe.DRAIN));
-});
-
-test('lag report: a recording reads back as one row per state', () => {
-  const r = rig();
-  r.rec.emit('start', { version: 't', sampleMs: 5000, cpu: 'test' });
-  r.rec.tick(); r.wall(50 + 250); r.rec.tick();
-  r.rec.sample({ loop: { p50: 1, p99: 12, max: 260, mean: 2 }, cpu: { total: 20, list: [{ p: 'main', cpu: 4 }, { p: 'overlay', cpu: 16 }] },
-    win: { overlay: { rt: 1.2, fr: { n: 100, sum: 0, max: 120, b: [90, 5, 3, 1, 1, 0, 0] }, lt: { n: 1, sum: 60, max: 60 }, loaf: { n: 1, sum: 60, max: 60, blk: 10, top: [{ ms: 60, fn: 'tick', src: 'knot-engine.js', js: 40 }] }, ev: { n: 0, max: 0, delay: 0 } } } });
-  r.rec.channel('guide:state', { state: 'thinking' });
-  r.wall(5000);
-  r.rec.sample({ loop: { p50: 1, p99: 40, max: 90, mean: 3 }, cpu: { total: 50, list: [{ p: 'main', cpu: 10 }] }, win: {} });
-  const sum = summarize(parse(r.lines.map((l) => JSON.stringify(l)).join('\n') + '\n{"torn'));
-  const idle = sum.table.find((x) => x.state === 'idle'), thinking = sum.table.find((x) => x.state === 'thinking');
-  assert.strictEqual(idle.stalls, 1); assert.strictEqual(idle.stallMax, 250); assert.strictEqual(idle.loopMax, 260);
-  assert.strictEqual(idle.win.overlay.frames, 100); assert.strictEqual(idle.win.overlay.over34Pct, 5); assert.strictEqual(idle.win.overlay.over100, 1);
-  assert.strictEqual(idle.cpu.overlay, 16);
-  assert.strictEqual(thinking.loopP99, 40); assert.strictEqual(thinking.cpuTotal, 50);
 });

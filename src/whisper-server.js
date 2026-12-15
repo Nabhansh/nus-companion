@@ -6,7 +6,7 @@
 // (process start, DLLs, model load, then the decode); the same clip through a
 // resident whisper-server takes about 0.17 s (measured 2026-10-19, base.en q5_1,
 // 8 threads, -ac sized to the clip, release b4938). The server ships in the
-// same whisper.cpp release zip as whisper-cli (npm run setup:voice keeps it).
+// same whisper.cpp release zip as whisper-cli (npm run setup:whisper keeps it).
 //
 // - Listens on 127.0.0.1 only, on a free port, under a random request path
 //   prefix (so /health, /load and the index page are not at their bare routes)

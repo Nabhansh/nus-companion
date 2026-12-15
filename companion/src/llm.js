@@ -1,54 +1,19 @@
-	const DEBUG = false; // Set to false to disable debug logging
-const thinkingConfig = { thinkingBudget: 0 }; // Gemini Flash: off so the JSON budget is not eaten
-	// LLM factory: NVIDIA NIM behind one streaming interface.
-	// stream({ system, turns:[{role,text}], imageDataUrl, maxTokens, onToken }) -> Promise<fullText>
+const DEBUG = false; // Set to false to disable debug logging
+// LLM factory: Groq is the only external AI provider, reached directly (no
+// LiteLLM, no middleware). Groq's API is OpenAI-compatible, so the openai SDK
+// talks to https://api.groq.com/openai/v1 with `Authorization: Bearer <key>`.
+// stream({ system, turns:[{role,text}], imageDataUrl, maxTokens, onToken, signal }) -> Promise<fullText>
 
-	function stripDataUrl(dataUrl) {
-	  const m = /^data:(.+?);base64,(.*)$/s.exec(dataUrl || '');
-	  return m ? { mime: m[1], b64: m[2] } : null;
-	}
-
-	async function streamOpenAI({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, idleAfterTextMs, extra }) {
-	  if (idleAfterTextMs > 0) return streamUntilIdle({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, baseURL, signal, extra }, idleAfterTextMs);
-	  if (DEBUG) console.log('[DEBUG LLM] streamOpenAI called', { model, baseURL, hasImage: !!imageDataUrl, maxTokens });
-  const OpenAI = require('openai');
-  const client = new OpenAI({ apiKey, baseURL });
-  const messages = [{ role: 'system', content: system }];
-  turns.forEach((t, i) => {
-    const last = i === turns.length - 1;
-    if (last && imageDataUrl && t.role === 'user') {
-      messages.push({ role: 'user', content: [
-        { type: 'text', text: t.text },
-        { type: 'image_url', image_url: { url: imageDataUrl } }
-      ] });
-    } else {
-      messages.push({ role: t.role, content: t.text });
-    }
-  });
-  if (DEBUG) console.log('[DEBUG LLM] streamOpenAI sending request to OpenAI SDK with messages count:', messages.length);
-  try {
-    // signal: a stop (Esc, "stop") closes the stream instead of letting the
-    // reply run to completion.
-    const stream = await client.chat.completions.create({ ...(extra || {}), model, messages, stream: true, max_tokens: maxTokens }, signal ? { signal } : undefined);
-    let full = '';
-    for await (const part of stream) {
-      if (signal && signal.aborted) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; }
-      const d = part.choices && part.choices[0] && part.choices[0].delta && part.choices[0].delta.content;
-      if (d) { full += d; onToken(d); }
-    }
-    if (DEBUG) console.log('[DEBUG LLM] streamOpenAI finished successfully, total length:', full.length);
-    return full;
-  } catch (err) {
-    if (DEBUG) console.error('[DEBUG LLM] streamOpenAI error:', err);
-    throw err;
-  }
+function stripDataUrl(dataUrl) {
+  const m = /^data:(.+?);base64,(.*)$/s.exec(dataUrl || '');
+  return m ? { mime: m[1], b64: m[2] } : null;
 }
 
-// A reply that has reached the end of a sentence, a tag or a line. One that goes
-// quiet mid-word or mid-sentence ("Click ") gets one more idle window before it
-// is taken as it is, so a slow chunk is never cut short at the first pause.
-const LOOKS_FINISHED = /[.!?\ )"'`*:;’”…]\s*$|\n\s*$/;
-function streamUntilIdle(args, idleMs) {
+// idleAfterTextMs: once text has arrived, that long without a new token ends the
+// call with the text, so a provider that holds the connection open after the
+// last token does not leave the ask hanging.
+const LOOKS_FINISHED = /[.!?\])"'`*:;’”…]\s*$|\n\s*$/;
+function streamUntilIdle(args, idleMs, stream = streamGroqCompatible) {
   const inner = new AbortController();
   const outer = args.signal;
   let full = '', timer = null, idled = false, waitedOnce = false;
@@ -61,32 +26,93 @@ function streamUntilIdle(args, idleMs) {
   const arm = () => { clearTimeout(timer); timer = setTimeout(quiet, idleMs); if (timer.unref) timer.unref(); };
   const onToken = (d) => { full += d; arm(); if (args.onToken) args.onToken(d); };
   const done = () => { clearTimeout(timer); if (outer) outer.removeEventListener('abort', onAbort); };
-  return streamOpenAI({ ...args, signal: inner.signal, onToken }).then(
+  const { idleAfterTextMs: _drop, ...rest } = args;
+  return stream({ ...rest, signal: inner.signal, onToken }).then(
     (text) => { done(); if (outer && outer.aborted) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; } return idled ? full : text; },
     (err) => { done(); if (idled && !(outer && outer.aborted) && full) return full; throw err; });
 }
 
-// NVIDIA NIM is the sole AI answer provider. Models do not need a reasoning_effort override.
-// On a Mac each request's instructions also say it is a Mac (companion/src/computer-words.js).
-const { paramsWithComputer } = require('./computer-words');
-
-const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
-function nvidiaArgs(args) {
-  return { ...args, baseURL: NVIDIA_BASE_URL };
+// Groq's chat completions stream, OpenAI-shaped: delta.content per chunk.
+// The endpoint is pinned to Groq. Tests inject fetch without changing the URL.
+const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
+async function streamGroq({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, signal, fetchImpl }) {
+  if (DEBUG) console.log('[DEBUG LLM] streamGroq called', { model, baseURL: GROQ_BASE_URL, hasImage: !!imageDataUrl, maxTokens });
+  return streamGroqCompatible({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, signal, fetchImpl });
 }
 
-function createLLM(settings, opts = {}) {
-  // NVIDIA NIM is the sole AI answer provider; the person's own key from
-  // console.nvidia.com (or integrate.api.nvidia.com). Keys are per-user and
-  // stored encrypted via Electron safeStorage.
-  const provider = 'nvidia';
-  const keys = settings.apiKeys || {};
-  const apiKey = keys[provider];
-  const tier = settings.smart ? 'smart' : 'fast';
-  const model = (settings.models[provider] || {})[tier];
+// Groq's OpenAI-compatible chat completions stream.
+// idleAfterTextMs: once text has arrived, that long of silence ends the call,
+// so a stream that hangs after its text still finishes.
+async function streamGroqCompatible({ apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, signal, idleAfterTextMs, fetchImpl }) {
+  if (idleAfterTextMs > 0) { const { idleAfterTextMs: _drop, ...rest } = { apiKey, model, system, turns, imageDataUrl, maxTokens, onToken, signal, fetchImpl }; return streamUntilIdle(rest, idleAfterTextMs); }
+  if (DEBUG) console.log('[DEBUG LLM] Groq stream called', { model, hasImage: !!imageDataUrl, maxTokens });
+  const CompatibleClient = require('openai');
+  const client = new CompatibleClient({ apiKey, baseURL: GROQ_BASE_URL, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
+  const messages = [{ role: 'system', content: system }];
+  turns.forEach((t, i) => {
+    const last = i === turns.length - 1;
+    if (last && imageDataUrl && t.role === 'user') {
+      messages.push({ role: 'user', content: [
+        { type: 'text', text: t.text },
+        { type: 'image_url', image_url: { url: imageDataUrl } }
+      ] });
+    } else {
+      messages.push({ role: t.role, content: t.text });
+    }
+  });
+  if (DEBUG) console.log('[DEBUG LLM] Groq sending request with messages count:', messages.length);
+  try {
+    // signal: a stop (Esc, "stop") closes the stream instead of letting the reply run to completion.
+    const stream = await client.chat.completions.create({ model, messages, stream: true, max_tokens: maxTokens }, signal ? { signal } : undefined);
+    let full = '';
+    for await (const part of stream) {
+      if (signal && signal.aborted) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; }
+      const d = part.choices && part.choices[0] && part.choices[0].delta && part.choices[0].delta.content;
+      if (d) { full += d; onToken(d); }
+    }
+    if (DEBUG) console.log('[DEBUG LLM] Groq stream finished successfully, total length:', full.length);
+    return full;
+  } catch (err) {
+    if (DEBUG) console.error('[DEBUG LLM] Groq stream error:', err);
+    throw err;
+  }
+}
 
-  // Set to 4096 (effectively unlimited for a single response)
-  // since some SDKs like Anthropic require a maxTokens value.
+const { paramsWithComputer } = require('./computer-words');
+
+// A retry helper for transient provider failures (5xx / overloaded). Not a
+// provider integration; kept so existing busy-retry behaviour stays testable.
+const BUSY_RETRY_MS = 700;
+function isBusy(err) {
+  if (!err) return false;
+  const status = Number(err.status || err.code);
+  if (status === 502 || status === 503 || status === 504 || status === 529) return true;
+  return /\b50[234]\b|\b529\b|UNAVAILABLE|overloaded|high demand/i.test(String(err.message || err));
+}
+function withBusyRetry(fn, waitMs = BUSY_RETRY_MS) {
+  return async (args) => {
+    let said = false;
+    const heard = (cb) => (typeof cb === 'function' ? (t) => { said = true; return cb(t); } : cb);
+    const a = { ...args, onToken: heard(args.onToken), onDelta: heard(args.onDelta) };
+    const stopped = () => !!(args.signal && args.signal.aborted);
+    try { return await fn(a); } catch (err) {
+      if (said || stopped() || args.assignment || !isBusy(err)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      if (stopped()) throw err;
+      return fn(a);
+    }
+  };
+}
+
+// createLLM: Groq is the only AI provider. The stored Groq key answers.
+function createLLM(settings) {
+  const provider = 'groq';
+  const keys = settings.apiKeys || {};
+  const apiKey = keys.groq;
+  const tier = settings.smart ? 'smart' : 'fast';
+  const model = (settings.models && settings.models[provider] || {})[tier];
+
+  // Set to 4096 (effectively unlimited for a single response).
   const maxTokens = 4096;
 
   if (DEBUG) console.log('[DEBUG LLM] createLLM initialized:', { provider, model, isKeyPresent: !!apiKey, ready: !!apiKey && !!model });
@@ -97,64 +123,13 @@ function createLLM(settings, opts = {}) {
     async stream(params) {
       if (DEBUG) console.log('[DEBUG LLM] stream() invoked for provider:', provider);
       const args = { apiKey, model, maxTokens, ...paramsWithComputer(params) };
-      return streamOpenAI(nvidiaArgs(args));
+      return streamGroq(args);
+    },
+    async complete(params) {
+      const args = { apiKey, maxTokens: params.maxTokens || 512, ...paramsWithComputer(params), model: params.model || model, onToken: params.onToken || params.onDelta || (() => {}) };
+      return streamGroq(args);
     }
   };
 }
 
-// Busy detect: 503 or error with status 503/529 indicate the model is temporarily unavailable.
-function isBusy(error) {
-  if (!error) return false;
-  const msg = String(error);
-  const status = Number(error.status || error?.status);
-  if (status === 503 || status === 529) return true;
-  if (msg && /high demand|overloaded|rate limit|too many requests/.test(msg)) return true;
-  return false;
-}
-
-// Retry once after a busy error, but not if words have already reached the
-// person via onToken/onDelta callbacks (live 2026-12-09: tests 5/6/7).
-// Cancellation: if AbortSignal is aborted, do not retry.
-// Assignment lane: if args.assignment is true, do not retry on busy errors.
-function withBusyRetry(fn, maxRetries = 1) {
-  return async function (args = {}) {
-    let attempts = 0;
-    let callbackInvoked = false;
-    let lastError = null;
-    const signal = args.signal;
-    // If signal is already aborted before the first attempt, do not start it
-    if (signal && signal.aborted) {
-      throw new Error('Aborted by signal');
-    }
-    while (attempts < 1 + maxRetries) {
-      attempts++;
-      callbackInvoked = false;
-      // If assignment lane, do not retry on busy errors
-      const isAssignment = args.assignment === true;
-      try {
-        return await fn({ ...args, onToken: (...d) => { callbackInvoked = true; if (args.onToken) args.onToken(...d); }, onDelta: (...d) => { callbackInvoked = true; if (args.onDelta) args.onDelta(...d); } });
-      } catch (e) {
-        lastError = e;
-        // In assignment lane, do not retry on busy errors
-        if (isAssignment && isBusy(e)) {
-          throw e;
-        }
-        if (!isBusy(e)) throw e;
-        if (callbackInvoked) throw e;
-      }
-      if (callbackInvoked) throw e;
-      // If signal is aborted, do not retry (even on busy error)
-      if (signal && signal.aborted) {
-        if (lastError) throw lastError;
-        throw new Error('Aborted');
-      }
-      if (attempts < 1 + maxRetries) {
-        await new Promise((r) => setTimeout(r, 500));
-      }
-    }
-    // Exhausted all retries - throw the last busy error
-    if (lastError) throw lastError;
-  };
-}
-
-module.exports = { createLLM, streamOpenAI, nvidiaArgs, NVIDIA_BASE_URL, LOOKS_FINISHED, isBusy, withBusyRetry };
+module.exports = { createLLM, streamGroq, streamUntilIdle, GROQ_BASE_URL, LOOKS_FINISHED, withBusyRetry, isBusy, BUSY_RETRY_MS };

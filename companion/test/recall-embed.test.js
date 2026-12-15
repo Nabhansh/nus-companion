@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createTokenizer, basicTokens, createEmbedder, dot, DIM } = require('../src/recall/embed');
-const { createChats, parseClaudeExport } = require('../src/recall/chats');
+const { createChats, parseChatGptExport } = require('../src/recall/chats');
+const { chatgptExport } = require('./helpers/chatgpt-export');
 
 const VOCAB = ['[PAD]', '[UNK]', '[CLS]', '[SEP]', 'un', '##aff', '##able', 'hello', ',', 'world', '!', 'eigen', '##value', '##s', 'cafe'].join('\n');
 
@@ -27,7 +28,7 @@ test('missing model or runtime: not available, with a reason, and search falls b
   assert.equal(e.available(), false);
   assert.match(e.reason, /missing|not installed/);
   const chats = createChats({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-emb-')), 'c.json'), embedder: e });
-  chats.add(parseClaudeExport([{ uuid: 'a', name: 'Eigenvalues', created_at: '2026-01-01T00:00:00Z', chat_messages: [{ sender: 'human', text: 'what is an eigenvalue', created_at: '2026-01-01T00:00:00Z' }] }]), 't');
+  chats.add(parseChatGptExport(chatgptExport([{ uuid: 'a', name: 'Eigenvalues', created_at: '2026-01-01T00:00:00Z', chat_messages: [{ sender: 'human', text: 'what is an eigenvalue', created_at: '2026-01-01T00:00:00Z' }] }])), 't');
   assert.equal((await chats.hybridSearch('eigenvalue question'))[0].title, 'Eigenvalues');
   assert.equal(await chats.embedPending(), 0);
 });

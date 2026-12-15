@@ -200,7 +200,7 @@ test('2026-11-02: key up says nothing (the spoken "Mm." is retired); the intent 
 });
 
 test('key up says the neutral line before the last words are flushed or transcribed', () => {
-  const stop = main.slice(main.indexOf('async function pttStop('), main.indexOf('// Reflex first.'));
+  const stop = main.slice(main.indexOf('// The live words stay a moment longer'), main.indexOf('// -------- dictation:'));
   assert.ok(stop.indexOf('sayNeutral(heardText(ptt.lastPartial), keyUpAt)') > 0);
   assert.ok(stop.indexOf('sayNeutral(heardText(ptt.lastPartial), keyUpAt)') < stop.indexOf('getListener().flush()'));
   assert.ok(stop.indexOf('sayNeutral(null, keyUpAt)') > 0);
@@ -231,8 +231,8 @@ test('the ack goes out before the action, the model or the screen read', () => {
 test('a reflex ack is said before the volume key is pressed', async () => {
   const log = [];
   const probe = { request: async (op, p) => { log.push(op); if (op === 'fg') return { hwnd: 1 }; if (op === 'apps.list') return { apps: [] }; return { ok: true }; } };
-  const jev = { ready: () => true, async systemOne() { return { answers: { intent: { choice: 'volume_down', confidence: 0.9 }, addressed: { noul: 0.9 } }, ms: 5, model: 'fake' }; } };
-  const reflex = createReflex({ probe, shell: {}, jevClient: jev, onWillFire: (d) => log.push('ack:' + d.intent + ':' + d.final), spawnFn: () => ({ unref() {} }) });
+  const rules = { ready: () => true, async systemOne() { return { answers: { intent: { choice: 'volume_down', confidence: 0.9 }, addressed: { noul: 0.9 } }, ms: 5, model: 'fake' }; } };
+  const reflex = createReflex({ probe, shell: {}, rulesClient: rules, onWillFire: (d) => log.push('ack:' + d.intent + ':' + d.final), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
   await reflex.handle('turn it down', { final: true });
   assert.ok(log.indexOf('ack:volume_down:true') >= 0);
@@ -242,7 +242,7 @@ test('a reflex ack is said before the volume key is pressed', async () => {
 test('the usage ledger carries the ack time, and a spoken quick action gets its own row', () => {
   const ledger = main.slice(main.indexOf('function getLedger()'), main.indexOf('function guideSystemPrompt('));
   assert.match(ledger, /timings: Object\.assign\(\{\}, rec\.timings \|\| \{\}, \{ ack: a\.ms \}\)/);
-  assert.match(main, /getLedger\(\)\.record\(\{ feature: 'reflex', provider: 'rules', outcome: f\.ok \? 'ok' : 'error', ms: f\.totalMs, timings: \{ ack: a\.ms, first_speech: a\.ms, jev: f\.jevMs \}/);
+  assert.match(main, /getLedger\(\)\.record\(\{ feature: 'reflex', provider: 'rules', outcome: f\.ok \? 'ok' : 'error', ms: f\.totalMs, timings: \{ ack: a\.ms, first_speech: a\.ms, rules: f\.rulesMs \}/);
   const v = activityView([{ at: new Date().toISOString(), feature: 'reflex', outcome: 'ok', ms: 640, timings: { ack: 610, first_speech: 610 } }]);
   assert.equal(v.rows[0].feature, 'Quick action');
   assert.match(read('src', 'usage-ledger.js'), /ack: ms from the end of the person's words/);
