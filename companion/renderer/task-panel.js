@@ -82,7 +82,7 @@
       case 'review': return t.summary || 'Ready for you to look at.';
       case 'applied': return t.summary || 'Finished.';
       case 'failed': { const d = String((t.error && t.error.detail) || 'Something went wrong.'); return d.charAt(0).toUpperCase() + d.slice(1); }
-      case 'interrupted': return line ? 'Got as far as: ' + line : 'It stopped when Nūs closed.';
+      case 'interrupted': return line ? 'Got as far as: ' + line : 'It stopped when Madara closed.';
       case 'queued': return t.held ? 'Waiting for you to start it.' : 'After the one before it.';
       default: return '';
     }
@@ -131,7 +131,7 @@
   // A chord as the render words it: "Control+Alt" reads "Ctrl + Alt".
   function keyLabel(accel) {
     // On a Mac: Control, Command and Option (renderer/mac-words.js sets the flag).
-    const mac = typeof window !== 'undefined' && !!(window.NusMacWords && window.NusMacWords.mac);
+    const mac = typeof window !== 'undefined' && !!(window.MadaraMacWords && window.MadaraMacWords.mac);
     if (mac) return String(accel || 'Control+Alt+Space').split('+').map((k) => (k === 'CommandOrControl' ? 'Command' : k === 'Alt' ? 'Option' : k)).join(' + ');
     return String(accel || 'Control+Alt').split('+').map((k) => (k === 'Control' || k === 'CommandOrControl' ? 'Ctrl' : k)).join(' + ');
   }
@@ -361,5 +361,5 @@
 
   const api = { STATE_WORDS, GONE, VISIBLE, FINISHED_FOR_MS, FOLD_AFTER_MS, HOVER_OPEN_MS, HOVER_LEAVE_MS, presence, besideKnot, wordFor, listed, panelView, countLine, greeting, cardTitle, cardLine, progressOf, whatsLeft, actionsFor, keyLabel, create };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusTaskPanel = api;
+  else root.MadaraTaskPanel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

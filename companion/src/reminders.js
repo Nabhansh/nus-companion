@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const LEAD = '^\\s*(?:(?:hey|ok|okay|so|um|uh|please|nus|can you|could you|would you|will you|just|now|and)[\\s,]+)*';
+const LEAD = '^\\s*(?:(?:hey|ok|okay|so|um|uh|please|Madara|can you|could you|would you|will you|just|now|and)[\\s,]+)*';
 const NUM_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, 'twenty five': 25, 'twenty-five': 25, thirty: 30, forty: 40, 'forty five': 45, 'forty-five': 45, fifty: 50, sixty: 60, ninety: 90, couple: 2, 'a couple of': 2, few: 3, 'a few': 3 };
 const NUM = '(\\d+(?:\\.\\d+)?|a couple of|a few|twenty[- ]five|forty[- ]five|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|ninety)';
 const UNIT = '(seconds?|secs?|minutes?|mins?|hours?|hrs?)';
@@ -239,7 +239,7 @@ function createReminders({ file, now = () => Date.now(), setTimer = setTimeout, 
     }
     schedule();
   }
-  // At launch: a timer that ran out while Nūs was closed is dropped (it means
+  // At launch: a timer that ran out while Madara was closed is dropped (it means
   // nothing now); a reminder still fires, marked late.
   function start() {
     const t = now();

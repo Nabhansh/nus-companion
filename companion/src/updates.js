@@ -8,7 +8,7 @@
 // opens the release page in the browser, or runs the one-click update when the
 // signed channel file (channel.js) names an installer for that version. When the
 // channel file answered today, adopt() fills this in and GitHub is not asked.
-const REPO = 'Nabhansh/nus-companion';
+const REPO = 'Nabhansh/Madara-companion';
 const LIST_URL = 'https://api.github.com/repos/' + REPO + '/releases?per_page=20';
 const RELEASES_PAGE = 'https://github.com/' + REPO + '/releases';
 const TAG_RE = /^companion-v(\d+)\.(\d+)\.(\d+)$/;
@@ -50,7 +50,7 @@ function createUpdateCheck({ current, store, fetchImpl = global.fetch, now = () 
     const s = (store.get && store.get('updateCheck')) || {};
     if (!force && s.checkedAt && now() - s.checkedAt < DAY_MS) return state();
     try {
-      const res = await fetchImpl(LIST_URL, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'nus-companion/' + current }, signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined });
+      const res = await fetchImpl(LIST_URL, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Madara-companion/' + current }, signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined });
       if (!res.ok) throw new Error('github ' + res.status);
       const best = newestCompanion(await res.json());
       const next = { checkedAt: now(), version: best ? best.version : null, url: best ? best.url : null, publishedAt: best ? best.publishedAt : null, dismissed: s.dismissed || null };

@@ -140,7 +140,7 @@
       const v = panel.panelView([...tasks.values()], { now: now(), expanded: true });
       if (!v.cards.length) {
         // A Mac: Hands behind its switch and Accessibility, with a TextEdit example once it is on.
-        const mac = typeof window !== 'undefined' && window.NusMacWords && window.NusMacWords.mac;
+        const mac = typeof window !== 'undefined' && window.MadaraMacWords && window.MadaraMacWords.mac;
         const line = mac && state.settings && state.settings.hands === true
           ? 'Press ' + panel.keyLabel(state.accel) + ' and ask for something, like "open TextEdit and write my to-do list".'
           : mac
@@ -331,5 +331,5 @@
 
   const api = { ago, askRows, projectLine, wordOf, create, ASKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusDashHome = api;
+  else root.MadaraDashHome = api;
 })(typeof window !== 'undefined' ? window : globalThis);

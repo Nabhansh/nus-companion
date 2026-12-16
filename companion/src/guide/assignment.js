@@ -375,7 +375,7 @@ const rec = { at: this.d.now(), changeSeenAt: context.changeSeenAt || lookStarte
     let provider = '';
     try {
       const cap = o.cap || await this.d.capture();
-      if (!cap || !cap.dataUrl) { if (!o.auto) this.say('I could not read the screen. Allow screen capture for Nūs and try again.'); return; }
+      if (!cap || !cap.dataUrl) { if (!o.auto) this.say('I could not read the screen. Allow screen capture for Madara and try again.'); return; }
       let fg = null;
       try { fg = await this.d.foreground(); } catch (_) { fg = null; }
       const previous = this.view ? { problem: this.view.problem, steps: this.view.steps, answer: this.view.answer } : null;

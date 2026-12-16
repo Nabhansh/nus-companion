@@ -18,7 +18,7 @@ const P = require('../renderer/task-panel');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-panel-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-panel-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 12) { for (let i = 0; i < n; i++) await tick(); }
 const NOW = Date.parse('2026-11-02T18:00:00Z');
@@ -229,14 +229,14 @@ test('6. the panel unfolds, lists, opens one task, follows up, and Esc goes back
 test('7. built on the pill: one element, the same words and timing, no model call, no IPC of its own, nothing as markup', () => {
   const r = read('companion/renderer/renderer.js'), main = read('companion/index.js'), panel = read('companion/renderer/task-panel.js'), css = read('companion/renderer/styles.css');
   assert.equal((r.match(/islandEl = document\.createElement/g) || []).length, 1, 'no second pill');
-  assert.match(r, /window\.NusTaskPanel\.create\(\{\s*doc: document,\s*host: islandEl,/, 'it lives inside the pill');
+  assert.match(r, /window\.MadaraTaskPanel\.create\(\{\s*doc: document,\s*host: islandEl,/, 'it lives inside the pill');
   assert.match(r, /islandGrowTo\(taskPanel && taskPanel\.open \? ISLAND\.panel : heldWidth\(islandNaturalWidth\(\)\)\)/, 'through the pill\'s own move, so its timing');
   assert.match(read('companion/renderer/knot-spec.js'), /panel: 460,/);
   assert.match(r, /listening: 'Listening, release to send', transcribing: 'Thinking'/, 'its words unchanged');
   assert.match(r, /if \(islandOn && taskPanel && taskPanel\.available\(\)\) \{ taskPanel\.toggle\(\); return; \}/, 'the Knot in the pill unfolds it');
   assert.doesNotMatch(panel, /innerHTML|insertAdjacentHTML|outerHTML/, 'a task\'s words never go in as markup');
-  assert.doesNotMatch(panel, /nus\.|ipcRenderer|fetch\(|llm|complete\(/, 'no model and no channel of its own');
-  assert.match(r, /send: \(p\) => nus\.guideAsk\(p && p\.action === 'task-panel' \? \{ action: 'task-panel', open: !!p\.open \|\| !!\(knotMenu && knotMenu\.open\) \} : p\)/, 'its buttons go out on the Knot\'s channel');
+  assert.doesNotMatch(panel, /Madara\.|ipcRenderer|fetch\(|llm|complete\(/, 'no model and no channel of its own');
+  assert.match(r, /send: \(p\) => Madara\.guideAsk\(p && p\.action === 'task-panel' \? \{ action: 'task-panel', open: !!p\.open \|\| !!\(knotMenu && knotMenu\.open\) \} : p\)/, 'its buttons go out on the Knot\'s channel');
   assert.match(read('companion/renderer/index.html'), /<script src="task-panel\.js\?v=knot-day1"><\/script>/);
   assert.match(css, /#island \.tp \{[^}]*pointer-events: auto;/, 'the open list takes the mouse');
   assert.match(css, /#island \{\s*position: fixed; top: 8px;[^}]*pointer-events: none;/, 'the closed pill still never does');
@@ -274,7 +274,7 @@ test('the list opens only on a click: no task event unfolds it, whatever happens
   assert.match(opens[0], /^if \(islandOn && taskPanel && taskPanel\.available\(\)\) \{ taskPanel\.toggle\(\); return; \}/);
   assert.match(opens[1], /^if \(taskPanel && taskPanel\.available\(\)\) taskPanel\.toggle\(\);/);
   assert.match(opens[2], /addEventListener\('dblclick'/);
-  const tasksEvent = r.slice(r.indexOf("nus.on('tasks:event'"), r.indexOf('An open list folds once the pointer'));
+  const tasksEvent = r.slice(r.indexOf("Madara.on('tasks:event'"), r.indexOf('An open list folds once the pointer'));
   assert.ok(!/setOpen\(true\)|toggle\(\)/.test(tasksEvent), 'the event path opens nothing');
 });
 
@@ -309,7 +309,7 @@ test('an open list folds six seconds after the pointer left it, not while the pe
 test('the fold is wired: every cursor tick, and the pointer leaving the window', () => {
   const r = read('companion/renderer/renderer.js'), main = read('companion/index.js');
   assert.match(r, /if \(pillReady\) pointerTick\(x \/ z, y \/ z, handsMoving\);/);
-  assert.match(r, /nus\.on\('cursor:away', \(\) => \{ pointerAt = null; if \(pillReady\) pointerTick\(-1, -1\); \}\)/);
+  assert.match(r, /Madara\.on\('cursor:away', \(\) => \{ pointerAt = null; if \(pillReady\) pointerTick\(-1, -1\); \}\)/);
   assert.match(r, /holds: \(\) => taskPanel\.typing\(\) \|\| taskPanel\.waiting\(\)/);
   assert.match(main, /send\('cursor:away', \{\}\)/);
 });
@@ -365,16 +365,16 @@ test('the hover panel sits beside the Knot in whichever corner, on the screen', 
 
 test('the hover panel is the same panel: one implementation, its events, its mask, and no hover in the pill', () => {
   const r = read('companion/renderer/renderer.js'), main = read('companion/index.js'), css = read('companion/renderer/styles.css'), pill = read('companion/renderer/pill.css');
-  assert.equal((r.match(/window\.NusTaskPanel\.create\(/g) || []).length, 2, 'the pill and the free Knot');
+  assert.equal((r.match(/window\.MadaraTaskPanel\.create\(/g) || []).length, 2, 'the pill and the free Knot');
   assert.ok(!/tp-card|tp-greeting/.test(r), 'the page builds no cards of its own');
   assert.match(r, /if \(knotPanel\) knotPanel\.onEvent\(p\);/);
-  assert.match(r, /dwellMs: window\.NusTaskPanel\.HOVER_OPEN_MS/);
+  assert.match(r, /dwellMs: window\.MadaraTaskPanel\.HOVER_OPEN_MS/);
   assert.match(r, /return !islandOn && knotPanel\.available\(\)/, 'free only, and with something to show');
   assert.match(r, /!handsMoving && !!\(el && el\.closest && el\.closest\('#orb, #knot-panel'\)\)/, 'not on the Hands cursor');
   assert.match(r, /el\.closest\('#island\.live, #island \.tp, #knot-panel, #knot-menu'\)/, 'it takes the mouse');
   assert.match(r, /if \(p && p\.type === 'esc' && knotPanel && knotPanelBack\(\)\) return;/, 'Esc from any window');
   assert.match(r, /orbPointerType === 'touch' && knotPanel/, 'one tap on touch');
-  assert.match(r, /nus\.assignmentPainted\(\{ panel: rect \}\)/);
+  assert.match(r, /Madara\.assignmentPainted\(\{ panel: rect \}\)/);
   assert.match(main, /if \(p\.panel === null\) knotPanelRect = null;/);
   const masks = main.slice(main.indexOf('function overlayMasks('), main.indexOf('async function guideCapture('));
   assert.match(masks, /if \(knotPanelRect\) masks\.push\(/, 'masked out of what the model reads');
@@ -412,7 +412,7 @@ test('the free Knot panel opens with nothing listed and with the Task list off; 
   assert.equal(pill.open, false);
   const r = read('companion/renderer/renderer.js');
   assert.match(r, /host: knotPanelEl,\s*emptyOk: true,/, 'only the Knot panel');
-  assert.doesNotMatch(r.slice(r.indexOf('const taskPanel = window.NusTaskPanel'), r.indexOf('const knotPanelEl')), /emptyOk/);
+  assert.doesNotMatch(r.slice(r.indexOf('const taskPanel = window.MadaraTaskPanel'), r.indexOf('const knotPanelEl')), /emptyOk/);
   // On a touchscreen one tap with nothing listed stays the ask line.
   assert.match(r, /orbPointerType === 'touch' && knotPanel && \(knotPanel\.open \|\| \(knotPanel\.hasListed\(\) && knotPanelMayOpen\(\)\)\)/);
   // The page gets the name with the switch off, at load and when it goes off.

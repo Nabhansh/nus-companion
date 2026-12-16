@@ -10,8 +10,8 @@ function fakeApp(over = {}) {
   const calls = [];
   // The registry's Run key, as Electron's setLoginItemSettings treats it.
   const run = new Map(over.run || []);
-  let aumid = 'electron.app.Nus Companion';
-  const app = { isPackaged: true, getName: () => 'Nus Companion',
+  let aumid = 'electron.app.Madara Companion';
+  const app = { isPackaged: true, getName: () => 'Madara Companion',
     setAppUserModelId(id) { aumid = id; },
     setLoginItemSettings(s) {
       calls.push(s);
@@ -20,7 +20,7 @@ function fakeApp(over = {}) {
     }, ...over.app };
   return { app, calls, run };
 }
-const EXE = 'C:\\Users\\x\\AppData\\Local\\Programs\\nus-companion\\Nus Companion.exe';
+const EXE = 'C:\\Users\\x\\AppData\\Local\\Programs\\Madara-companion\\Madara Companion.exe';
 
 test('on: one item, under the appId, running this exe with --autostart', () => {
   const f = fakeApp();
@@ -33,13 +33,13 @@ test('the name does not follow the AppUserModelID: startup and a later yes write
   const f = fakeApp();
   const a = createAutostart({ app: f.app, platform: 'win32', execPath: EXE });
   a.apply(true);                                   // at startup, before the id is set
-  f.app.setAppUserModelId('com.nus.companion');
+  f.app.setAppUserModelId('com.Madara.companion');
   a.apply(true);                                   // the Knot's "yes", or the Settings switch
   assert.equal(f.run.size, 1);
 });
 
 test('the item 0.1.16 to 0.1.29 left under Electron\'s default name is removed', () => {
-  const both = [[legacyEntry('Nus Companion'), `"${EXE}" ${ARG}`], [ENTRY, `"${EXE}" ${ARG}`]];
+  const both = [[legacyEntry('Madara Companion'), `"${EXE}" ${ARG}`], [ENTRY, `"${EXE}" ${ARG}`]];
   const on = fakeApp({ run: both });
   createAutostart({ app: on.app, platform: 'win32', execPath: EXE }).apply(true);
   assert.deepEqual([...on.run.keys()], [ENTRY]);

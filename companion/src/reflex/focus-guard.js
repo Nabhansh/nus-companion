@@ -2,7 +2,7 @@
 // Word"). While it is on, a browser window whose title names a feed is brought
 // to the front and its tab closed with Ctrl+W, and the Knot says what it did.
 // When the condition ends it says so, and "ok let me back" reopens the feed it
-// last closed. While it is on, nothing Nūs opens goes back to a guarded site: the
+// last closed. While it is on, nothing Madara opens goes back to a guarded site: the
 // reflex layer, Hands and the task system ask refuse() or refuseAsk() first.
 //
 // Rules, all enforced here and tested:
@@ -147,7 +147,7 @@ function feedsNamed(phrase, feeds) {
   return out.length ? out : null;
 }
 
-const LEAD = '(?:(?:ok(?:ay)?|alright|hey|please|nus|knot|can you|could you|would you|just)[,.!]?\\s+)*';
+const LEAD = '(?:(?:ok(?:ay)?|alright|hey|please|Madara|knot|can you|could you|would you|just)[,.!]?\\s+)*';
 const START = new RegExp('^' + LEAD + '(?:keep me (?:off(?: of)?|away from|out of)|get me off(?: of)?|stay off(?: of)?|block|no more|no)\\s+(.+?)(?:\\s+(for|until|till|while)\\s+(.+?))?[.!?\\s]*$', 'i');
 const BACK = new RegExp('^' + LEAD + '(?:(?:ok|alright|fine|now)[,.]?\\s+)?(?:let me back(?: in| on)?(?:\\s+(?:on|to|into)\\s+[a-z ]{2,30})?|give (?:it|them) back|let me have (?:it|them) back|(?:stop|end|cancel|turn off) (?:the )?focus guard|focus guard off|i(?:\'m| am) done,? let me back)[.!?\\s]*$', 'i');
 

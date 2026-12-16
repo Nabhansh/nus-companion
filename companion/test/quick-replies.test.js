@@ -16,7 +16,7 @@ const root = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
 const main = read('index.js');
 const ui = read('renderer', 'renderer.js');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-lines-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-lines-'));
 // Half a second of a 24 kHz tone, as the voice worker would hand it back.
 function tone(n = 12000) { const b = Buffer.alloc(n * 2); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(8000 * Math.sin(i / 7)), i * 2); return { sampleRate: 24000, pcm: b, ms: 600, secs: n / 24000 }; }
 
@@ -34,7 +34,7 @@ test('the acknowledgements are the short lines from the plan, one per kind of as
 test('small talk gets one word back, and an ask after it still goes through', () => {
   const cases = [
     ['Thanks.', 'Anytime.', ''], ['thank you', 'Anytime.', ''], ['Thank you so much!', 'Happy to.', ''],
-    ['Good job.', 'Thanks.', ''], ['Good job Nūs', 'Thanks.', ''], ['Oh that was pretty fast. Good job.', 'Thanks.', ''],
+    ['Good job.', 'Thanks.', ''], ['Good job Madara', 'Thanks.', ''], ['Oh that was pretty fast. Good job.', 'Thanks.', ''],
     ['That was pretty good.', 'Thanks.', ''], ["You're the best", 'Thanks.', ''], ['Perfect.', 'Thanks.', ''], ['nice', 'Thanks.', ''],
     ['Perfect, thank you.', 'Anytime.', ''], ['great job on the outline', 'Thanks.', ''],
     ['Thanks, now open Word.', 'Anytime.', 'open Word.'], ['Nice, turn it down a bit', 'Thanks.', 'turn it down a bit'],
@@ -264,7 +264,7 @@ test('the reply after an ack queues behind it; without an ack a new reply still 
   const spoken = []; let cancels = 0;
   const ctx = { settings: { speakReplies: true }, pttHeld: false, voice: null, plainify: (t) => t, Date,
     SpeechSynthesisUtterance: function (t) { this.text = t; }, speechSynthesis: { cancel() { cancels++; }, speak: (u) => spoken.push(u) },
-    nus: { on() {} }, syncKnotUi() {}, setTimeout, clearTimeout };
+    Madara: { on() {} }, syncKnotUi() {}, setTimeout, clearTimeout };
   vm.runInNewContext(body, ctx);
   vm.runInNewContext('say("On it.", { restart: true, ack: true }); say("Opening Notepad.", { restart: true });', ctx);
   assert.deepEqual(spoken.map((u) => u.text), ['On it.'], 'the reply waits its turn');
@@ -299,7 +299,7 @@ test('"stop" and "I got it from here" cut the Knot off', () => {
   assert.match(route, /if \(classifyUtterance\(text\)\.kind === 'dismiss' && !\(assignment && assignment\.isOn\(\)\)\) \{ routeLog\('-> stop: "' \+ String\(text\)\.slice\(0, 60\) \+ '"'\); hushSpeech\('voice'\);/);
   assert.ok(route.indexOf("classifyUtterance(text).kind === 'dismiss'") < route.indexOf('r.handle(text'));
   assert.match(read('preload.js'), /'voice:hush'/);
-  assert.match(ui, /nus\.on\('voice:hush', \(\) => stopSpeaking\(\)\)/);
+  assert.match(ui, /Madara\.on\('voice:hush', \(\) => stopSpeaking\(\)\)/);
   // The talk key going down already stops the voice in the renderer.
   assert.match(ui, /if \(pttHeld\) \{ stopSpeaking\(\); startMic\(\); \}/);
 });
@@ -404,7 +404,7 @@ test('"circle it" rings the control the walkthrough points at, and only then', (
   const route = main.slice(main.indexOf('async function routeUtterance('), main.indexOf('function routeUtteranceSlow('));
   assert.match(route, /if \(CIRCLE_IT\.test\(String\(text\)\.trim\(\)\) && guidePointing\(\)\) \{ routeLog\('-> circle the pointed control'\); sayAck\('sure', source, heardAt\); send\('guide:circle', \{\}\); return; \}/);
   assert.match(read('preload.js'), /'guide:circle'/);
-  assert.match(ui, /nus\.on\('guide:circle', \(\) => \{ if \(!drawCircle\(\)\) showHint/);
+  assert.match(ui, /Madara\.on\('guide:circle', \(\) => \{ if \(!drawCircle\(\)\) showHint/);
   // A new step, or the end of the walkthrough, takes the ring away.
   assert.match(ui, /clearCircle\(\); lastTargetRect = rect;/);
   assert.match(ui, /setGuideState\(null\);\n    clearCircle\(\); lastTargetRect = null;/);

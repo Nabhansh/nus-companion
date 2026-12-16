@@ -6,7 +6,7 @@
 // (routines.js decline) and that pattern is never offered again.
 //
 // It learns only from the diary (src/diary.js): what the person did through
-// Nus. It never watches which windows are open and never reads the screen.
+// Madara. It never watches which windows are open and never reads the screen.
 //
 // Pure: the diary's entries and the clock are passed in.
 const { localDay } = require('../retention');

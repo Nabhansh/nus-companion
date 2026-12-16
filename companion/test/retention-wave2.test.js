@@ -8,7 +8,7 @@ const path = require('path');
 const { createRetention, DAY_MS, EXEMPT, TIPS } = require('../src/retention');
 
 function rig(t, group = 'on') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-ret2-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-ret2-'));
   const clock = { t };
   const r = createRetention({ file: path.join(dir, 'retention.json'), now: () => clock.t, nudgeGroup: () => group });
   return { r, clock, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
@@ -70,7 +70,7 @@ test('win-back: day 3 a tip for something not tried, day 7 the waiting project, 
   done();
 });
 
-test('win-back stays quiet for someone who keeps using Nus', () => {
+test('win-back stays quiet for someone who keeps using Madara', () => {
   const { r, clock, done } = rig(at(2026, 11, 2));
   for (let i = 0; i < 20; i++) { r.noteEngaged(); assert.equal(r.winback(), null); clock.t += DAY_MS; }
   done();

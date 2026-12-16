@@ -24,11 +24,11 @@ const DEFAULTS = {
   sparPath: '',
   // Read replies aloud. On for rehearsal, off during a real call.
   speakReplies: false,
-  // Explicit opt-in. When false, the Companion can show that Nūs is linked but
+  // Explicit opt-in. When false, the Companion can show that Madara is linked but
   // never sends the shared semester snapshot to an external model provider.
   shareMadaraContextWithProvider: false,
   // Explicit opt-in. When true, finished answers (and whether a screenshot was
-  // used) are appended to the local companion-events outbox for the Nūs desktop
+  // used) are appended to the local companion-events outbox for the Madara desktop
   // app to ingest. Never leaves the machine.
   reportToMadara: false,
   // assist = "What should I do?"; ptt = hold to talk to the Knot.
@@ -71,7 +71,7 @@ const DEFAULTS = {
   // the dashboard always shows. Off by default since 2026-11-03: a first recording
   // of the Knot showed nothing. The tour's screen sharing card offers the switch.
   hideFromCapture: false,
-  // Messages from Nūs (companion/src/channel.js): the Knot saying a new version is
+  // Messages from Madara (companion/src/channel.js): the Knot saying a new version is
   // ready, and short notes from the signed channel file, at most one a day. Off
   // keeps the bubble quiet; the dashboard card still shows a new version.
   channelMessages: true,
@@ -112,6 +112,10 @@ const DEFAULTS = {
   // Hands (companion/src/hands): the Knot clicks, types and opens things when
   // asked to do something. Off until the Home switch turns it on.
   hands: false,
+  // Wake word ("Madara"): the mic stays open and the assistant wakes when it
+  // hears its name. Explicit opt-in; off until Settings turns it on. Windows
+  // microphone permission is required and is asked for at first enable.
+  wakeWord: false,
   // The task system (companion/src/tasks): a Hands ask becomes a task with a
   // journal, a supervisor and the task list in the pill. Off until the Home
   // switch or Madara_TASKS=1 turns it on; off, the routing is as it always was.
@@ -194,7 +198,7 @@ function reason(e) { return e instanceof SyntaxError ? 'not valid JSON' : String
 
 // Where the vault lives. Auto-discovery of briefing packs is a dev-machine
 // convenience and ONLY runs when a vault is set explicitly: a user who
-// downloads Nūs must never inherit someone else's personal briefing.
+// downloads Madara must never inherit someone else's personal briefing.
 const VAULT = process.env[['JAR', 'VIS_VAULT'].join('')] || process.env.Madara_JARVIS_VAULT || null;
 
 /** Newest briefings/<slug>/ that has both a pack.md and a spar.md. */

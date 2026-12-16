@@ -15,7 +15,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const DAY = 24 * 3600 * 1000;
 
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-contact-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-contact-'));
   const clock = { t: opts.t || new Date(2026, 10, 12, 10, 0, 0).getTime() };
   const posts = [];
   const net = { status: opts.status === undefined ? 200 : opts.status };
@@ -72,7 +72,7 @@ test('an address is checked the way the site and the server check it', () => {
 });
 
 test('any normal address is accepted, and no email box asks for a school one', () => {
-  for (const ok of ['sam@gmail.com', 'sam.lee+nus@outlook.com', 'sam@proton.me', 'sam@mail.example.co.uk', 'sam@school.edu']) assert.equal(cleanEmail(ok), ok, ok);
+  for (const ok of ['sam@gmail.com', 'sam.lee+Madara@outlook.com', 'sam@proton.me', 'sam@mail.example.co.uk', 'sam@school.edu']) assert.equal(cleanEmail(ok), ok, ok);
   // Every word the update card and the Knot show, and every email box the dashboard draws.
   for (const [key, text] of Object.entries(WORDS)) assert.doesNotMatch(String(text), /\.edu\b|school|student|universit|college/i, key);
   const home = read('companion/home/index.html');
@@ -173,14 +173,14 @@ test('wiring: after a win, inside the pop-up budget, never in the tour, never to
   assert.doesNotMatch(give, /routeLog|console\.log/, 'the address is never logged');
   // The renderer sends it as an address, not as an ask.
   const renderer = read('companion/renderer/renderer.js');
-  assert.match(renderer, /if \(address\) \{ closeQuickAsk\(\); if \(text && nus\.guideAsk\) nus\.guideAsk\(\{ text, source: 'typed', contact: true \}\); return; \}/);
+  assert.match(renderer, /if \(address\) \{ closeQuickAsk\(\); if \(text && Madara\.guideAsk\) Madara\.guideAsk\(\{ text, source: 'typed', contact: true \}\); return; \}/);
   // The dashboard card and its three calls.
   const main = read('src/main-companion.js');
   for (const ch of ["'home:contact:status'", "'home:contact:give'", "'home:contact:decline'"]) assert.ok(main.includes(ch), ch);
   const preload = read('companion/home/preload.js');
   assert.match(preload, /contactStatus: \(\) => invoke\('contact:status'\), contactGive: email => invoke\('contact:give', email\), contactDecline: \(\) => invoke\('contact:decline'\)/);
   const html = read('companion/home/index.html');
-  assert.match(html, /<section id="contact-card" class="glass card" aria-label="News from Nūs" hidden>/);
+  assert.match(html, /<section id="contact-card" class="glass card" aria-label="News from Madara" hidden>/);
   assert.match(html, /<input id="contact-email" type="email" maxlength="200"/);
   assert.equal((html.match(/id="contact-/g) || []).length, 8, 'one field, two buttons, the words, a note');
 });

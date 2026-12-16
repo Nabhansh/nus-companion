@@ -29,6 +29,13 @@ const INTENTS = {
   mute: 'Mute or unmute the sound',
   play_pause: 'Play, pause, or resume media',
   screenshot: 'Take a screenshot of the screen',
+  switch_window: 'Switch to the previous or next window (Alt+Tab)',
+  lock_workstation: 'Lock the computer (Windows + L)',
+  shutdown: 'Shut down Windows',
+  restart: 'Restart Windows',
+  create_folder: 'Create a new folder on the desktop',
+  empty_recycle_bin: 'Empty the recycle bin',
+  delete_file: 'Delete a named file',
   brief: 'Ask what is on my plate, my day, my priorities, or my agenda',
   run_routine: 'Run, replay, or repeat a saved routine (run my routine, do my routine, do that again)',
   remember_note: 'Save a note or reminder for later (add a note, remember that, remind me)',
@@ -111,7 +118,7 @@ function words(text) {
   return String(text || '').split(/\s+/).map((w) => w.trim()).filter(Boolean).slice(0, POLICY.maxWords);
 }
 
-// "x dot com", "nus dot ai": spoken domains are exact, so code reads them.
+// "x dot com", "Madara dot ai": spoken domains are exact, so code reads them.
 function spokenDomain(text) {
   const m = /\b([a-z0-9][a-z0-9-]{0,40})\s+dot\s+(com|org|net|ai|io|dev|app|co|edu|gov)\b/i.exec(String(text || ''));
   if (m) return 'https://' + m[1].toLowerCase() + '.' + m[2].toLowerCase();
@@ -252,7 +259,7 @@ const tidy = (t) => String(t || '').replace(/^["'“”:,\s]+|["'“”.,!?\s]+$
 function slotText(ws, answers, minConf, intent, clause) {
   const text = String(clause || ws.join(' '));
   // A clause that opens "type ..." is its own text to the end: "type my app is
-  // called Nūs" types all of it, where the "called" rule below would keep "Nūs".
+  // called Madara" types all of it, where the "called" rule below would keep "Madara".
   if (intent === 'type_text') {
     const typed = typePayload(text);
     if (typed != null) return typed;

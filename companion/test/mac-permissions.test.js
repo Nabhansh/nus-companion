@@ -1,5 +1,5 @@
 'use strict';
-// The Mac's permissions card (2026-12-01): the permissions Nus needs, asked and turned on during
+// The Mac's permissions card (2026-12-01): the permissions Madara needs, asked and turned on during
 // onboarding. Seeing the screen and hearing the talk key, asked together right after
 // the hello, live while the card is up, and from the tray any time after. Windows never sees it.
 const { test } = require('node:test');
@@ -85,7 +85,7 @@ test('main: Allow asks macOS, or opens the right pane of System Settings; the ca
   assert.match(main, /screen: 'x-apple\.systempreferences:com\.apple\.preference\.security\?Privacy_ScreenCapture',\s*microphone: 'x-apple\.systempreferences:com\.apple\.preference\.security\?Privacy_Microphone',/);
   const ask = main.slice(main.indexOf('async function tourPermAsk(which)'), main.indexOf('function tourPermsRestart()'));
   assert.match(ask, /if \(which === 'microphone' && before === 'not-determined'\) \{\s*try \{ await require\('electron'\)\.systemPreferences\.askForMediaAccess\('microphone'\);/);
-  assert.match(ask, /desktopCapturer\.getSources\(\{ types: \['screen'\], thumbnailSize: \{ width: 1, height: 1 \} \}\)/, 'looking once puts Nus in the Screen Recording list');
+  assert.match(ask, /desktopCapturer\.getSources\(\{ types: \['screen'\], thumbnailSize: \{ width: 1, height: 1 \} \}\)/, 'looking once puts Madara in the Screen Recording list');
   assert.match(ask, /if \(macPermStatus\(\)\[which\] !== 'granted'\) shell\.openExternal\(PERM_PANES\[which\]\)/);
   assert.match(main, /T\.permsTimer = setInterval\(\(\) => \{\s*if \(tour !== T \|\| !T\.perms\) \{ clearInterval\(T\.permsTimer\); return; \}/, 'live, and only while the card is up');
   assert.match(main, /\}, 1000\);/);
@@ -105,7 +105,7 @@ test('restart: the tour carries on at the next launch, and the tray opens the ca
   assert.match(main, /if \(\(action === 'tour-skip' \|\| action === 'tour-finish'\) && tour\.permsOnly\) \{ tourPermsClose\(\); return; \}/, 'from the tray, closing it never ends the tour');
 });
 
-test('main: the first screen Allow of a run clears Nus\'s own old switch, then asks; the ask outlives the restart', () => {
+test('main: the first screen Allow of a run clears Madara\'s own old switch, then asks; the ask outlives the restart', () => {
   const main = read('companion/index.js');
   const reset = main.slice(main.indexOf('function macScreenReset()'), main.indexOf('function tourPermsView(T)'));
   assert.ok(reset.length > 0);

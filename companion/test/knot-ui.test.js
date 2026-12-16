@@ -9,10 +9,10 @@ const html = fs.readFileSync(path.join(root, 'renderer', 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'renderer', 'styles.css'), 'utf8');
 const js = fs.readFileSync(path.join(root, 'renderer', 'renderer.js'), 'utf8');
 
-test('the persistent companion mark is the animated Nūs Knot', () => {
-  assert.match(html, /class="nus-knot"/);
+test('the persistent companion mark is the animated Madara Knot', () => {
+  assert.match(html, /class="Madara-knot"/);
   assert.match(html, /id="knot-bloom"/);
-  assert.doesNotMatch(html, /nus-statue-mark\.png/);
+  assert.doesNotMatch(html, /Madara-statue-mark\.png/);
   assert.match(css, /@keyframes knotFlow/);
   assert.match(css, /@keyframes knotBreathe/);
 });
@@ -46,7 +46,7 @@ test('the Knot remains wired to live companion state and commands', () => {
 
 test('guide runs keyless and the daily line speaks first', () => {
   assert.match(js, /KEYLESS_MODES/, 'keyless modes skip the provider preflight');
-  assert.match(js, /nus\.on\('daily:line'/, 'the renderer receives the daily line');
+  assert.match(js, /Madara\.on\('daily:line'/, 'the renderer receives the daily line');
   assert.match(html, /id="daily-line"/);
   assert.match(js, /#daily-line/, 'the daily line is clickable through the overlay');
 });
@@ -272,7 +272,7 @@ function forwardRig({ target = 'orb', zoom = 1 } = {}) {
   let clock = 0;
   const Ev = function (type, init) { return Object.assign({ type }, init); };
   const doc = { elementFromPoint: (x, y) => (target ? Object.assign(nodes[target], { hit: [x, y] }) : null) };
-  const f = globalThis.NusTouchForward.create({ doc, view: { PointerEvent: Ev, MouseEvent: Ev }, zoom: () => zoom, now: () => clock });
+  const f = globalThis.MadaraTouchForward.create({ doc, view: { PointerEvent: Ev, MouseEvent: Ev }, zoom: () => zoom, now: () => clock });
   const ev = (type, x, y, extra) => Object.assign({ type, x, y, id: 7, kind: 'touch', button: 0 }, extra || {});
   return { f, seen, nodes, ev, types: () => seen.map((s) => s.type), advance: (ms) => { clock += ms; } };
 }
@@ -322,7 +322,7 @@ test('forwarded: a tap on a text field focuses it', () => {
 test('the rects are what shows and takes the mouse, in window DIPs', () => {
   const box = (left, top, width, height) => ({ getBoundingClientRect: () => ({ left, top, width, height }) });
   const els = [Object.assign(box(10, 20, 30, 40), { st: {} }), Object.assign(box(1, 1, 9, 9), { st: { display: 'none' } }), Object.assign(box(1, 1, 9, 9), { st: { visibility: 'hidden' } }), Object.assign(box(1, 1, 9, 9), { st: { pointerEvents: 'none' } }), Object.assign(box(1, 1, 0, 9), { st: {} })];
-  const rects = globalThis.NusTouchForward.rectsOf({ querySelectorAll: () => els }, { getComputedStyle: (e) => e.st }, 'x', 1.2);
+  const rects = globalThis.MadaraTouchForward.rectsOf({ querySelectorAll: () => els }, { getComputedStyle: (e) => e.st }, 'x', 1.2);
   assert.deepEqual(rects, [{ x: 12, y: 24, width: 36, height: 48 }]);
 });
 
@@ -332,10 +332,10 @@ test('touch pad wiring: same controls as the hit test, in the page, in main, bef
   const hit = js.match(/el\.closest\('(#knot-shell[^']+)'\) \|\| overPillAt/)[1].split(', ').concat(js.match(/el\.closest\('(#island\.live[^']+)'\)/)[1].split(', '));
   const list = js.match(/const TOUCH_CONTROLS = '([^']+)'/)[1].split(', ');
   for (const s of hit) assert.ok(list.includes(s), s + ' is a control the pad must cover');
-  assert.match(js, /if \(navigator\.maxTouchPoints > 0 && nus\.touchPadRects && window\.NusTouchForward\)/, 'nothing runs without a touchscreen');
-  assert.match(js, /setIgnore\(fingerInUse \? !modalOpen\(\) : !overUIAt\(x \/ z, y \/ z\)\);/);
-  assert.match(js, /if \(!fingerInUse\) setIgnore\(!overUIAt\(e\.clientX, e\.clientY\)\);/);
-  assert.match(main, /process\.platform === 'win32' && process\.env\.NUS_NO_TOUCH_PAD !== '1'/);
+  assert.match(js, /if \(navigator\.maxTouchPoints > 0 && Madara\.touchPadRects && window\.MadaraTouchForward\)/, 'nothing runs without a touchscreen');
+  assert.match(js, /setIgnore\(fingerIMadarae \? !modalOpen\(\) : !overUIAt\(x \/ z, y \/ z\)\);/);
+  assert.match(js, /if \(!fingerIMadarae\) setIgnore\(!overUIAt\(e\.clientX, e\.clientY\)\);/);
+  assert.match(main, /process\.platform === 'win32' && process\.env\.Madara_NO_TOUCH_PAD !== '1'/);
   assert.match(main, /topmost: \(hwnd\) => \(probeReady\(\) \? probe\.request\('win\.topmost', \{ hwnd \}, 1500\) : null\)/);
   assert.match(main, /allowed: !\(agent && agent\.active\(\) && !agent\.asking\(\)\) && handsMouseOps === 0/, 'it stands aside exactly when the overlay does');
   assert.ok(main.indexOf('touchPad.tick(') < main.indexOf("if (!win || win.isDestroyed() || !win.isVisible()) return;\n    if (++topmostTick"), 'a hidden overlay still reaches the pad, which hides');
@@ -374,7 +374,7 @@ function releaseRig(over = {}) {
   const ctx = Object.assign({
     quickOpen: false, modalOpen: () => false, isShown: () => false, tourEl: {}, knotMenu: { open: false },
     document: { activeElement: { matches: () => false }, hasFocus: () => true },
-    nus: { releaseKeys: () => sent.push('release') },
+    Madara: { releaseKeys: () => sent.push('release') },
     setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout: (id) => { if (id) timers[id - 1] = null; },
   }, over);
   vm.runInNewContext(body, ctx);

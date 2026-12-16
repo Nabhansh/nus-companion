@@ -13,7 +13,7 @@ const STOP = new Set(('a an and are as at be been but by can could did do does d
 // questions only, so the query focuses on the subject.
 const ASK_STOP = new Set(('about across all any ask asked ai chat chats chatgpt gpt conversation conversations tell told '
   + 'say said know show give find look week month year today yesterday last ago working work worked thing things stuff something '
-  + 'vault note notes file files please nus nūs two both these those merge combine compare gap between talk talked talking '
+  + 'vault note notes file files please Madara madara two both these those merge combine compare gap between talk talked talking '
   + 'remember recall search mention mentioned ever before').split(/\s+/));
 
 // Words worth matching: lowercase, accents folded, short and common words gone,

@@ -11,7 +11,7 @@
 //   Miss     it lands on the floor without going in. The streak ends.
 //   Levels   every 3 makes the hoop moves; from level 3 it drifts, from 5 it bobs.
 // (Three games were built first, toss, hoop and tag, then ruled down to this one.
-// The others are in ventures/nus/promo/play-1116/three-games.patch.)
+// The others are in ventures/Madara/promo/play-1116/three-games.patch.)
 //
 // The host (renderer.js) owns the Knot's layout, the mouse and the rule that a
 // task always wins: any ask, the hotkey, a guide step or a state change calls
@@ -394,5 +394,5 @@
 
   const api = { create, stepBall, stepHoop, hoopParts, assistPull, throwOf, pointsFor, levelOf, motionFor, stepSpring };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusPlay = api;
+  else root.MadaraPlay = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,9 +34,9 @@ function fixture() {
   const window = { innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1, location: { search: '' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
   const ctx = { window, performance: { now: () => now }, getComputedStyle: () => ({ getPropertyValue: () => '#7890ff' }), requestAnimationFrame: (fn) => { frames.set(++seq, fn); return seq; }, cancelAnimationFrame: (id) => frames.delete(id), Math, Number, Object, Array, String, Error, TypeError, Float64Array };
   vm.runInNewContext(specSrc, ctx); vm.runInNewContext(engineSrc, ctx);
-  const e = window.NusKnotEngine.mount({ body, thread, hooks: { place: (p) => { pos.x = p.x; pos.y = p.y; } } });
+  const e = window.MadaraKnotEngine.mount({ body, thread, hooks: { place: (p) => { pos.x = p.x; pos.y = p.y; } } });
   const run = (ms) => { for (let t = 0; t < ms; t += 1000 / 60) { now += 1000 / 60; const batch = [...frames.values()]; frames.clear(); batch.forEach((fn) => fn(now)); } };
-  return { e, knot: e.knot, thread: e.thread, seen, run, spec: window.NusKnotSpec };
+  return { e, knot: e.knot, thread: e.thread, seen, run, spec: window.MadaraKnotSpec };
 }
 
 function assertWhite(seen, label) {

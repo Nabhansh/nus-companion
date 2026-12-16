@@ -38,8 +38,8 @@ function fixture(o = {}) {
   const window = { innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1, location: { search: '' }, matchMedia: () => ({ matches: !!o.reduced, addEventListener() {}, removeEventListener() {} }), addEventListener: (n, f) => { listeners[n] = f; }, removeEventListener() {} };
   const ctx = { window, performance: { now: () => now }, getComputedStyle: () => ({ getPropertyValue: () => '#7890ff' }), requestAnimationFrame: (fn) => { frames.set(++seq, fn); return seq; }, cancelAnimationFrame: (id) => frames.delete(id), Math, Number, Object, Array, String, Error, TypeError };
   vm.runInNewContext(specSrc, ctx); vm.runInNewContext(engineSrc, ctx);
-  const spec = window.NusKnotSpec;
-  const engine = window.NusKnotEngine.mount({ body, thread, hooks: {
+  const spec = window.MadaraKnotSpec;
+  const engine = window.MadaraKnotEngine.mount({ body, thread, hooks: {
     onArrive: () => calls.push('arrive'), onRewound: () => calls.push('rewound'), onGestureEnd: (n) => calls.push('end:' + n),
     cue: (n) => calls.push('cue:' + n), place: (p, final) => { pos.x = p.x; pos.y = p.y; places.push(final ? 'final' : 'move'); },
   } });

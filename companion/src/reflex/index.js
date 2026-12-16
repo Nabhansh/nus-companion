@@ -25,7 +25,7 @@ const { createWarm } = require('../guide/assignment-watch');
 // model: such a clause is never cut at a command verb, and a caller that knows
 // the words were meant for it (typed, or spoken with the talk key held) may
 // start reading the screen before a route is chosen.
-const GUIDE_OPEN = /^(?:(?:hey|ok|okay|so|um|uh|please|nus|nus|can you|could you|would you)[\s,]+)*(?:how (?:do|can|would|should) (?:i|you|we)|how to|help me|show me|where is|where's|where are|where do i|where can i|walk me through|point (?:at|to|me to)|guide me|teach me)\b/i;
+const GUIDE_OPEN = /^(?:(?:hey|ok|okay|so|um|uh|please|Madara|Madara|can you|could you|would you)[\s,]+)*(?:how (?:do|can|would|should) (?:i|you|we)|how to|help me|show me|where is|where's|where are|where do i|where can i|walk me through|point (?:at|to|me to)|guide me|teach me)\b/i;
 function opensLikeGuideAsk(text) { return GUIDE_OPEN.test(String(text || '').trim()); }
 
 function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, onWillFire, onBrain, onVerb, onSpeak, onIntent, rulesClient, spawnFn, routinesFile, onOffer, onOfferClosed, offerDelayMs, onUnavailable, onFocusGuard, refuseSite, onStep, rules = true, launchApp, openIn, isBrowser }) {
@@ -93,7 +93,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     warmRules();
   }
 
-  function enabled() { return client.ready() && process.env.NUS_REFLEX !== '0'; }
+  function enabled() { return client.ready() && process.env.Madara_REFLEX !== '0'; }
 
   async function decideClause(clause, final, keyed) {
     const key = (final ? 'F|' : 'P|') + (keyed ? 'K|' : '') + clause.toLowerCase();
@@ -262,7 +262,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     return result;
   }
 
-  // People pause after the verb: "type ... hello from Nūs", "and search ...
+  // People pause after the verb: "type ... hello from Madara", "and search ...
   // Norbert Wiener" (live 2026-09-21). The listener ends a segment at the pause,
   // so the verb arrives alone. A verb with nothing after it is held for a few
   // seconds and glued to the front of whatever is said next.
@@ -344,7 +344,7 @@ function createReflex({ probe, hands, shell, log, vaultDir, notesFile, onFire, o
     return out;
   }
 
-  // whisper often drops the comma: "create a new note type hello from nus"
+  // whisper often drops the comma: "create a new note type hello from Madara"
   // arrives as one clause. Code proposes a cut before a command verb; the cut is
   // kept only if local rules say the part before it is a complete action of its own
   // that carries no free text. So "search how to type faster" stays whole (its

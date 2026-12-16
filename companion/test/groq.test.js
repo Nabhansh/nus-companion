@@ -43,7 +43,7 @@ test('on the wire: model, Bearer auth, the screenshot as an image_url part', asy
   const tokens = [];
   const text = await streamGroq({
     apiKey: 'gsk_test', model: 'qwen/qwen3.8-27b', maxTokens: 4096,
-    system: 'You are Nūs.', fetchImpl: s.fetchImpl,
+    system: 'You are Madara.', fetchImpl: s.fetchImpl,
     turns: [{ role: 'user', text: 'where do I save?' }],
     imageDataUrl: 'data:image/jpeg;base64,/9j/AAAA',
     onToken: (t) => tokens.push(t)
@@ -56,7 +56,7 @@ test('on the wire: model, Bearer auth, the screenshot as an image_url part', asy
   assert.equal(body.model, 'qwen/qwen3.8-27b');
   assert.equal(body.stream, true);
   assert.equal(body.max_tokens, 4096);
-  assert.deepEqual(body.messages[0], { role: 'system', content: 'You are Nūs.' });
+  assert.deepEqual(body.messages[0], { role: 'system', content: 'You are Madara.' });
   assert.deepEqual(body.messages[1].content, [{ type: 'text', text: 'where do I save?' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,/9j/AAAA' } }]);
 });
 

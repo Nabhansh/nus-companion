@@ -1,8 +1,8 @@
-// My Nus (plan 2026-11-06, section 5): numbers about the person, worked out on
+// My Madara (plan 2026-11-06, section 5): numbers about the person, worked out on
 // this computer from the local record.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { summary, workdayStreak, milestoneAt, MINUTES_BY_HAND } = require('../src/my-nus');
+const { summary, workdayStreak, milestoneAt, MINUTES_BY_HAND } = require('../src/my-madara');
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const NOW = at(2026, 11, 12, 15); // Thursday 12 Nov 2026, 3 PM

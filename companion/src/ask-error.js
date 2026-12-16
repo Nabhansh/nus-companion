@@ -26,7 +26,7 @@ function plainAskError(provider, raw) {
   }
   if (/PERMISSION_DENIED|SERVICE_DISABLED|forbidden|\b403\b/i.test(text)) return head + ' refused this key. Check it in ' + keys + '.';
   if (/location|region|not supported in your/i.test(text)) return "Groq's key does not work where you are. Check the Groq console for availability.";
-  if (/\b404\b|\b410\b|not found|no longer available|end of life/i.test(text)) return head + ' no longer offers the model Nūs asked for. Ask again later.';
+  if (/\b404\b|\b410\b|not found|no longer available|end of life/i.test(text)) return head + ' no longer offers the model Madara asked for. Ask again later.';
   if (/SAFETY|blocked|content policy|refus/i.test(text)) return head + ' would not answer that one. Try asking another way.';
   if (/incomplete model reply|max_tokens|MAX_TOKENS/i.test(text)) return 'The answer got cut off. Ask again, or ask for less at once.';
   if (/empty reply/i.test(text)) return head + ' sent back nothing. Ask again.';

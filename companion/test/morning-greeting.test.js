@@ -13,7 +13,7 @@ const { createRecall } = require('../src/recall/recall');
 const { parseRecallAsk } = require('../src/recall/asks');
 
 function rig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-greet-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-greet-'));
   const clock = { t: opts.t || new Date(2026, 10, 10, 9, 0, 0).getTime() }; // Tue 10 Nov 2026, 9:00 local
   const group = { g: opts.group || 'on' };
   const r = createRetention({ file: path.join(dir, 'retention.json'), now: () => clock.t, nudgeGroup: () => group.g });
@@ -247,7 +247,7 @@ test('morning question: after a win, never with a morning routine, twice at most
   b.done(); done();
 });
 
-test('set-up news: once, only for an install that had Nus before this update', () => {
+test('set-up news: once, only for an install that had Madara before this update', () => {
   // A new install: its first engaged day is not before the day this build first looked.
   const fresh = rig();
   assert.equal(fresh.r.morningNewsDue(), false, 'nothing yet');
@@ -468,7 +468,7 @@ test('the morning question is not shown to the holdout or in a quiet spell', () 
 });
 
 test('a routine set up under the build that kept only the day runs at the first start of day after the update', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-greet-old-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-greet-old-'));
   const file = path.join(dir, 'retention.json');
   const clock = { t: new Date(2026, 10, 30, 22, 30, 0).getTime() };
   fs.writeFileSync(file, JSON.stringify({ routineSetDay: '2026-11-30', winsTotal: 3, days: ['2026-11-21', '2026-11-30'], firstDay: '2026-11-21' }));
@@ -526,7 +526,7 @@ test('the writer types the person\'s own lines into a fresh Notepad document, an
   assert.equal(r4.outcome, 'interrupted', 'the person touched the keyboard: it stops');
   const first = fakePad();
   await Hello.run({ ...first.deps, pos: { fx: 0.9, fy: 0.9 } });
-  assert.match(first.typed, /I'm N/, 'with no text given it is still the first-run note');
+  assert.match(first.typed, /I'm M/, 'with no text given it is still the first-run note');
 });
 
 // ---- the whole path, on the sentence that failed (2026-11-30) ----
@@ -553,7 +553,7 @@ test('the sentence that failed becomes four reviewed steps, one question, and a 
   assert.deepEqual(steps.map((s) => s.intent), ['open_site', 'open_app', 'write_fresh', 'show_list']);
   assert.equal(steps[0].browser, 'Google Chrome');
   assert.equal(steps[2].text, 'Good Morning! Heres your todo list', 'his words, typo and all');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-flow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-flow-'));
   const file = path.join(dir, 'routines.json');
   const saved = R.save(file, steps, Date.now(), { name: 'morning', minSteps: 1 });
   assert.equal(R.find(file, 'morning').savedAt, saved.savedAt, '"do my morning routine" finds it');
@@ -591,7 +591,7 @@ test('a list item said out loud is dated, corrected once, and shows once in the 
   const { createTodo } = require('../src/todo');
   const { extractLines } = require('../src/todo-lines');
   const { rundown, renderText } = require('../src/rundown');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-list-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-list-'));
   const T = createTodo({ file: path.join(dir, 'todo.json') });
   const today = '2026-11-30';
   const c = extractLines('finish the joins lab by Friday', { today })[0];
@@ -643,7 +643,7 @@ test('list words: "add" misheard, or not heard at all, is still an add when the 
 });
 
 // ---- greeted the moment they are back (asked for 2026-11-30) ----
-test('greeting: said by name when Nus knows it, and never a name with odd characters', () => {
+test('greeting: said by name when Madara knows it, and never a name with odd characters', () => {
   const { r, done } = rig({ t: new Date(2026, 10, 30, 22, 30, 0).getTime() });
   const g = r.greeting({ routine: { ...ROUTINE, auto: true }, routineWords: 'YouTube and Notepad', name: 'Maya Chen' });
   assert.equal(g.text, 'Evening, Maya. Starting your morning routine: YouTube and Notepad.');
@@ -754,7 +754,7 @@ test('second review B1: a guess that something is done asks first; only the list
 test('second review B2: a morning that is there is added to, never replaced', () => {
   const rfw = HOST.slice(HOST.indexOf('async function routineFromWords('), HOST.indexOf('async function frontText('));
   assert.match(rfw, /const have = steps\.length \? Routines\.find\(file, 'morning'\) : null;\n\s+if \(have\) \{ try \{ addedTo = Routines\.addSteps\(file, have\.savedAt, steps\); \}/, '"do that every morning"');
-  assert.match(HOST, /if \(have\) saved = Routines\.addSteps\(routinesFile\(\), have\.savedAt, s\.candidate\.steps\) \? Routines\.update\(routinesFile\(\), have\.savedAt, \{ when: 'morning', auto \}\) : null;/, 'the routine Nus noticed');
+  assert.match(HOST, /if \(have\) saved = Routines\.addSteps\(routinesFile\(\), have\.savedAt, s\.candidate\.steps\) \? Routines\.update\(routinesFile\(\), have\.savedAt, \{ when: 'morning', auto \}\) : null;/, 'the routine Madara noticed');
   // Redoing the set-up keeps the schedule until the person picks again.
   const save = HOST.slice(HOST.indexOf('function setupSave('), HOST.indexOf('function setupSchedule('));
   assert.match(save, /Object\.assign\(\{ name: 'morning', minSteps: 1 \}, old \? \{ when: 'morning', auto: old\.auto === true \} : \{\}\)/);
@@ -814,7 +814,7 @@ function updater() {
 }
 const savedState = (g) => { try { return JSON.parse(fs.readFileSync(path.join(g.dir, 'retention.json'), 'utf8')); } catch (_) { return {}; } };
 
-test('what is new: owed to an install that had Nus before, never to a new one, however late its first quiet moment comes', () => {
+test('what is new: owed to an install that had Madara before, never to a new one, however late its first quiet moment comes', () => {
   const a = updater();
   assert.equal(a.r.whatsNewDue(NEWS), true, 'owed');
   assert.equal(a.r.whatsNewDue(''), false);
@@ -922,9 +922,9 @@ test('host: what is new is decided at start-up, comes first, keeps its lines, an
   assert.ok(!W.WHATS_NEW_REST.join(' ').includes('morning'), 'the morning is one line, left out when quick commands are off');
   assert.ok(!/\u2014/.test(all), 'no long dash');
   assert.ok(all.length < 520, 'a card, not a page');
-  assert.equal(W.WHATS_NEW_URL, 'https://github.com/Nabhansh/nus-companion/releases');
+  assert.equal(W.WHATS_NEW_URL, 'https://github.com/Nabhansh/Madara-companion/releases');
   assert.ok(W.WHATS_NEW_MS >= 120000, 'long enough to read');
-  const card = HOST.slice(HOST.indexOf('function rtTryWhatsNew('), HOST.indexOf('// Once, for an install that had Nus before this update'));
+  const card = HOST.slice(HOST.indexOf('function rtTryWhatsNew('), HOST.indexOf('// Once, for an install that had Madara before this update'));
   assert.match(card, /if \(!R\.whatsNewDue\(WHATS_NEW_ID\)\) return false;/);
   assert.match(card, /concat\(quick \? \[WHATS_NEW_MORNING\] : \[\], WHATS_NEW_REST\)\.join\('\\n'\)/);
   assert.match(card, /const canSetUp = quick && !has;/, 'the set-up is one press away when there is no morning yet');

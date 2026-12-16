@@ -66,5 +66,5 @@ test('a quick pick is not ringed until the model agrees; one taken back takes it
   assert.match(src, /\/\/ The quick pick is the step after all: now it is ringed\.\n    this\.ringStep\(s\.target\);/);
   assert.match(src, /this\.unringStep\('taken back'\);\n    this\.d\.send\('guide:retract'/);
   // guide:done (the walkthrough's end, a dismiss, Esc) clears every mark in the overlay.
-  assert.match(read('renderer/renderer.js'), /nus\.on\('guide:done', onGuideDone\);/);
+  assert.match(read('renderer/renderer.js'), /Madara\.on\('guide:done', onGuideDone\);/);
 });

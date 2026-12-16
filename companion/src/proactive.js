@@ -1,5 +1,5 @@
 // Proactive, not watching. The Knot may speak first for exactly two reasons:
-//   plan  something in the user's own Nūs plan is due or about to start
+//   plan  something in the user's own Madara plan is due or about to start
 //   app   the app that just came to the front has walkthroughs the user kept
 // Never "you look stuck", never from a screenshot. Every trigger has a key;
 // "not now" snoozes that key for the day; at most one nudge per cooldown;

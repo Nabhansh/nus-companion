@@ -112,11 +112,11 @@ test('lag: off, every call is a no-op and timed() hands the function back untouc
 test('lag: on in a dev run, off in an install unless asked for', () => {
   const none = { existsSync: () => false }, flagged = { existsSync: (p) => path.basename(p) === 'lag-on.txt' };
   assert.strictEqual(lag.wanted({ env: {}, packaged: false, userData: 'x', fs: none }), true);
-  assert.strictEqual(lag.wanted({ env: { NUS_LAG: '0' }, packaged: false, userData: 'x', fs: none }), false);
+  assert.strictEqual(lag.wanted({ env: { Madara_LAG: '0' }, packaged: false, userData: 'x', fs: none }), false);
   assert.strictEqual(lag.wanted({ env: {}, packaged: true, userData: 'x', fs: none }), false, 'a normal install records nothing');
-  assert.strictEqual(lag.wanted({ env: { NUS_LAG: '1' }, packaged: true, userData: 'x', fs: none }), true);
+  assert.strictEqual(lag.wanted({ env: { Madara_LAG: '1' }, packaged: true, userData: 'x', fs: none }), true);
   assert.strictEqual(lag.wanted({ env: {}, packaged: true, userData: 'x', fs: flagged }), true);
-  assert.strictEqual(lag.wanted({ env: { NUS_LAG: '0' }, packaged: true, userData: 'x', fs: flagged }), false);
+  assert.strictEqual(lag.wanted({ env: { Madara_LAG: '0' }, packaged: true, userData: 'x', fs: flagged }), false);
 });
 
 test('lag: windows are named by their page', () => {
@@ -132,5 +132,5 @@ test('lag: the page probe never asks for a frame of its own', () => {
   const body = pageProbe.probe.toString();
   const own = body.replace(/window\.requestAnimationFrame = function[\s\S]*?\n  \};/, '');
   assert.ok(!/requestAnimationFrame\(/.test(own.replace('window.requestAnimationFrame.bind(window)', '')), 'only the wrapper touches requestAnimationFrame');
-  assert.ok(/window\.__nusLag/.test(pageProbe.SOURCE) && /drain\(\)/.test(pageProbe.DRAIN));
+  assert.ok(/window\.__MadaraLag/.test(pageProbe.SOURCE) && /drain\(\)/.test(pageProbe.DRAIN));
 });

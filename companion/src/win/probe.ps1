@@ -1,4 +1,4 @@
-# Nus Companion Windows probe: one long-lived PowerShell sidecar that tells the
+# Madara Companion Windows probe: one long-lived PowerShell sidecar that tells the
 # overlay what is on screen without screenshots, native modules, or global
 # hooks. JSON lines in on stdin, JSON lines out on stdout.
 #
@@ -28,7 +28,7 @@ Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class NusWin {
+public static class MadaraWin {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern long GetWindowLongPtrW(IntPtr h, int i);
@@ -109,7 +109,7 @@ public static class NusWin {
 }
 "@
 
-try { [void][NusWin]::SetProcessDpiAwarenessContext([IntPtr](-4)) } catch { try { [void][NusWin]::SetProcessDPIAware() } catch {} }
+try { [void][MadaraWin]::SetProcessDpiAwarenessContext([IntPtr](-4)) } catch { try { [void][MadaraWin]::SetProcessDPIAware() } catch {} }
 
 Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName UIAutomationClient
@@ -176,7 +176,7 @@ function Describe($el, $cached, $id) {
 }
 
 # The window the user is working in. When our own window (the overlay the
-# user just clicked to type, or the Nus dashboard) is in front, walk down
+# user just clicked to type, or the Madara dashboard) is in front, walk down
 # the z-order to the first visible, titled window that is not ours.
 # Average brightness (0..1) of a small box of the screen. Used to keep the Knot
 # readable on light and dark desktops. Reads the pixels, returns one number,
@@ -205,29 +205,29 @@ function Get-Luma([int]$x, [int]$y, [int]$w, [int]$h, [int]$ring) {
 }
 
 function Get-Foreground($ignore) {
-  $h = [NusWin]::GetForegroundWindow()
+  $h = [MadaraWin]::GetForegroundWindow()
   $skipped = $false
-  if ($ignore -and $h -ne [IntPtr]::Zero -and [NusWin]::Pid($h) -eq [uint32]$ignore) {
+  if ($ignore -and $h -ne [IntPtr]::Zero -and [MadaraWin]::Pid($h) -eq [uint32]$ignore) {
     $skipped = $true
-    $n = [NusWin]::GetWindow($h, 2); $guard = 0
+    $n = [MadaraWin]::GetWindow($h, 2); $guard = 0
     while ($n -ne [IntPtr]::Zero -and $guard++ -lt 512) {
-      if ([NusWin]::IsWindowVisible($n) -and [NusWin]::Pid($n) -ne [uint32]$ignore) {
-        $t = [NusWin]::Title($n)
-        $rr = [NusWin]::Rect($n)
+      if ([MadaraWin]::IsWindowVisible($n) -and [MadaraWin]::Pid($n) -ne [uint32]$ignore) {
+        $t = [MadaraWin]::Title($n)
+        $rr = [MadaraWin]::Rect($n)
         if ($t -and $t -ne 'Program Manager' -and $rr -and ($rr[2] - $rr[0]) -gt 120 -and ($rr[3] - $rr[1]) -gt 80) { $h = $n; break }
       }
-      $n = [NusWin]::GetWindow($n, 2)
+      $n = [MadaraWin]::GetWindow($n, 2)
     }
     if ($n -eq [IntPtr]::Zero -or $guard -ge 512) { $h = [IntPtr]::Zero }
   }
   if ($h -eq [IntPtr]::Zero) { return @{ hwnd=0; title=''; process=''; exe=''; pid=0; rect=$null; behindSelf=$skipped } }
-  $procId = [NusWin]::Pid($h)
+  $procId = [MadaraWin]::Pid($h)
   $proc = ''; $exe = ''
   try { $p = Get-Process -Id $procId -ErrorAction Stop; $proc = $p.ProcessName; try { $exe = $p.Path } catch {} } catch {}
-  $r = [NusWin]::Rect($h)
+  $r = [MadaraWin]::Rect($h)
   $rect = $null
   if ($r) { $rect = @{ x=$r[0]; y=$r[1]; w=($r[2]-$r[0]); h=($r[3]-$r[1]) } }
-  return @{ hwnd=[int64]$h; title=[NusWin]::Title($h); process=$proc; exe=$exe; pid=[int]$procId; rect=$rect; behindSelf=$skipped }
+  return @{ hwnd=[int64]$h; title=[MadaraWin]::Title($h); process=$proc; exe=$exe; pid=[int]$procId; rect=$rect; behindSelf=$skipped }
 }
 
 # Depth-first walk of the control view under a window, bounded by count, depth
@@ -424,7 +424,7 @@ function Get-WindowText($hwnd, [int]$max, [int]$budgetMs, $ignore) {
   }
   $text = if ($docs.Length -gt 0) { $docs.ToString() } else { $names.ToString() }
   if ($text.Length -gt $max) { $text = $text.Substring(0, $max); $truncated = $true }
-  return @{ text=$text; from=$(if ($docs.Length -gt 0) { 'document' } else { 'labels' }); sources=$sources; passwordsSkipped=$skipped; truncated=$truncated; ms=[int]$sw.ElapsedMilliseconds; hwnd=[int64]$hwnd; title=[NusWin]::Title([IntPtr][int64]$hwnd) }
+  return @{ text=$text; from=$(if ($docs.Length -gt 0) { 'document' } else { 'labels' }); sources=$sources; passwordsSkipped=$skipped; truncated=$truncated; ms=[int]$sw.ElapsedMilliseconds; hwnd=[int64]$hwnd; title=[MadaraWin]::Title([IntPtr][int64]$hwnd) }
 }
 
 function Handle($req) {
@@ -436,7 +436,7 @@ function Handle($req) {
       catch { $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }; return @{ error=('ocr: ' + $e.Message) } }
     }
     'fg' { $ig = if ($req.ignorePid) { [uint32]$req.ignorePid } else { 0 }; return Get-Foreground $ig }
-    'cursor' { $c = [NusWin]::Cursor(); return @{ x=$c[0]; y=$c[1] } }
+    'cursor' { $c = [MadaraWin]::Cursor(); return @{ x=$c[0]; y=$c[1] } }
     'screen.luma' {
       try { return Get-Luma ([int][double]$req.x) ([int][double]$req.y) ([Math]::Max(8, [int][double]$req.w)) ([Math]::Max(8, [int][double]$req.h)) ([int][bool]$req.ring) }
       catch { return @{ error=('luma: ' + $_.Exception.Message) } }
@@ -446,8 +446,8 @@ function Handle($req) {
       # HWND_TOPMOST from inside the app while a monitor-sized window is up (measured
       # 2026-09-10); an external SetWindowPos from this process is honoured.
       $h = [IntPtr][int64]$req.hwnd
-      $ok = [NusWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, [uint32](0x0001 -bor 0x0002 -bor 0x0010))
-      $ex = [NusWin]::GetWindowLongPtrW($h, -20)
+      $ok = [MadaraWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, [uint32](0x0001 -bor 0x0002 -bor 0x0010))
+      $ex = [MadaraWin]::GetWindowLongPtrW($h, -20)
       return @{ ok=[bool]$ok; topmost=(($ex -band 8) -ne 0) }
     }
     'win.covered' {
@@ -458,15 +458,15 @@ function Handle($req) {
       # lifts the window back, unless the one on top is `unless`: a window a
       # lift did not get above last time.
       $h = [IntPtr][int64]$req.hwnd
-      $c = [NusWin]::Covering($h)
-      $ex = [NusWin]::GetWindowLongPtrW($h, -20)
+      $c = [MadaraWin]::Covering($h)
+      $ex = [MadaraWin]::GetWindowLongPtrW($h, -20)
       $out = @{ ok=$true; above=$c[0]; first=$c[1]; topmost=(($ex -band 8) -ne 0); raised=$false }
       if ($c[0] -gt 0) {
-        $out.firstClass = [NusWin]::ClassOf([IntPtr]$c[1])
+        $out.firstClass = [MadaraWin]::ClassOf([IntPtr]$c[1])
         $unless = if ($req.unless) { [int64]$req.unless } else { 0 }
         if ($req.raise -and $c[1] -ne $unless) {
-          $out.raised = [bool][NusWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, [uint32](0x0001 -bor 0x0002 -bor 0x0010))
-          $left = [NusWin]::Covering($h)
+          $out.raised = [bool][MadaraWin]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, [uint32](0x0001 -bor 0x0002 -bor 0x0010))
+          $left = [MadaraWin]::Covering($h)
           $out.left = $left[0]; $out.leftFirst = $left[1]
         }
       }
@@ -475,7 +475,7 @@ function Handle($req) {
     'uia.list' {
       $max = if ($req.max) { [int]$req.max } else { 150 }
       $budget = if ($req.budgetMs) { [int]$req.budgetMs } else { 1200 }
-      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][NusWin]::GetForegroundWindow() }
+      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][MadaraWin]::GetForegroundWindow() }
       $r = Walk-Controls $hwnd $max $budget
       $r.hwnd = $hwnd
       return $r
@@ -486,7 +486,7 @@ function Handle($req) {
       # The window under the point, never our own overlay. Then the smallest
       # interactive control in that window containing the point: a text run
       # or image inside a button is not the control, the button is.
-      $h = [NusWin]::TopWindowAt($x, $y, $ignore)
+      $h = [MadaraWin]::TopWindowAt($x, $y, $ignore)
       if ($h -eq [IntPtr]::Zero) { return @{ element=$null; hwnd=0 } }
       $budget = if ($req.budgetMs) { [int]$req.budgetMs } else { 900 }
       $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -511,7 +511,7 @@ function Handle($req) {
         # A hit the size of the page (a Group or Document root) is not a control.
         if ($el) { $d = Describe $el $false 0; if ($d.rect -and $d.pid -ne $ignore -and ([double]$d.rect.w * [double]$d.rect.h) -lt 240000) { $best = $d } }
       } catch {}
-      if ($best) { return @{ element=$best; hwnd=[int64]$h; window=@{ title=[NusWin]::Title($h); pid=[int][NusWin]::Pid($h) }; searched=1; truncated=$false; ms=[int]$sw.ElapsedMilliseconds } }
+      if ($best) { return @{ element=$best; hwnd=[int64]$h; window=@{ title=[MadaraWin]::Title($h); pid=[int][MadaraWin]::Pid($h) }; searched=1; truncated=$false; ms=[int]$sw.ElapsedMilliseconds } }
       # No interactive control above the hit: the old walk, within the budget
       # that is left.
       $left = [Math]::Max(150, $budget - [int]$sw.ElapsedMilliseconds)
@@ -533,7 +533,7 @@ function Handle($req) {
           if ($el) { $d = Describe $el $false 0; if ($d.pid -ne $ignore -and $d.rect) { $best = $d; $best.fallback = $true } }
         } catch {}
       }
-      return @{ element=$best; hwnd=[int64]$h; window=@{ title=[NusWin]::Title($h); pid=[int][NusWin]::Pid($h) }; searched=$r.elements.Count; truncated=$r.truncated; ms=$r.ms }
+      return @{ element=$best; hwnd=[int64]$h; window=@{ title=[MadaraWin]::Title($h); pid=[int][MadaraWin]::Pid($h) }; searched=$r.elements.Count; truncated=$r.truncated; ms=$r.ms }
     }
     'uia.focused' {
       # The control with keyboard focus: name, type, rect and whether it is a
@@ -555,17 +555,17 @@ function Handle($req) {
       # (focusTakesText) decides; dictation asks this as Ctrl + Win goes down.
       $sw = [System.Diagnostics.Stopwatch]::StartNew()
       $ignore = if ($req.ignorePid) { [uint32]$req.ignorePid } else { [uint32]0 }
-      $h = [NusWin]::GetForegroundWindow()
+      $h = [MadaraWin]::GetForegroundWindow()
       $out = @{ hwnd=[int64]$h; cls=''; pid=0; ours=$false; caret=$false; focusCls=''; type=''; password=$false; hasValue=$false; readOnly=$null; hasText=$false; textReadOnly=$null }
       if ($h -ne [IntPtr]::Zero) {
-        $out.cls = [NusWin]::ClassOf($h); $out.pid = [int][NusWin]::Pid($h)
+        $out.cls = [MadaraWin]::ClassOf($h); $out.pid = [int][MadaraWin]::Pid($h)
         if ($ignore -ne 0 -and [uint32]$out.pid -eq $ignore) { $out.ours = $true }
         else {
           $hf = $h
-          try { $g = [NusWin]::Focus($h); $out.caret = ($g[0] -ne 0); if ($g[1] -ne 0) { $hf = [IntPtr]$g[1]; $out.focusCls = [NusWin]::ClassOf($hf) } } catch {}
+          try { $g = [MadaraWin]::Focus($h); $out.caret = ($g[0] -ne 0); if ($g[1] -ne 0) { $hf = [IntPtr]$g[1]; $out.focusCls = [MadaraWin]::ClassOf($hf) } } catch {}
           if (-not $out.caret) {
             try {
-              $c = [NusWin]::CaretObject($hf)
+              $c = [MadaraWin]::CaretObject($hf)
               if ($c) { $cx = 0; $cy = 0; $cw = 0; $ch = 0; $c.accLocation([ref]$cx, [ref]$cy, [ref]$cw, [ref]$ch, 0); if ($ch -gt 0) { $out.caret = $true; $out.caretVia = 'acc' } }
             } catch {}
           }
@@ -589,7 +589,7 @@ function Handle($req) {
       return $out
     }
     'uia.text' {
-      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][NusWin]::GetForegroundWindow() }
+      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][MadaraWin]::GetForegroundWindow() }
       $max = if ($req.max) { [Math]::Max(1000, [Math]::Min(400000, [int]$req.max)) } else { 200000 }
       $budget = if ($req.budgetMs) { [Math]::Max(200, [Math]::Min(8000, [int]$req.budgetMs)) } else { 2500 }
       $ig = if ($req.ignorePid) { [int]$req.ignorePid } else { 0 }
@@ -601,7 +601,7 @@ function Handle($req) {
       return Get-Selection $ig $max
     }
     'uia.find' {
-      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][NusWin]::GetForegroundWindow() }
+      $hwnd = if ($req.hwnd) { [int64]$req.hwnd } else { [int64][MadaraWin]::GetForegroundWindow() }
       $want = [string]$req.name
       $type = [string]$req.type
       $r = Walk-Controls $hwnd 400 1500
@@ -619,9 +619,9 @@ function Handle($req) {
         prevKeys = @{}; prevClick = $false; downAt = $null; lastFg = 0; lastFgAt = 0
       }
       if ($req.keys) { $script:watch.keys = @($req.keys | ForEach-Object { [int]$_ }) }
-      foreach ($k in $script:watch.keys) { $script:watch.prevKeys[$k] = [NusWin]::Down($k) }
-      $script:watch.prevClick = [NusWin]::Down(1)
-      $script:watch.lastFg = [int64][NusWin]::GetForegroundWindow()
+      foreach ($k in $script:watch.keys) { $script:watch.prevKeys[$k] = [MadaraWin]::Down($k) }
+      $script:watch.prevClick = [MadaraWin]::Down(1)
+      $script:watch.lastFg = [int64][MadaraWin]::GetForegroundWindow()
       return @{ ok=$true; watching=$true }
     }
     'watch.stop' { $script:watch = $null; return @{ ok=$true; watching=$false } }
@@ -650,18 +650,18 @@ function Handle($req) {
       $ig = if ($req.ignorePid) { [uint32]$req.ignorePid } else { 0 }
       $out = New-Object System.Collections.ArrayList
       $names = @{}
-      $n = [NusWin]::GetWindow([NusWin]::GetForegroundWindow(), 0); $guard = 0
+      $n = [MadaraWin]::GetWindow([MadaraWin]::GetForegroundWindow(), 0); $guard = 0
       while ($n -ne [IntPtr]::Zero -and $guard++ -lt 512 -and $out.Count -lt 64) {
-        if ([NusWin]::IsWindowVisible($n)) {
-          $wp = [NusWin]::Pid($n)
-          $t = [NusWin]::Title($n)
-          $rr = [NusWin]::Rect($n)
+        if ([MadaraWin]::IsWindowVisible($n)) {
+          $wp = [MadaraWin]::Pid($n)
+          $t = [MadaraWin]::Title($n)
+          $rr = [MadaraWin]::Rect($n)
           if ($wp -ne $ig -and $t -and $t -ne 'Program Manager' -and $rr -and $rr[0] -gt -30000 -and ($rr[2] - $rr[0]) -gt 120 -and ($rr[3] - $rr[1]) -gt 80) {
             if (-not $names.ContainsKey($wp)) { try { $names[$wp] = (Get-Process -Id $wp -ErrorAction Stop).ProcessName } catch { $names[$wp] = '' } }
             [void]$out.Add(@{ title=$t; process=$names[$wp]; rect=@{ x=$rr[0]; y=$rr[1]; w=($rr[2]-$rr[0]); h=($rr[3]-$rr[1]) } })
           }
         }
-        $n = [NusWin]::GetWindow($n, 2)
+        $n = [MadaraWin]::GetWindow($n, 2)
       }
       return @{ windows=$out.ToArray() }
     }
@@ -673,24 +673,24 @@ function Poll-Watch() {
   $w = $script:watch
   if (-not $w) { return }
   if ($w.click) {
-    $down = [NusWin]::Down(1)
-    if ($down -and -not $w.prevClick) { $w.downAt = [NusWin]::Cursor() }
+    $down = [MadaraWin]::Down(1)
+    if ($down -and -not $w.prevClick) { $w.downAt = [MadaraWin]::Cursor() }
     if (-not $down -and $w.prevClick) {
-      $c = if ($w.downAt) { $w.downAt } else { [NusWin]::Cursor() }
+      $c = if ($w.downAt) { $w.downAt } else { [MadaraWin]::Cursor() }
       Out-Line @{ ev='click'; x=$c[0]; y=$c[1]; t=[int64][DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
       $w.downAt = $null
     }
     $w.prevClick = $down
   }
   foreach ($k in $w.keys) {
-    $d = [NusWin]::Down($k)
+    $d = [MadaraWin]::Down($k)
     if ($d -ne $w.prevKeys[$k]) { $w.prevKeys[$k] = $d; Out-Line @{ ev='key'; vk=$k; down=$d } }
   }
   if ($w.fg) {
     $now = [Environment]::TickCount
     if ($now - $w.lastFgAt -ge 500) {
       $w.lastFgAt = $now
-      $h = [int64][NusWin]::GetForegroundWindow()
+      $h = [int64][MadaraWin]::GetForegroundWindow()
       if ($h -ne $w.lastFg) {
         $w.lastFg = $h
         $f = Get-Foreground 0; $f.ev = 'fg'

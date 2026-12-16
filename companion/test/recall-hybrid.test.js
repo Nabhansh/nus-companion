@@ -43,7 +43,7 @@ const DATA = [
   conv('pasta', 'Dinner', '2026-04-01T10:00:00Z', 'Quick pasta for dinner?', 'Garlic and oil.'),
 ];
 function store(embedder) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-hybrid-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-hybrid-'));
   const c = createChats({ file: path.join(dir, 'chats.json'), embedder });
   c.add(parseChatGptExport(chatgptExport(DATA)), 'test');
   return { c, dir };
@@ -89,7 +89,7 @@ test('retrieval on 1,000 messages stays under 150 ms, keywords and hybrid', asyn
   const words = 'alpha beta gamma delta epsilon zeta theta kappa lambda sigma omega matrix novel vehicle garden river'.split(' ');
   const many = Array.from({ length: 100 }, (_, i) => conv('c' + i, 'Chat ' + i + ' about ' + words[i % words.length], '2026-05-01T10:00:00Z',
     ...Array.from({ length: 10 }, (_, j) => Array.from({ length: 120 }, (_, k) => words[(i * 7 + j * 3 + k) % words.length]).join(' ') + '.')));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-speed-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-speed-'));
   const c = createChats({ file: path.join(dir, 'chats.json'), embedder: fakeEmbedder() });
   c.add(parseChatGptExport(chatgptExport(many)), 'test');
   assert.equal(c.stats().messages, 1000);
@@ -111,7 +111,7 @@ test('retrieval on 1,000 messages stays under 150 ms, keywords and hybrid', asyn
 test('a chats ask puts the top 8 passages from hybrid search in the prompt and says how long retrieval took', async () => {
   const { c } = store(fakeEmbedder());
   await c.embedPending();
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-hv-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-hv-'));
   const r = createRecall({ chats: c, vault: createVault({ root: () => '' }), vaultRoot: () => '' });
   const x = await r.prepare('across my chats, what did I decide about a vehicle for my parents');
   assert.equal(TOP_K, 8);

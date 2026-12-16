@@ -39,7 +39,7 @@ const RULES = [
 
 function buildRewrite({ style, words, text }) {
   const how = STYLES[style] || STYLES.rewrite;
-  const system = 'You are Nūs, rewriting text the person selected on their screen.\n' + how + '\n' + RULES;
+  const system = 'You are Madara, rewriting text the person selected on their screen.\n' + how + '\n' + RULES;
   const user = 'The person asked: "' + String(words || '').slice(0, 200) + '"\n\nText to rewrite, between the markers:\n<<<TEXT\n' + String(text) + '\nTEXT>>>';
   return { system, user };
 }

@@ -15,7 +15,7 @@ const rec = (over = {}) => Object.assign({
 }, over);
 
 function tmpFile() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-wt-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-wt-'));
   return path.join(dir, 'companion-walkthroughs.json');
 }
 

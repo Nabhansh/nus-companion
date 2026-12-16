@@ -50,7 +50,7 @@ test('the answer source follows the Knot order; Groq is the only own key', () =>
 });
 
 test('launch to first ask is kept on this computer, once, even with stats off, and nothing new is sent', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-gs-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-gs-'));
   const calls = [];
   const clock = { t: Date.parse('2026-10-20T10:00:00Z') };
   const make = (packaged, sendStats) => createStats({ userData: dir, settings: { get: () => ({ sendStats }), set: () => {} }, appVersion: '0.1.7', platform: 'win32', packaged, env: {},
@@ -66,7 +66,7 @@ test('launch to first ask is kept on this computer, once, even with stats off, a
   assert.equal(stats.status().firstAskSeconds, 42.4);
   assert.equal(calls.length, 0);
   // Packaged and on: the same first_ask as before, with no extra props.
-  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-gs-'));
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-gs-'));
   const sent = [];
   const on = createStats({ userData: dir2, settings: { get: () => ({ sendStats: true }), set: () => {} }, appVersion: '0.1.7', platform: 'win32', packaged: true, env: {},
     fetch: async (url, init) => { sent.push(JSON.parse(init.body)); return { status: 204 }; }, now: () => clock.t, setInterval: () => ({ unref() {} }), clearInterval: () => {} });

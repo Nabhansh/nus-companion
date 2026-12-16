@@ -9,7 +9,7 @@ const path = require('node:path');
 const { builtinModules } = require('node:module');
 const { createJournal, STATES, TRANSITIONS, TERMINAL } = require('../src/tasks/journal');
 
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-journal-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-journal-')); }
 function clock(start = '2026-10-31T12:00:00.000Z') {
   let t = new Date(start).getTime();
   const fn = () => new Date(t).toISOString();
@@ -82,7 +82,7 @@ test('4. every illegal pair of the 11x11 grid throws "illegal transition"', () =
       checked++;
     }
   }
-  assert.equal(checked, 89, 'the grid was walked: 121 pairs minus 11 same-state minus 21 legal');
+  assert.equal(checked, 89, 'the grid was walked: 121 pairs miMadara 11 same-state miMadara 21 legal');
 });
 
 test('5. failed retries once, within maxAttempts, and never when not retryable', () => {

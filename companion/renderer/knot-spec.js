@@ -329,6 +329,6 @@
   const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   const api = Object.assign({ PARAMS, SPEC, inline, host, character, hexRgb, clamp, smooth, bezierEase, cruiseEase, cssBezier, midiHz }, SPEC);
-  root.NusKnotSpec = api;
+  root.MadaraKnotSpec = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

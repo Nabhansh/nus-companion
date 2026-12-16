@@ -50,4 +50,4 @@ function bindComposer(input, submit, isIsland = () => false) {
 
 const api = { createPressDraft, bindComposer };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-if (typeof window !== 'undefined') window.NusIslandDraft = api;
+if (typeof window !== 'undefined') window.MadaraIslandDraft = api;

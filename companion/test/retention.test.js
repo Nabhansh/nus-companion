@@ -8,7 +8,7 @@ const path = require('path');
 const { createRetention, goalText, tomorrowAt, hello, DAY_MS } = require('../src/retention');
 
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-ret-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-ret-'));
   const clock = { t: opts.t || new Date(2026, 10, 9, 10, 0, 0).getTime() }; // Mon 9 Nov 2026, 10:00 local
   const group = { g: opts.group || 'on' };
   const r = createRetention({ file: path.join(dir, 'retention.json'), now: () => clock.t, nudgeGroup: () => group.g });
@@ -149,7 +149,7 @@ test('the local record: one entry per day used, wins by feature and by day', () 
 });
 
 test('state survives a restart', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-ret-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-ret-'));
   const a = rig({ dir });
   a.r.noteWin('hands'); a.r.autostartOffered(); a.r.autostartAnswer('no');
   const b = rig({ dir });

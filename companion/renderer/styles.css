@@ -1,4 +1,4 @@
-/* Nūs Companion. The animated Nūs Knot anchors a smoked answer sheet in the
+/* Madara Companion. The animated Madara Knot anchors a smoked answer sheet in the
    bottom-left corner; state (idle/listening/thinking/ready) drives its motion. */
 
 :root {
@@ -167,10 +167,10 @@ button:focus { outline: none; }
 .ai-text p code { background: rgba(255,255,255,0.10); padding: 1px 5px; border-radius: 5px; }
 .ai-caret { display:inline-block; width:7px; height:1.05em; vertical-align:-2px; background: var(--accent); border-radius:1px; animation: blink 1s step-end infinite; margin-left: 2px; }
 .status-line { color: var(--tx-mut); font-size: 13px; margin: 10px 0 2px; }
-#nus-status { display: none; margin: 8px 0 2px; padding: 8px 12px; border-radius: 10px;
+#Madara-status { display: none; margin: 8px 0 2px; padding: 8px 12px; border-radius: 10px;
   background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.30);
   color: rgba(255,255,255,0.75); font-size: 12.5px; line-height: 1.45; -webkit-user-select: text; user-select: text; }
-#nus-status.show { display: block; animation: fadeUp 200ms ease both; }
+#Madara-status.show { display: block; animation: fadeUp 200ms ease both; }
 
 /* ============================ Action row ============================ */
 #action-row, #action-row-2 {
@@ -372,14 +372,14 @@ button:focus { outline: none; }
   transition: transform 160ms ease, filter 160ms ease;
 }
 #orb:hover { filter: drop-shadow(0 12px 22px rgba(0,0,0,.58)); }
-.nus-link-status { margin: 0 0 14px; padding: 10px 11px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; color: rgba(245,246,252,.55); background: rgba(255,255,255,.03); font-size: 10px; }
-.nus-link-status.linked { border-color: rgba(82,211,164,.3); color: #92dfbf; background: rgba(48,147,111,.08); }
+.Madara-link-status { margin: 0 0 14px; padding: 10px 11px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; color: rgba(245,246,252,.55); background: rgba(255,255,255,.03); font-size: 10px; }
+.Madara-link-status.linked { border-color: rgba(82,211,164,.3); color: #92dfbf; background: rgba(48,147,111,.08); }
 /* These rows carry a sentence, not a short field label, so they must not
    inherit .s-field's fixed 78px label column: that squeezed them to one word
    per line and made the panel unreadable. */
-.nus-share-field { align-items: start; }
-.nus-share-field span { width: auto; flex: 1 1 auto; min-width: 0; max-width: 315px; }
-.nus-share-field small { display: block; margin-top: 4px; color: rgba(245,246,252,.42); font-size: 9px; line-height: 1.45; }
+.Madara-share-field { align-items: start; }
+.Madara-share-field span { width: auto; flex: 1 1 auto; min-width: 0; max-width: 315px; }
+.Madara-share-field small { display: block; margin-top: 4px; color: rgba(245,246,252,.42); font-size: 9px; line-height: 1.45; }
 
 #live-dot { top: 2px; right: 1px; width: 8px; height: 8px; background: var(--live); box-shadow: 0 0 0 3px rgba(217,75,67,.22), 0 0 8px rgba(217,75,67,.65); }
 #live-dot.off { opacity: 0; background: var(--live); box-shadow: none; }
@@ -421,9 +421,9 @@ button:focus { outline: none; }
 /* Knot hidden (Ctrl+Shift+K): the mark disappears, every hotkey still works. */
 #toolbar.knot-hidden #knot-shell { display: none; }
 
-/* ============================ Nūs Knot Bloom ============================ */
+/* ============================ Madara Knot Bloom ============================ */
 /* The Knot is the only persistent surface. Its command capsule blooms on
-   hover/focus and stays present while Nūs is active or the sheet is open. */
+   hover/focus and stays present while Madara is active or the sheet is open. */
 #toolbar {
   position: relative;
   /* #stack clips overflow, and it is only as wide as this toolbar. The bloom is
@@ -475,7 +475,7 @@ button:focus { outline: none; }
 }
 #orb:active { transform: scale(.96); }
 
-.nus-knot {
+.Madara-knot {
   position: absolute;
   inset: 7px;
   width: 58px;
@@ -563,7 +563,7 @@ button:focus { outline: none; }
   bottom: 1px;
   width: 420px;
   /* Never clip at the window edge, whatever the zoom level: 100vw tracks the
-     real window width in CSS pixels, minus the knot offset and a margin. */
+     real window width in CSS pixels, miMadara the knot offset and a margin. */
   max-width: calc(100vw - 124px);
   min-height: 70px;
   padding: 10px 11px 9px 22px;
@@ -649,7 +649,7 @@ body.island #knot-shell:hover #knot-bloom,
 #orb.listening .knot-halo { border-color: rgba(197,138,255,.36); animation-duration: 1.5s; }
 #orb.busy .knot-cream { animation-duration: 2.1s; }
 #orb.busy .knot-blue { animation-duration: 1.55s; }
-#orb.busy .nus-knot { animation: knotTilt 2.4s ease-in-out infinite; }
+#orb.busy .Madara-knot { animation: knotTilt 2.4s ease-in-out infinite; }
 #orb.busy .knot-halo { opacity: .95; border-color: rgba(80,108,255,.42); animation-duration: 1.2s; }
 
 
@@ -667,7 +667,7 @@ body.island #knot-shell:hover #knot-bloom,
 @media (prefers-reduced-motion: reduce) {
   /* Tiered, not a blanket kill: transforms stop, the mark keeps a slow
      opacity breathe so it never looks dead. */
-  .knot-orbit, .knot-halo, #orb.busy .nus-knot { animation: none !important; }
+  .knot-orbit, .knot-halo, #orb.busy .Madara-knot { animation: none !important; }
   .knot-thread, .knot-core { animation-duration: 18s !important; }
   /* The static Knot is static: no loop of any kind under reduced motion. */
   #app.file-drag #knot-shell::before { animation: none !important; }
@@ -692,11 +692,11 @@ body.island #knot-shell:hover #knot-bloom,
 /* Exactly 180 px, centred on the orb: the engine draws a 180 px frame (room for
    the tail), and a canvas of any other size is resampled. */
 #knot-canvas { position: absolute; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; pointer-events: none; }
-#orb.k3d .nus-knot, #orb.k3d .knot-halo { display: none; }
+#orb.k3d .Madara-knot, #orb.k3d .knot-halo { display: none; }
 /* Three sizes by voice ("make yourself smaller"): the drawn mark scales, the
    orb's place and its thread seam stay where they are. */
-#knot-canvas, #orb .nus-knot, #orb .knot-halo { scale: var(--knot-scale, 1); }
-#orb.sizing #knot-canvas, #orb.sizing .nus-knot, #orb.sizing .knot-halo { transition: scale 300ms cubic-bezier(.2,.8,.2,1); }
+#knot-canvas, #orb .Madara-knot, #orb .knot-halo { scale: var(--knot-scale, 1); }
+#orb.sizing #knot-canvas, #orb.sizing .Madara-knot, #orb.sizing .knot-halo { transition: scale 300ms cubic-bezier(.2,.8,.2,1); }
 /* Integrated on any desktop: no plate, no border, no drop shadow. The knot
    floats; states speak through a soft glow instead of a dark disc. */
 #orb.k3d { background: transparent; border-color: transparent; box-shadow: none; overflow: visible; }
@@ -749,7 +749,7 @@ body.island #knot-shell:hover #knot-bloom,
 }
 #daily-line:hover { border-color: rgba(84,108,255,.45); }
 
-/* Founder tooling stays invisible unless this machine runs with NUS_FOUNDER=1. */
+/* Founder tooling stays invisible unless this machine runs with Madara_FOUNDER=1. */
 html:not(.founder) [data-founder] { display: none !important; }
 
 /* Bloom-up: tiles grow out of the Knot. */
@@ -815,12 +815,12 @@ body:has(#tour:not(.hidden)) #toolbar #knot-bloom { opacity: 0 !important; trans
 /* ===== Companion theme unification =====
    Every remaining surface picks up the same tokens as the Knot bloom, so the
    settings sheet, tutorial, status line and tiles read as one product. */
-#settings, .tile, #nus-status {
+#settings, .tile, #Madara-status {
   background: linear-gradient(150deg, rgba(18,20,31,.96), rgba(8,10,18,.93));
   border: 1px solid rgba(242,239,230,.13);
   color: var(--tx-1);
 }
-#nus-status { border-radius: 12px; padding: 9px 12px; font-size: 11.5px; color: var(--tx-2); }
+#Madara-status { border-radius: 12px; padding: 9px 12px; font-size: 11.5px; color: var(--tx-2); }
 #settings { border-radius: 18px; }
 .s-label, .cluster-kicker, .knot-copy strong { letter-spacing: .12em; text-transform: uppercase; }
 .s-label { font-size: 8.5px; color: rgba(240,237,227,.42); font-weight: 700; }

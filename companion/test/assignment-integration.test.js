@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'index.js'), 'utf8');
 test('actual listener routes early voice commands while assignment, selection and busy state are active', () => {
   const body = source.slice(source.indexOf('function getListener()'), source.indexOf('function flash('));
   const routed = [];
-  const ctx = { listener: null, app: { getPath: () => 'unused' }, console,
+  const ctx = { listener: null, app: { getPath: () => 'uMadaraed' }, console,
     ptt: { held: true, finals: 0 }, selection: {}, state: { busy: true }, assignment: { isOn: () => true },
     earlyVoiceCommand: require('../src/guide/assignment-router').earlyVoiceCommand,
     createListener: options => options, getWhisper: () => null, routeUtterance: (...args) => routed.push(args), heardSegment: () => {}, showHeard: () => {} };

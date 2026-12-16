@@ -27,7 +27,7 @@ test('Saved has Diary and Watches tabs and views next to Routines', () => {
   }
   assert.match(html, /<input id="diary-on" type="checkbox">Keep a diary of what I ask<\/label>/);
   assert.match(html, /<button id="diary-clear" class="quiet">Delete all<\/button>/);
-  assert.match(html, /Kept on this computer only\. It is never sent to us and never put in front of an AI\. When Nūs types for you, the words it typed are not kept\./);
+  assert.match(html, /Kept on this computer only\. It is never sent to us and never put in front of an AI\. When Madara types for you, the words it typed are not kept\./);
   assert.match(html, /A watch reads a page you already have open\. It never signs in anywhere\. What it finds is kept on this computer, and goes to the AI only when you press Help me with this\./);
   assert.match(home, /else if\(saved==='diary'\) \{\s*paintDiary\(await api\.diaryPanel\(\)\);/);
   assert.match(home, /else if\(saved==='watches'\) \{\s*paintWatches\(await api\.watches\(\)\);/);
@@ -130,7 +130,7 @@ test('diary: grouped by day, Delete on each line, the switch and Delete all foll
   assert.equal($('#diary-on').checked, true);
   assert.equal($('#diary-clear').disabled, false);
   ctx.paintDiary({ on: true, count: 0, rows: [] });
-  assert.match($('#diary-list').innerHTML, /Nothing yet\. What you ask Nūs shows up here, so it can pick up where you left off\./);
+  assert.match($('#diary-list').innerHTML, /Nothing yet\. What you ask Madara shows up here, so it can pick up where you left off\./);
   assert.equal($('#diary-clear').disabled, true);
   ctx.paintDiary({ on: false, count: 0, rows: [] });
   assert.equal($('#diary-on').checked, false);
@@ -351,7 +351,7 @@ test('my list: by source, each item with its date, Done and Forget, done ones fo
 
 test('my list wiring: each control calls its channel, forgetting a source asks once, errors use the page notice', () => {
   const from = home.indexOf('  // My list.\n');
-  const to = home.indexOf('  // What Nūs knows: add, forget one');
+  const to = home.indexOf('  // What Madara knows: add, forget one');
   assert.ok(from > 0 && to > from);
   const wiring = home.slice(from, to);
   for (const call of ['api.listSet(on)', 'api.morningSetup()', 'api.listPreview(text)', "api.listAdd($('#list-source-name').value,picks)", 'api.listMove(input.dataset.taskDue,due)', 'api.listSource(s.dataset.sourceOn,s.checked)', 'api.listDone(done.dataset.taskDone)', 'api.listForgetTask(forget.dataset.taskForget)', 'api.listForgetSource(id)']) {
@@ -383,7 +383,7 @@ test('routines: a note step and a list step read as words, and the auto line sta
   assert.match(out, /Started by itself, it opens apps and sites, writes only in a fresh Notepad document, and shows your list\./);
   assert.doesNotMatch(out, /it only opens apps and sites/);
   // A step saved without its own words never shows its code name.
-  ctx.paintRoutines([{ name: 'Morning routine', savedAt: 'a', steps: [{ intent: 'write_fresh', text: 'x' }, { intent: 'show_list', where: 'notepad' }, { intent: 'show_list', where: 'nus' }, { intent: 'close_tab' }] }]);
+  ctx.paintRoutines([{ name: 'Morning routine', savedAt: 'a', steps: [{ intent: 'write_fresh', text: 'x' }, { intent: 'show_list', where: 'notepad' }, { intent: 'show_list', where: 'Madara' }, { intent: 'close_tab' }] }]);
   out = $('#saved-routines').innerHTML;
   assert.match(out, /<li>Write your note in a fresh Notepad document<\/li><li>Add your list to that note<\/li><li>Show your list<\/li><li>close tab<\/li>/);
   assert.doesNotMatch(out, /write fresh|show list|write_fresh|show_list/);
@@ -394,7 +394,7 @@ test('no em dashes in the new words', () => {
   for (const s of [
     block,
     html.slice(html.indexOf('id="saved-list"'), html.indexOf('id="saved-notes"')),
-    home.slice(home.indexOf('  // My list.\n'), home.indexOf('  // What Nūs knows: add, forget one')),
+    home.slice(home.indexOf('  // My list.\n'), home.indexOf('  // What Madara knows: add, forget one')),
     main.slice(main.indexOf('// My list: the tasks the person confirmed'), main.indexOf("handle('home:notes:list'")),
     css.slice(css.indexOf('/* Saved, My list')),
     preload,

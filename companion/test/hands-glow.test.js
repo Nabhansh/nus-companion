@@ -25,7 +25,7 @@ test('the breath runs from the renderer at 12 updates a second; half while a car
   assert.match(r, /if \(!on && glowTimer\) \{ clearInterval\(glowTimer\); glowTimer = null; for \(const el of glowStrips\) el\.style\.opacity = '0'; \}/, 'stopped means stopped');
   assert.match(r, /if \(still\) return k \* \(GLOW\.low \+ GLOW\.high\) \/ 2;/, 'reduced motion holds still');
   assert.match(r, /function setHandsState\(active, waiting\) \{[\s\S]{0,900}?handsState = \{ active: !!active, waiting: !!waiting \};[\s\S]{0,900}?syncHandsGlow\(\); syncKnotUi\(\);\s*\}/, 'one setter, and it syncs the glow and the pill');
-  assert.match(r, /nus\.on\('hands:state', \(p\) => setHandsState\(p && p\.active, p && p\.waiting\)\);/);
+  assert.match(r, /Madara\.on\('hands:state', \(p\) => setHandsState\(p && p\.active, p && p\.waiting\)\);/);
   assert.doesNotMatch(r, /hands-driving'[^\n]*guideState/, 'never guessed from guide states');
   const main = read('companion/index.js');
   assert.match(main, /onActive: \(on\) => \{ send\('hands:state', \{ active: !!on, waiting: false \}\);/);

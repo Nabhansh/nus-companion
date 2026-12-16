@@ -43,7 +43,7 @@ function load(root) {
 // The reflex layer's clause loop (src/reflex/index.js step()), decisions only:
 // nothing is ever fired. -> { fired: [intent], brain: 'text' | '' }
 async function reflexPass(m, text) {
-  const GUIDE_OPEN = /^(?:(?:hey|ok|okay|so|um|uh|please|nus|can you|could you|would you)[\s,]+)*(?:how (?:do|can|would|should) (?:i|you|we)|how to|help me|show me|where is|where's|where are|where do i|where can i|walk me through|point (?:at|to|me to)|guide me|teach me)\b/i;
+  const GUIDE_OPEN = /^(?:(?:hey|ok|okay|so|um|uh|please|Madara|can you|could you|would you)[\s,]+)*(?:how (?:do|can|would|should) (?:i|you|we)|how to|help me|show me|where is|where's|where are|where do i|where can i|walk me through|point (?:at|to|me to)|guide me|teach me)\b/i;
   const VERB_AT = /^(?:open|launch|create|make|type|write|search|google|close|switch|snap|take|turn|mute|play|pause|add|remember|remind|maximize|minimize)$/i;
   const CARRIES = new Set(['type_text', 'web_search', 'remember_note', 'ask', 'guide', 'none', 'brief', 'focus_guard']);
   const PASS_FILLER = /^\s*(?:(?:alright|okay|ok|great|cool|nice|hmm+|uh+|um+|yeah|yes|no|right|so|well|hold on|one sec|wait|it's okay|its okay|never mind|nevermind|thanks|thank you)[\s.,!?]*)+$/i;

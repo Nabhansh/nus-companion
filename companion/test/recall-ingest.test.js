@@ -10,7 +10,7 @@ const { openZip } = require('../src/recall/zip');
 const I = require('../src/recall/ingest');
 const { createImportWatcher } = require('../src/recall/watcher');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-ingest-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-ingest-'));
 async function zipOf(files, compression = 'DEFLATE') {
   const z = new JSZip();
   for (const [name, data] of Object.entries(files)) z.file(name, data);

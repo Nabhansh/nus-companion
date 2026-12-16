@@ -8,7 +8,7 @@ const path = require('path');
 const { createTodo, calendarDay, addDays, addMonths, weekdayOf, longDate, shortDate } = require('../src/todo');
 
 function fixture(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-todo-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-todo-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'todo.json');
   const clock = { t: Date.UTC(2026, 11, 1, 13) };
@@ -300,7 +300,7 @@ test('writes go through a private temp file and a rename, leaving no temp file',
 });
 
 test('a missing folder is made on first write, and no file means an empty list', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-todo-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-todo-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = createTodo({ file: path.join(dir, 'deep', 'todo.json') });
   assert.deepEqual(store.list('2026-12-01'), []);

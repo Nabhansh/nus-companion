@@ -19,7 +19,7 @@ const { createProbe, PING_TRIES_MS } = require('../src/win/probe');
 const { createVoice, download } = require('../src/voice/index');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
-const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-cold-' + name + '-'));
+const tmp = (name) => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-cold-' + name + '-'));
 async function waitFor(fn, ms = 3000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (fn()) return true; await new Promise((r) => setTimeout(r, 5)); }

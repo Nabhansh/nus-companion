@@ -3,7 +3,7 @@
 // through the PowerShell helper; a Mac has neither, so here one AppleScript asks TextEdit for a new
 // document and sets its text one character at a time, live. The same words as on Windows.
 //
-// The one permission it needs is macOS's Automation for TextEdit (a single "Nus Companion wants
+// The one permission it needs is macOS's Automation for TextEdit (a single "Madara Companion wants
 // access to control TextEdit" prompt; the words come from NSAppleEventsUsageDescription). It sends no
 // keystrokes, so it needs no Accessibility. It only ever touches the document it made, and it stops
 // at once when TextEdit leaves the front, when that document's text is no longer what it typed (the

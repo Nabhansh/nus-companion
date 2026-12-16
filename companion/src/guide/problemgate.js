@@ -25,7 +25,7 @@ function buildScreenQuestions({ previousProblem, previousAnswer, text }) {
   };
   const questions = {
     screen: choice(
-      '`screen_text` is the text read off a student\'s screen by OCR (so numbers and symbols may be garbled and page furniture like menus, tabs and buttons is mixed in). `previous_problem` is the coursework problem the student was last walked through, `previous_answer` its answer. Which is true of `screen_text` right now?',
+      '`screen_text` is the text read off a student\'s screen by OCR (so numbers and symbols may be garbled and page furniture like meMadara, tabs and buttons is mixed in). `previous_problem` is the coursework problem the student was last walked through, `previous_answer` its answer. Which is true of `screen_text` right now?',
       {
         same: 'The same problem as `previous_problem` is on screen (possibly scrolled, zoomed, or partly answered), and no other unanswered problem is the focus',
         different: 'A different coursework problem or question is on screen: a new exercise, the next numbered question, or another part with its own question to answer',

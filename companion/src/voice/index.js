@@ -69,7 +69,7 @@ function download(url, file, onProgress, redirects = 0, opts = {}) {
     const part = file + '.part';
     let have = 0;
     try { have = fs.statSync(part).size; } catch (_) { have = 0; }
-    const headers = { 'User-Agent': 'nus-companion' };
+    const headers = { 'User-Agent': 'Madara-companion' };
     if (have > 0) headers.Range = 'bytes=' + have + '-';
     const get = target.protocol === 'http:' ? http.get : https.get;
     let over = false;

@@ -47,8 +47,8 @@ function desk(o = {}) {
 
 test('the words: GPT\'s version by default, Pranav\'s own as the other, and the corner where the Knot is', () => {
   assert.equal(H.STUNT_PICK, 'A');
-  assert.equal(H.text('A', { fx: 0.9, fy: 0.9 }), "You didn't open this.\nI did.\n\nI'm Nūs!\n\nLook at the bottom-right corner of your screen.");
-  assert.equal(H.text('B', { fx: 0.9, fy: 0.9 }), 'Welcome to Nūs. Please look at the Knot at the bottom right corner to begin');
+  assert.equal(H.text('A', { fx: 0.9, fy: 0.9 }), "You didn't open this.\nI did.\n\nI'm Madara!\n\nLook at the bottom-right corner of your screen.");
+  assert.equal(H.text('B', { fx: 0.9, fy: 0.9 }), 'Welcome to Madara. Please look at the Knot at the bottom right corner to begin');
   assert.match(H.text('A', { fx: 0.1, fy: 0.1 }), /top-left corner/);
   assert.match(H.text('A', { fx: 0.1, fy: 0.8 }), /bottom-left corner/);
   assert.match(H.text('A', { island: true }), /Look at the top of your screen\.$/);
@@ -140,8 +140,8 @@ test('the person clicks away or presses a key mid-note: it stops at once and typ
 test('the hello card: shown and spoken, the obvious button starts the tour, Not now leaves it owed', () => {
   const c = T.card(T.STEP.hello, { caps: { helloTyped: true } });
   assert.equal(T.STEP.hello, 0);
-  assert.equal(c.kind, 'hello'); assert.equal(c.title, "Hey, I'm Nūs."); assert.equal(c.body, 'That was me. Wanna see what else I can do?');
-  assert.equal(c.spoken, "Hey, I'm Nūs. That was me. Wanna see what else I can do?");
+  assert.equal(c.kind, 'hello'); assert.equal(c.title, "Hey, I'm Madara."); assert.equal(c.body, 'That was me. Wanna see what else I can do?');
+  assert.equal(c.spoken, "Hey, I'm Madara. That was me. Wanna see what else I can do?");
   assert.deepEqual(c.actions.map((a) => [a.id, a.label, !!a.primary]), [['tour-next', 'Show me', true], ['tour-later', 'Not now', false]]);
   assert.equal(c.skip, false);
   const none = T.card(T.STEP.hello, { caps: { helloTyped: false } });
@@ -152,7 +152,7 @@ test('the hello card: shown and spoken, the obvious button starts the tour, Not 
 test('wiring: the helper checks before every character, and the run needs no key, no model, no Hands switch', () => {
   const ps = read('companion/src/reflex/hands.ps1');
   const op = ps.slice(ps.indexOf("'keys.slow' {"), ps.indexOf("'keys.copy' {"));
-  assert.match(op, /foreach \(\$c in \$t\.ToCharArray\(\)\) \{\s*\n\s*if \(-not \[NusHands\]::IsWindow\(\$h\)\)/);
+  assert.match(op, /foreach \(\$c in \$t\.ToCharArray\(\)\) \{\s*\n\s*if \(-not \[MadaraHands\]::IsWindow\(\$h\)\)/);
   assert.match(op, /GetForegroundWindow\(\) -ne \$h\) \{ return @\{ ok=\$false; stopped='focus'/);
   assert.match(op, /PersonActive\(\)\) \{ return @\{ ok=\$false; stopped='person'/);
   assert.doesNotMatch(op, /Activate|SetForegroundWindow|Clipboard/, 'never brings a window forward, never touches the clipboard');
@@ -163,17 +163,17 @@ test('wiring: the helper checks before every character, and the run needs no key
   assert.doesNotMatch(fn, /ctrl\+s|ctrl\+w|0x53|0x57/i, 'never saves or closes');
   assert.match(idx, /if \(action === 'tour-later' && tour\.step === S\.hello\) \{ tourLater\(\); return; \}/);
   const main = read('src/main-companion.js');
-  assert.match(main, /if \(firstRun && !SMOKE && process\.env\.NUS_HELLO !== '0'\) setTimeout\(\(\) => \{ try \{ companion\.helloFirstRun\(\);/);
+  assert.match(main, /if \(firstRun && !SMOKE && process\.env\.Madara_HELLO !== '0'\) setTimeout\(\(\) => \{ try \{ companion\.helloFirstRun\(\);/);
   assert.ok(main.indexOf('companion.helloFirstRun()') > 0, 'first run starts without an account gate');
   assert.doesNotMatch(main, /ensureSignedIn/);
   // Bringing Notepad forward picks a window with a title: Windows 11 runs hidden Notepad processes.
   assert.match(ps, /Sort-Object \{ \[string\]::IsNullOrEmpty\(\[string\]\$_\.MainWindowTitle\) \} \| Select-Object -First 1/);
 });
 
-test('Fable ships with Nūs: bundled first, loaded during the sign-in, one shared engine, no first-run download', () => {
+test('Fable ships with Madara: bundled first, loaded during the sign-in, one shared engine, no first-run download', () => {
   const fs = require('fs'), os = require('os'), path = require('path');
   const { createVoice } = require('../src/voice');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-voice-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-voice-'));
   const bundle = path.join(tmp, 'bundle'), folder = path.join(bundle, 'kokoro-multi-lang-v1_0');
   fs.mkdirSync(folder, { recursive: true });
   const v0 = createVoice({ userData: path.join(tmp, 'user'), settings: { get: () => ({}) }, bundled: [bundle] });
@@ -185,13 +185,13 @@ test('Fable ships with Nūs: bundled first, loaded during the sign-in, one share
   const chose = createVoice({ userData: path.join(tmp, 'user'), settings: { get: () => ({ voice: 'system' }) }, bundled: [bundle] });
   assert.equal(chose.status().voice, 'system', 'a Windows voice chosen in Settings is kept');
   const main = read('src/main-companion.js');
-  const at = main.indexOf('global.__nusVoice = createVoice(');
+  const at = main.indexOf('global.__MadaraVoice = createVoice(');
   assert.ok(at > 0, 'made during application startup');
-  assert.match(main, /if \(st\.installed && st\.voice !== 'system'\) \{ const t0 = Date\.now\(\); global\.__nusVoice\.warm\(\)/, 'and loaded while the person signs in');
+  assert.match(main, /if \(st\.installed && st\.voice !== 'system'\) \{ const t0 = Date\.now\(\); global\.__MadaraVoice\.warm\(\)/, 'and loaded while the person signs in');
   const idx = read('companion/index.js');
-  assert.match(idx, /voice = global\.__nusVoice \|\| createVoice\(/, 'the companion uses the same engine');
+  assert.match(idx, /voice = global\.__MadaraVoice \|\| createVoice\(/, 'the companion uses the same engine');
   assert.match(idx, /voice\.setOnState\(onState\);/);
-  assert.doesNotMatch(idx + main, /voiceAutoEquip|voice_auto|__nusVoiceEarly/, 'no first-run download path left');
+  assert.doesNotMatch(idx + main, /voiceAutoEquip|voice_auto|__MadaraVoiceEarly/, 'no first-run download path left');
   const cfg = read('electron-builder.companion.config.js');
   assert.match(cfg, /from: 'vendor\/voice\/kokoro-multi-lang-v1_0', to: 'voice\/kokoro-multi-lang-v1_0'/, 'the installer carries it');
   assert.match(read('THIRD-PARTY.md'), /espeak-ng-data[\s\S]*GNU General Public License v3\.0/, 'the licences are noted');

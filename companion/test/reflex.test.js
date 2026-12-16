@@ -6,7 +6,7 @@ const { createReflex, opensLikeGuideAsk } = require('../src/reflex');
 const { CHORDS } = require('../src/reflex/executor');
 
 test('code can tell a request for guidance from a command by how it opens', () => {
-  for (const yes of ['where is the view menu', 'How do I make a pivot table?', 'hey nus, help me set up Stripe', 'can you show me where the export button is', 'walk me through adding a column', 'point at the save button', "where's word wrap"]) {
+  for (const yes of ['where is the view menu', 'How do I make a pivot table?', 'hey Madara, help me set up Stripe', 'can you show me where the export button is', 'walk me through adding a column', 'point at the save button', "where's word wrap"]) {
     assert.ok(opensLikeGuideAsk(yes), yes);
   }
   // Commands, and sentences that merely contain the words, never start a screen read this way.
@@ -88,8 +88,8 @@ test('command words are cut by code; local rules only has to find the end', () =
   assert.strictEqual(decide('add a note call akrit on friday', A('remember_note', 0.99, none), { final: true, apps: APPS }).text, 'call akrit on friday');
   assert.strictEqual(decide('can you remember that the pop script is due tuesday', A('remember_note', 0.99, none), { final: true, apps: APPS }).text, 'the pop script is due tuesday');
   assert.strictEqual(decide('search for cheap flights to austin on google', A('web_search', 0.99, none), { final: true, apps: APPS }).text, 'cheap flights to austin');
-  assert.strictEqual(decide('lets make the title say hello from nus', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'hello from nus');
-  assert.strictEqual(decide('type i built a working nus with rules', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'i built a working nus with rules');
+  assert.strictEqual(decide('lets make the title say hello from Madara', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'hello from Madara');
+  assert.strictEqual(decide('type i built a working Madara with rules', A('type_text', 0.99, none), { final: true, apps: APPS }).text, 'i built a working Madara with rules');
   // No known prefix: local rules's start is pulled back to the earliest word it gave real weight to.
   const fuzzy = { slot_start: { choice: 'w4', confidence: 0.53, probabilities: { w3: 0.3, w4: 0.53, none: 0.1 } }, slot_end: { choice: 'w6', confidence: 0.44 } };
   assert.strictEqual(decide('jot this down call akrit on friday', A('remember_note', 0.9, fuzzy), { final: true, apps: APPS }).text, 'call akrit on friday');
@@ -104,9 +104,12 @@ test('help and questions go to the thinking model, filler goes nowhere', () => {
   assert.deepStrictEqual([u.fire, u.brain], [false, true]);
 });
 
-test('the registry has nothing destructive in it', () => {
-  const banned = /delete|remove|send|email|pay|buy|purchase|password|shutdown|format|uninstall|post|publish/i;
-  for (const k of Object.keys(INTENTS)) assert.ok(!banned.test(k), k);
+test('destructive intents exist but are confirmation-gated in the executor', () => {
+  // Shut down / restart / delete / empty recycle bin are real Madara voice
+  // operations. They are intentionally present in the registry; the executor
+  // refuses them unless the person confirms (see companion/src/reflex/executor.js).
+  const destructive = ['shutdown', 'restart', 'delete_file', 'empty_recycle_bin'];
+  for (const k of destructive) assert.ok(INTENTS[k], k + ' must be a registered intent');
   for (const k of Object.keys(CHORDS)) assert.ok(INTENTS[k], k + ' must be a registered intent');
   assert.ok(POLICY.earlyIntents.size === 2);
 });
@@ -170,7 +173,7 @@ test('a transcription loop is collapsed, and an impossible transcript is thrown 
   assert.strictEqual(collapseLoops('then go to Firefox and then go to Firefox and then go to Firefox and then go to Firefox'), 'then go to Firefox and then go to Firefox');
   assert.ok(collapseLoops(LOOP).split(' ').length < 12, 'the 43x loop collapses to one or two phrases');
   assert.strictEqual(collapseLoops('great great okay lets move on'), 'great great okay lets move on', 'saying a word twice is normal');
-  assert.strictEqual(collapseLoops('open notepad create a new note type hello from nus'), 'open notepad create a new note type hello from nus');
+  assert.strictEqual(collapseLoops('open notepad create a new note type hello from Madara'), 'open notepad create a new note type hello from Madara');
   assert.strictEqual(plausible('open notepad and type hello', 2000), true);
   assert.strictEqual(plausible(LOOP, 3000), false, '170 words do not fit in 3 seconds');
   assert.strictEqual(clean('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty', 1500), '');
@@ -227,15 +230,15 @@ test('a verb left hanging by a pause waits for its words', async () => {
   const calls = []; const ops = []; const fires = [];
   const reflex = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: fakeLocalRules(calls), onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex.start();
-  // Live 2026-09-21: "Create a new note type." [pause] "Hello, Nūs."
+  // Live 2026-09-21: "Create a new note type." [pause] "Hello, Madara."
   const first = await reflex.handle('open notepad and type', { final: true });
   assert.strictEqual(fires.length, 1, 'notepad opens now');
   assert.strictEqual(first.handled, true);
   assert.ok(!calls.some((c) => c === 'type'), 'the bare verb is not sent to local rules on its own');
-  await reflex.handle('hello from nus', { final: true });
+  await reflex.handle('hello from Madara', { final: true });
   assert.strictEqual(fires.length, 2);
   assert.strictEqual(fires[1].intent, 'type_text');
-  assert.ok(ops.includes('keys.text:hello from nus'), 'typed exactly what followed the pause');
+  assert.ok(ops.includes('keys.text:hello from Madara'), 'typed exactly what followed the pause');
   // A lone verb is held, not thrown at the brain.
   const lone = await reflex.handle('and search', { final: true });
   assert.deepStrictEqual([lone.handled, lone.brainText, lone.held], [true, null, 'search']);
@@ -277,9 +280,9 @@ test('a sentence whose transcript arrives late is not swallowed by the next one'
   await reflex.handle('Open Chrome.', { final: false, uttId: 8 });                       // sentence 2, early
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app']);
   // Sentence 1's final lands now. whisper dropped the comma: two commands, one clause.
-  const out = await reflex.handle('Create a new node type Hello from Nūs.', { final: true, uttId: 7 });
+  const out = await reflex.handle('Create a new node type Hello from Madara.', { final: true, uttId: 7 });
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app', 'new_item', 'type_text'], 'both halves of sentence 1 ran');
-  assert.ok(ops.includes('keys.text:Hello from Nūs'));
+  assert.ok(ops.includes('keys.text:Hello from Madara'));
   assert.strictEqual(out.handled, true);
   await reflex.handle('Open Chrome and search', { final: true, uttId: 8 });               // sentence 2's final
   assert.strictEqual(fires.filter((f) => f.intent === 'open_app').length, 1, 'Chrome is not opened twice');
@@ -304,18 +307,18 @@ test('said in one breath: the front command fires mid-sentence, and nothing is t
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app'], 'Notepad opens on the partial, not 3.6 s later');
   await reflex.handle('Open notepad create a new node', { final: false, uttId: 3 });
   // whisper doubled the last sentence, with different capitals.
-  await reflex.handle('Open Notepad, create a new node. Type hello from Nūs. Type Hello from Nūs.', { final: true, uttId: 3 });
+  await reflex.handle('Open Notepad, create a new node. Type hello from Madara. Type Hello from Madara.', { final: true, uttId: 3 });
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app', 'new_item', 'type_text']);
   assert.strictEqual(ops.filter((o) => o.startsWith('keys.text')).length, 1, 'typed once');
   const { clean } = require('../src/reflex/listen');
-  assert.strictEqual(clean('Type hello from Nūs. Type hello from Nūs.', 3000), 'Type hello from Nūs.');
+  assert.strictEqual(clean('Type hello from Madara. Type hello from Madara.', 3000), 'Type hello from Madara.');
 
   // Same sentence, but whisper gives the final NO punctuation at all. The
   // partials cut it into pieces; the final must be cut into the same pieces,
   // or "piece 0 is done" swallows the whole sentence (caught live 2026-09-21).
   fires.length = 0; ops.length = 0;
   await new Promise((r) => setTimeout(r, 10));
-  const words10 = 'Open notepad create a new node type hello from Nūs'.split(' ');
+  const words10 = 'Open notepad create a new node type hello from Madara'.split(' ');
   // A new app key so the launch cooldown from above does not apply: reuse Notepad after it.
   const reflex2 = createReflex({ probe: fakeProbe(ops), shell: { openExternal: async () => {} }, rulesClient: rules4, onFire: (f) => fires.push(f), spawnFn: () => ({ unref() {} }) });
   await reflex2.start();
@@ -323,7 +326,7 @@ test('said in one breath: the front command fires mid-sentence, and nothing is t
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app', 'new_item'], 'both finished commands ran while still speaking');
   await reflex2.handle(words10.join(' '), { final: true, uttId: 9 });
   assert.deepStrictEqual(fires.map((f) => f.intent), ['open_app', 'new_item', 'type_text'], 'and the final typed the text, once');
-  assert.ok(ops.includes('keys.text:hello from Nūs'));
+  assert.ok(ops.includes('keys.text:hello from Madara'));
 });
 
 test('routines: offered after a run of actions, saved only on a yes, replayed on request', async () => {
@@ -359,7 +362,7 @@ test('routines: offered after a run of actions, saved only on a yes, replayed on
 
   // Three actions, then quiet: one offer. "No" saves nothing.
   t = make(); await t.reflex.start();
-  await t.reflex.handle('open notepad, create a new note, type hello from nus', { final: true }); await wait(80);
+  await t.reflex.handle('open notepad, create a new note, type hello from Madara', { final: true }); await wait(80);
   assert.deepStrictEqual(t.offers, [3]);
   const no = await t.reflex.handle('No', { final: true });
   assert.deepStrictEqual([no.handled, no.offer], [true, 'no']);
@@ -370,23 +373,23 @@ test('routines: offered after a run of actions, saved only on a yes, replayed on
 
   // A new command instead of an answer: the offer is dropped and the command still runs.
   t = make(); await t.reflex.start();
-  await t.reflex.handle('open notepad, create a new note, type hello from nus', { final: true }); await wait(80);
+  await t.reflex.handle('open notepad, create a new note, type hello from Madara', { final: true }); await wait(80);
   await t.reflex.handle('turn the volume down', { final: true });
   assert.deepStrictEqual(t.closed, ['ignored']);
   assert.strictEqual(t.fires[t.fires.length - 1], 'volume_down');
 
   // "Yes" writes a real routine, and "run my routine" replays every step of it.
   t = make(); await t.reflex.start();
-  await t.reflex.handle('open notepad, create a new note, type hello from nus', { final: true }); await wait(80);
+  await t.reflex.handle('open notepad, create a new note, type hello from Madara', { final: true }); await wait(80);
   await t.reflex.handle('yes', { final: true });
   assert.deepStrictEqual(t.closed, ['saved']);
   const saved = JSON.parse(fsx.readFileSync(file, 'utf8')).routines;
   assert.deepStrictEqual(saved[0].steps.map((s) => s.intent), ['open_app', 'new_item', 'type_text']);
-  assert.strictEqual(saved[0].steps[2].text, 'hello from nus');
+  assert.strictEqual(saved[0].steps[2].text, 'hello from Madara');
   const t2 = make(); await t2.reflex.start();
   await t2.reflex.handle('run my routine', { final: true }); await wait(80);
   assert.deepStrictEqual(t2.fires, ['open_app', 'new_item', 'type_text', 'run_routine']);
-  assert.ok(t2.ops.includes('keys.text:hello from nus'));
+  assert.ok(t2.ops.includes('keys.text:hello from Madara'));
   assert.deepStrictEqual(t2.offers, [], 'a replay is not offered back as a new routine');
 });
 

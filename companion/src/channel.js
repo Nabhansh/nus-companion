@@ -1,12 +1,12 @@
 'use strict';
-// One small channel from Nūs to an installed Companion: a daily fetch of one
+// One small channel from Madara to an installed Companion: a daily fetch of one
 // static signed JSON file that says what the newest version is and carries a
 // few short messages. Full design: docs/update-channel.md.
 //
 // What the file can do is decided here, not in the file. It can name a version
 // and a hash, and put plain text and one link in the Knot's bubble. It cannot
 // run a command, change a setting, reach the model or the task runner, or open
-// anything but a Nūs link: there is no field for any of that, unknown fields
+// anything but a Madara link: there is no field for any of that, unknown fields
 // are dropped by parseManifest, and only { id, text, link } ever leaves it.
 //
 // The file is an envelope, { key, body, sig }: `body` is the JSON as one string
@@ -22,10 +22,10 @@ const { newer, parse } = require('./updates');
 const CHANNEL_URL = null;
 // Public half of the signing key(s), SPKI DER in base64, by name. More than one
 // lets a new key be rolled in by a release before the old one is retired.
-const PUBLIC_KEYS = { 'nus-channel-2026-a': 'MCowBQYDK2VwAyEA0744sbI3IupENJUhNEM1qqB7WGzFL9pnYMaXADfYLsM=' };
-const INSTALLER_BASE = 'https://github.com/Nabhansh/nus-companion/releases/download/';
+const PUBLIC_KEYS = { 'Madara-channel-2026-a': 'MCowBQYDK2VwAyEA0744sbI3IupENJUhNEM1qqB7WGzFL9pnYMaXADfYLsM=' };
+const INSTALLER_BASE = 'https://github.com/Nabhansh/Madara-companion/releases/download/';
 // Signed messages may link only to this project's release pages.
-const LINK_RULES = [{ host: 'github.com', prefix: '/Nabhansh/nus-companion/releases' }];
+const LINK_RULES = [{ host: 'github.com', prefix: '/Nabhansh/Madara-companion/releases' }];
 const DAY_MS = 86400000;
 const WEEK_MS = 7 * DAY_MS;
 const TIMEOUT_MS = 8000;
@@ -45,7 +45,7 @@ const UNSAFE_TEXT = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/;
 // package.json (scripts/update-test), so a real update can be run on this
 // computer. The release config has no such block, and a test asserts that.
 function channelConfig(pkg) {
-  const b = (pkg && pkg.nusBuild) || {};
+  const b = (pkg && pkg.MadaraBuild) || {};
   const enabled = typeof b.channelUrl === 'string' && /^https:\/\//.test(b.channelUrl) &&
     b.channelKeys && typeof b.channelKeys === 'object' && Object.keys(b.channelKeys).length > 0;
   return {
@@ -57,7 +57,7 @@ function channelConfig(pkg) {
 }
 
 // -> the link as a clean string, or null. https, no login part, no port, one of
-// the allowed places, and on a path boundary so /nusty is not /nus.
+// the allowed places, and on a path boundary so /Madaraty is not /Madara.
 function safeLink(value) {
   if (typeof value !== 'string' || value.length > 300) return null;
   let u;
@@ -112,7 +112,7 @@ function safeMessage(m) {
 
 function safeInstaller(raw, version, cfg) {
   if (!raw || typeof raw !== 'object' || !version) return null;
-  const url = cfg.installerBase + 'companion-v' + version + '/Nus-Companion-Setup.exe';
+  const url = cfg.installerBase + 'companion-v' + version + '/Madara-Companion-Setup.exe';
   if (raw.url !== url) return null;
   if (typeof raw.sha512 !== 'string' || !SHA512_RE.test(raw.sha512)) return null;
   if (!Number.isSafeInteger(raw.size) || raw.size < 1024 * 1024 || raw.size > 2 * 1024 * 1024 * 1024) return null;
@@ -181,7 +181,7 @@ function createChannel({ current, store, cfg, fetchImpl = global.fetch, now = ()
     const s = read();
     if (!force && s.checkedAt && now() - s.checkedAt < DAY_MS) return { ok: !!s.lastOk, fetched: false };
     try {
-      const res = await fetchImpl(cfg.url, { headers: { Accept: 'application/json', 'User-Agent': 'nus-companion' }, credentials: 'omit', cache: 'no-store', redirect: 'follow', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined });
+      const res = await fetchImpl(cfg.url, { headers: { Accept: 'application/json', 'User-Agent': 'Madara-companion' }, credentials: 'omit', cache: 'no-store', redirect: 'follow', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined });
       if (!res.ok) throw new Error('http ' + res.status);
       const text = await res.text();
       const body = openEnvelope(text, cfg.keys);
@@ -204,7 +204,7 @@ function createChannel({ current, store, cfg, fetchImpl = global.fetch, now = ()
     return { version: m.latest, url: m.releaseUrl, installer: m.installer, belowMinimum: !!(m.minSupported && newer(m.minSupported, current)) };
   }
 
-  // What the Knot may say now. `enabled` is the Messages from Nūs switch. At
+  // What the Knot may say now. `enabled` is the Messages from Madara switch. At
   // most one a day across updates and messages. An update is offered once per
   // version; below min_supported it may come back once a week. A message once
   // per id, in file order, while the version fits and the end date has not gone.

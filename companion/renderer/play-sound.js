@@ -116,5 +116,5 @@
 
   const api = { create, PENT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusPlaySound = api;
+  else root.MadaraPlaySound = api;
 })(typeof window !== 'undefined' ? window : globalThis);

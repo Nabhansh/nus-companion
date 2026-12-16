@@ -16,7 +16,7 @@ function createQuitGuard({ flush, ask, retryQuit }) {
       outcome = {
         ok: false,
         kind: 'integrity',
-        message: error?.message || 'Nūs could not save your latest changes.',
+        message: error?.message || 'Madara could not save your latest changes.',
       };
     }
 

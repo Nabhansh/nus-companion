@@ -10,7 +10,7 @@ const path = require('path');
 const { createStats, HOOKS, AI_PATHS, STRUGGLES, VIAS } = require('../src/stats');
 
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-e-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-e-'));
   const calls = [];
   let settings = { sendStats: true };
   const fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return (opts.responder || (() => ({ status: 204 })))(calls.length); };
@@ -24,7 +24,7 @@ function rig(opts = {}) {
 const settle = () => new Promise(r => setImmediate(r));
 
 test('the amendment (e) lists, with what amendment (f) added, are the contract lists', () => {
-  assert.deepEqual(HOOKS, ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 'autostart_offer', 'my_nus', 'knot_report', 'notice',
+  assert.deepEqual(HOOKS, ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 'autostart_offer', 'my_Madara', 'knot_report', 'notice',
     'winback_d3', 'winback_d7', 'winback_d30', 'share_card', 'quiet_mode', 'contact_card', 'contact_declined', 'dictation_news']);
   assert.deepEqual(AI_PATHS, ['key', 'none']);
   assert.deepEqual(STRUGGLES, ['homework_start', 'feeds', 'find_in_apps', 'writing', 'remember', 'other']);
@@ -66,12 +66,12 @@ test('the first win is kept locally even with stats off', async () => {
   await r.stats.setEnabled(false);
   await r.stats.win('reminder');
   assert.equal(r.named('first_win').length, 0);
-  assert.ok(r.stats.status().firstWinAt, 'My Nus can still show it');
+  assert.ok(r.stats.status().firstWinAt, 'My Madara can still show it');
   r.done();
 });
 
 test('a one-click relaunch reads as relaunch', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-e-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-e-'));
   fs.writeFileSync(path.join(dir, 'stats-state.json'), JSON.stringify({ installed: true, lastVersion: '0.1.15', oneClickFor: '0.1.16' }));
   const r = rig({ dir });
   await r.stats.boot({ via: 'manual' });
@@ -92,7 +92,7 @@ test('engaged goes out once per UTC day, and again the next day', async () => {
 });
 
 test('engaged survives a restart the same day', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-e-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-e-'));
   const a = rig({ dir });
   await a.stats.engaged();
   const b = rig({ dir });
@@ -154,7 +154,7 @@ test('an unknown via reads as manual', async () => {
 });
 
 test('the holdout is chosen once and kept; dev installs always count as on', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-e-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-e-'));
   const a = rig({ dir, random: () => 0.05 });
   assert.equal(a.stats.nudgeGroup(), 'off');
   const b = rig({ dir, random: () => 0.9 });

@@ -20,8 +20,8 @@ const store = read('src', 'store.js');
 const spec = require('../renderer/knot-spec.js');
 
 test('the thread is the Knot continued across the screen, from one engine', () => {
-  assert.match(engine, /window\.NusKnotEngine = \{ mount/);
-  assert.match(engine, /const S = window\.NusKnotSpec;/, 'every number comes from the one config module');
+  assert.match(engine, /window\.MadaraKnotEngine = \{ mount/);
+  assert.match(engine, /const S = window\.MadaraKnotSpec;/, 'every number comes from the one config module');
   assert.match(engine, /function tailAnchor\(p\)/, 'the thread starts at the Knot\'s open tail');
   assert.match(engine, /p\.unravel = thread\.u/, 'the Knot opens as the thread leaves it');
   assert.match(engine, /getState\(\) \{\n\s+if \(!guideOut\(\)\) return 'idle';/, 'a surface reach is invisible to guide logic');
@@ -32,7 +32,7 @@ test('the dashboard keeps its own Knot renderer untouched', () => {
   assert.match(knot, /curvePoint\(t, u\)/);
   assert.match(knot, /getTailAnchor\(u\)/);
   assert.match(knot, /reading: \{/);
-  assert.match(knot, /window\.NusKnot3D = \{ mount, material/);
+  assert.match(knot, /window\.MadaraKnot3D = \{ mount, material/);
   assert.doesNotMatch(html, /knot3d\.js/, 'the overlay does not load it');
 });
 
@@ -76,7 +76,7 @@ test('the Knot keeps a dragged position per display and sits upright everywhere'
   assert.match(js, /knot3d\.setDrag\(\{ vx, vy \}\)/, 'it leans with the speed of the hand');
   assert.match(js, /if \(modalOpen\(\) \|\| dragging \|\| fileDragActive\) return true;/, 'the probe never hands the mouse back mid-drag');
   assert.match(js, /if \(suppressClick\) \{ suppressClick = false; return; \}/, 'the release of a drag is not a click');
-  assert.match(js, /nus\.on\('knot:pos', applyKnotPayload\)/);
+  assert.match(js, /Madara\.on\('knot:pos', applyKnotPayload\)/);
   assert.match(css, /#orb\.k3d, #orb\.k3d:hover, #knot-shell:has\(:focus-visible\) #orb\.k3d, #orb\.k3d:active \{ transform: none; \}/, 'CSS never scales the mark off its thread');
   assert.match(store, /knotCorner: 'br'/, 'the corner stays as the migration source');
   assert.match(store, /knotPos: \{\}/);
@@ -89,12 +89,12 @@ test('the Knot keeps a dragged position per display and sits upright everywhere'
 
 test('the whole Knot travels only when it is sent somewhere', () => {
   assert.match(js, /function moveKnotTo\(dest, opts = \{\}\)/);
-  assert.match(js, /nus\.on\('knot:move'/);
+  assert.match(js, /Madara\.on\('knot:move'/);
   assert.match(js, /KSPEC\.host\.skater\.minDistance/, 'a move too short to be a journey just settles');
   assert.match(js, /function clearSpotFor\(rect\)/, 'it steps aside when it sits on its own target');
   assert.match(js, /function endGuide\(after\)/, 'and goes home when the guide ends');
   // A walkthrough step flies there and lassos; Hands, the pill and whole windows keep the thread.
-  const target = js.slice(js.indexOf("nus.on('guide:target'"), js.indexOf("nus.on('guide:update'"));
+  const target = js.slice(js.indexOf("Madara.on('guide:target'"), js.indexOf("Madara.on('guide:update'"));
   assert.match(target, /clearSpotFor\(rect\)/);
   assert.match(target, /moveKnotTo\(spotBeside\(rect\), \{ persist: false, keepGuide: true, lasso: rect, region \}\)/);
   assert.match(target, /strand\.setTarget\(rect, \{ task \}\)/);
@@ -108,14 +108,14 @@ test('guide IPC is allowlisted end to end', () => {
     assert.match(preload, new RegExp(ch.replace(/[:]/g, '\\:')), ch + ' is exposed');
     assert.match(main, new RegExp(ch.replace(/[:]/g, '\\:')), ch + ' is handled');
   }
-  assert.match(js, /nus\.on\('guide:target'/);
-  assert.match(js, /nus\.on\('guide:done'/);
+  assert.match(js, /Madara\.on\('guide:target'/);
+  assert.match(js, /Madara\.on\('guide:done'/);
   // The quick pointer: the bubble takes the model's words in place, the thread
   // can come home without ending the session, and arrivals say which target.
-  assert.match(js, /nus\.on\('guide:update'/);
-  assert.match(js, /nus\.on\('guide:retract'/);
+  assert.match(js, /Madara\.on\('guide:update'/);
+  assert.match(js, /Madara\.on\('guide:retract'/);
   assert.match(js, /if \(retractOnly\) \{ retractOnly = false; syncSlot\(\); return; \}/, 'a withdrawn quick pick does not tear the bubble down');
-  assert.match(js, /nus\.strandArrived\(targetSeq\)/);
+  assert.match(js, /Madara\.strandArrived\(targetSeq\)/);
   assert.match(main, /guide\.onArrived\(p && p\.seq != null \? p\.seq : undefined\)/);
   assert.match(js, /function dismissGuide\(reason\)/);
   assert.match(js, /e\.key === 'Escape' && guideActive\(\)/, 'Esc winds the thread back');
@@ -131,14 +131,14 @@ test('dismissal always winds back before the Knot goes idle, and Skip is the def
 
 test('the acknowledgement is first and nothing cancels it', () => {
   // Composer: the gesture fires at the keypress, before the line closes.
-  assert.match(js, /ack\(\);\n\s+closeQuickAsk\(\);\n\s+if \(nus\.guideAsk\) nus\.guideAsk\(\{ text, source: 'typed'/);
+  assert.match(js, /ack\(\);\n\s+closeQuickAsk\(\);\n\s+if \(Madara\.guideAsk\) Madara\.guideAsk\(\{ text, source: 'typed'/);
   // A dropped file gulps; it does not also acknowledge (one gesture at a time).
   const drop = js.slice(js.indexOf("document.addEventListener('drop'"), js.indexOf('// ---- the strand: guide sessions on screen'));
   assert.match(drop, /knot3d\.gesture\('gulp'\)/);
   assert.doesNotMatch(drop, /\back\(\)/, 'no acknowledge on top of the gulp');
   // Asks that main started still get one.
   assert.match(js, /function ensureAck\(\)/);
-  assert.match(js, /nus\.on\('llm:start', \(\{ userBubble, small \}\) => \{\n\s+ensureAck\(\);/);
+  assert.match(js, /Madara\.on\('llm:start', \(\{ userBubble, small \}\) => \{\n\s+ensureAck\(\);/);
 });
 
 test('one surface by the Knot, on the thread, and the strand holds still under it', () => {

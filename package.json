@@ -1,7 +1,7 @@
 {
   "name": "Madara-companion",
   "version": "0.1.48",
-  "description": "Nūs Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
+  "description": "Madara Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
   "main": "src/main-companion.js",
   "private": true,
   "scripts": {
@@ -12,6 +12,7 @@
     "setup:tts": "npm run setup:voice",
     "setup:win:tts-runtime": "node scripts/setup-win-tts-runtime.js",
     "setup:whisper": "node scripts/setup-whisper.js",
+    "setup:wake-word": "node scripts/setup-wake-word.js",
     "setup:embed": "node scripts/setup-embed.js",
     "start:companion": "electron src/main-companion.js",
     "smoke:companion": "electron src/main-companion.js --smoke",

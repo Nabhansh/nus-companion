@@ -8,7 +8,7 @@ const path = require('path');
 const { createWatches, parseWatchAsk, parseWords, parseWhere, scan, applies, MAX_WATCHES, MAX_HITS } = require('../src/watches');
 
 function rig() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-watches-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-watches-'));
   const file = path.join(dir, 'watches.json');
   const clock = { t: new Date(2026, 10, 25, 9, 0, 0).getTime() };
   const make = () => createWatches({ file, now: () => clock.t });
@@ -24,7 +24,7 @@ test('add: the asks that make a watch', () => {
   assert.deepEqual(parseWatchAsk('tell me when an email mentions internship'), { kind: 'add', words: ['internship'], where: named('email') });
   assert.deepEqual(parseWatchAsk('let me know if anything mentions interview on handshake'), { kind: 'add', words: ['interview'], where: named('handshake') });
   assert.deepEqual(parseWatchAsk('monitor my outlook inbox for "offer letter"'), { kind: 'add', words: ['offer letter'], where: named('outlook') });
-  assert.deepEqual(parseWatchAsk('hey nus, keep tabs on handshake for software intern, data intern'), { kind: 'add', words: ['software intern', 'data intern'], where: named('handshake') });
+  assert.deepEqual(parseWatchAsk('hey Madara, keep tabs on handshake for software intern, data intern'), { kind: 'add', words: ['software intern', 'data intern'], where: named('handshake') });
   assert.deepEqual(parseWatchAsk('tell me if anything says rejected'), { kind: 'add', words: ['rejected'], where: any });
   assert.deepEqual(parseWatchAsk('alert me when a message mentions the midterm'), { kind: 'add', words: ['midterm'], where: any });
   // "check X for Y" once is a look; with "every" or "keep" it is a watch.

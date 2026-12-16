@@ -33,7 +33,7 @@ test('the move is wired from the tray, Home and the spoken or typed word to the 
   assert.match(main, /const sc = selfCommands\(p\.text, splitClauses\)/, 'typed');
   assert.match(main, /send\('knot:pos', Object\.assign\(\{ skate: true \}, knotPosPayload\(\)\)\)/, 'a changed screen skates it to its spot');
   assert.match(preload, /'knot:move'/); assert.match(preload, /'knot:backdrop'/);
-  assert.match(js, /nus\.on\('knot:move'/);
+  assert.match(js, /Madara\.on\('knot:move'/);
   assert.match(home, /companion\.moveKnot\(/, 'Home');
 });
 
@@ -46,7 +46,7 @@ test('the brightness behind the Knot is one number, sampled locally and kept now
   assert.ok(fn.length > 100);
   assert.doesNotMatch(fn, /writeFile|appendFile|console\.log\([^)]*luma|store\.setSettings|fetch\(/, 'never stored, logged or sent anywhere');
   const js = read('renderer', 'renderer.js'), css = read('renderer', 'styles.css');
-  assert.match(js, /nus\.on\('knot:backdrop'/);
+  assert.match(js, /Madara\.on\('knot:backdrop'/);
   assert.match(js, /classList\.toggle\('on-light', onLight\)/);
   assert.match(css, /#orb\.k3d\.on-light,[^{]*\{ box-shadow: none; \}/, 'no glow ring on a light desktop');
 });

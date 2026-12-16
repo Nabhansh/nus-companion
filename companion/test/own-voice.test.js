@@ -19,7 +19,7 @@ function fakeWorker() {
 }
 
 function rig({ voice = 'fable', installed = true } = {}) {
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-voice-'));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-voice-'));
   if (installed) {
     const dir = path.join(userData, 'voice', MODELS[VOICES.fable.model].folder);
     fs.mkdirSync(dir, { recursive: true });
@@ -113,7 +113,7 @@ test('the voice is unpacked with Windows\' own tar first, and the PATH\'s tar on
   assert.deepEqual(tarAttempts({ platform: 'win32', env: {}, exists: () => false }), [{ file: 'tar', extra: [] }, { file: 'tar', extra: ['--force-local'] }], 'no tar in System32: the PATH, then told C: is local');
   assert.deepEqual(tarAttempts({ platform: 'darwin', env: {}, exists: () => true }), [{ file: 'tar', extra: [] }]);
   // It stops at the first that works, and says why when none does.
-  const into = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-unpack-'));
+  const into = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-unpack-'));
   const calls = [];
   const gnuFirst = (file, args, _o, cb) => { calls.push([file, args[0]]); cb(args[0] === '--force-local' ? null : new Error('x'), '', args[0] === '--force-local' ? '' : 'tar (child): Cannot connect to C: resolve failed'); };
   await extract('C:\v\voice.tar.bz2', into, { run: gnuFirst, attempts: tarAttempts({ platform: 'win32', env: {}, exists: () => false }) });

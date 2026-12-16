@@ -27,7 +27,7 @@ function fixture() {
   const window = { AudioContext };
   const ctx = { window, Math, Object, Number };
   vm.runInNewContext(specSrc, ctx); vm.runInNewContext(cuesSrc, ctx);
-  return { cues: window.NusCues, spec: window.NusKnotSpec, oscs, gains, advance(s) { now += s; for (const o of oscs) if (o.stopAt != null && o.stopAt <= now && o.onended) { const f = o.onended; o.onended = null; f(); } }, get now() { return now; } };
+  return { cues: window.MadaraCues, spec: window.MadaraKnotSpec, oscs, gains, advance(s) { now += s; for (const o of oscs) if (o.stopAt != null && o.stopAt <= now && o.onended) { const f = o.onended; o.onended = null; f(); } }, get now() { return now; } };
 }
 const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 

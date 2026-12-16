@@ -1,5 +1,5 @@
 'use strict';
-// Dictation (0.1.37 test, ventures/nus/conditor/dictate-0137/README.md): hold
+// Dictation (0.1.37 test, ventures/Madara/conditor/dictate-0137/README.md): hold
 // Ctrl and Win, speak, let go, and the words go in wherever the text cursor is,
 // in any app. Speech runs on this computer with Whisper.
 // and the words go in through the Hands paste that Rewrite and "type ..." use,
@@ -84,7 +84,7 @@ function createDictateChord() {
 // focus (companion/src/win/probe.ps1 'focus.text'); this decides.
 //   'yes'      a text box, a document being edited, a terminal
 //   'no'       the desktop, a list of files, a button, a page with no box in focus
-//   'ours'     a Nūs window is in front (only the tour's dictation card dictates then)
+//   'ours'     a Madara window is in front (only the tour's dictation card dictates then)
 //   'unknown'  the app says nothing about its focus: dictation still starts,
 //              or an app with no accessibility would never get it
 // retry: a browser or Electron window turns its accessibility on at the first
@@ -100,7 +100,7 @@ const NEVER_TYPES = ['Button', 'SplitButton', 'MenuItem', 'Menu', 'MenuBar', 'Ta
 function focusTakesText(f, opts) {
   const second = Boolean(opts && opts.second);
   if (!f || typeof f !== 'object') return { text: 'unknown', why: 'no answer' };
-  if (f.ours) return { text: 'ours', why: 'nus in front' };
+  if (f.ours) return { text: 'ours', why: 'Madara in front' };
   if (f.password) return { text: 'no', why: 'password' };
   const cls = String(f.cls || ''), type = String(f.type || '');
   if (SHELL_CLASSES.includes(cls)) return { text: 'no', why: 'desktop' };
@@ -143,7 +143,7 @@ function textToPaste(text, target, prev, now) {
 }
 
 // The window the words go to: the one in front when the keys went down. If
-// that was Nūs itself (a tour card, the dashboard), the window behind it.
+// that was Madara itself (a tour card, the dashboard), the window behind it.
 // fg: the probe's answer for the front window, behind: its answer ignoring our pid.
 function pickTarget(fg, behind, selfPid) {
   if (fg && fg.hwnd && Number(fg.pid) !== Number(selfPid)) return { hwnd: fg.hwnd, process: fg.process || '', title: fg.title || '', behindSelf: false };

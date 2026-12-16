@@ -27,7 +27,7 @@ test('missing model or runtime: not available, with a reason, and search falls b
   const e = createEmbedder({ modelDir: path.join(os.tmpdir(), 'no-model-here') });
   assert.equal(e.available(), false);
   assert.match(e.reason, /missing|not installed/);
-  const chats = createChats({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-emb-')), 'c.json'), embedder: e });
+  const chats = createChats({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-emb-')), 'c.json'), embedder: e });
   chats.add(parseChatGptExport(chatgptExport([{ uuid: 'a', name: 'Eigenvalues', created_at: '2026-01-01T00:00:00Z', chat_messages: [{ sender: 'human', text: 'what is an eigenvalue', created_at: '2026-01-01T00:00:00Z' }] }])), 't');
   assert.equal((await chats.hybridSearch('eigenvalue question'))[0].title, 'Eigenvalues');
   assert.equal(await chats.embedPending(), 0);

@@ -43,7 +43,7 @@ test('Home: the notes folder is a setting, imports and forget are wired, and the
   const preload = read('companion/home/preload.js');
   assert.match(preload, /'home:recall'/);
   const html = read('companion/home/index.html');
-  assert.match(html, /<h3>What Nūs knows about you<\/h3>/);
+  assert.match(html, /<h3>What Madara knows about you<\/h3>/);
   for (const id of ['recall-counts', 'recall-vault', 'recall-import-folder', 'recall-import-file', 'recall-forget']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(html, /Forget all imported chats/);
   const homeJs = read('companion/home/home.js');
@@ -65,7 +65,7 @@ test('a guide ask never waits for the first notes index', async () => {
   const { createVault } = require('../src/recall/vault');
   const { createRecall } = require('../src/recall/recall');
   const { createChats } = require('../src/recall/chats');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-wiring-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-wiring-'));
   fs.writeFileSync(path.join(dir, 'memo.md'), '# Memo\n\nThe raise is a pre-seed.');
   const vault = createVault({ root: () => dir });
   const r = createRecall({ chats: createChats({ file: path.join(dir, 'c.json') }), vault, vaultRoot: () => dir });

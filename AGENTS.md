@@ -1,4 +1,4 @@
-# Nūs Companion development notes
+# Madara Companion development notes
 
 ## AI service
 
@@ -16,5 +16,5 @@
 
 ## Updates
 
-- The GitHub release repository is `Nabhansh/nus-companion`.
+- The GitHub release repository is `Nabhansh/Madara-companion`.
 - Keep Ed25519 signature verification enabled. Signed-channel installation stays disabled until a release build supplies a configured channel URL and its matching public key.

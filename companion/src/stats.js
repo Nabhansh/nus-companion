@@ -1,13 +1,13 @@
 // Anonymous usage stats for the standalone Companion. The contract lives in
-// the vault: ventures/nus/growth-os/TELEMETRY-CONTRACT.md. One plain POST per
+// the vault: ventures/Madara/growth-os/TELEMETRY-CONTRACT.md. One plain POST per
 // event to the `track` function, no SDK, no auth header, no account: a random
 // install id made on first launch is the only identity, and deleting it (or
 // turning stats off) ends the link. Coursework and what the user types never
 // leave the device; props are a fixed set of short enum values.
 //
 // Rules: default on, "Send anonymous usage stats" in Settings turns it off
-// (one stats_off, then silence). NUS_STATS=0 disables it anywhere. An
-// unpackaged dev run sends nothing unless NUS_STATS=1. Every send is fire and
+// (one stats_off, then silence). Madara_STATS=0 disables it anywhere. An
+// unpackaged dev run sends nothing unless Madara_STATS=1. Every send is fire and
 // forget: 4 s timeout, one retry at most, every failure swallowed.
 //
 // Electron-free on purpose so it runs under node --test: the host passes the
@@ -55,7 +55,7 @@ const FEATURES = ['reflex', 'hands', 'memory', 'focus_guard', 'reminder', 'guide
   // Amendment (e), 2026-11-06: a greeting ("hello") is its own feature so it can
   // never count as a first win; the rest name features that had no row before.
   'greeting', 'rewrite', 'page_read', 'recall', 'project',
-  // 0.1.37 (ventures/nus/conditor/dictate-0137): hold Ctrl + Win and the words
+  // 0.1.37 (ventures/Madara/conditor/dictate-0137): hold Ctrl + Win and the words
   // are typed in. Its own name so engaged can be read with and without it. The
   // server learns it in the seventh edition; until then its rows are refused.
   'dictation'];
@@ -72,7 +72,7 @@ const STEPS = ['welcome_seen', 'stats_notice_seen', 'key_prompt_seen', 'key_skip
 // Amendment (e), 2026-11-06: the honest retention ladder. Each list is fixed;
 // anything else is dropped before the send.
 // hook: which retention loop was put in front of the person, or taken up.
-const HOOKS = ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 'autostart_offer', 'my_nus', 'knot_report', 'notice',
+const HOOKS = ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 'autostart_offer', 'my_Madara', 'knot_report', 'notice',
   'winback_d3', 'winback_d7', 'winback_d30', 'share_card', 'quiet_mode',
   // Amendment (f): the one ask for an email after a first win. Shown, saved
   // (hook_used contact_card) or turned down (hook_used contact_declined).
@@ -80,9 +80,9 @@ const HOOKS = ['checkin', 'morning_line', 'continue_project', 'reminder_toast', 
   // 0.1.38: one line telling an install that took the update that dictation exists
   // (the tour's dictation card is only seen by new installs).
   'dictation_news'];
-// 0.1.38: how a run of Nūs ended. Half of the people who chose start with Windows
+// 0.1.38: how a run of Madara ended. Half of the people who chose start with Windows
 // are not seen the next day (read of 2026-11-23) and nothing said why. One row
-// {reason} as the app goes: quit (the person chose Quit Nūs), shutdown (Windows
+// {reason} as the app goes: quit (the person chose Quit Madara), shutdown (Windows
 // is signing out or shutting down), update (closing to install one), uninstall
 // (sent by the uninstaller's one run of the app), exam (a proctored exam is
 // open), other. A crash or a killed process sends none; sleep is not an exit.
@@ -119,12 +119,12 @@ const CRASHES_PER_PROCESS = 3;
 // about them.
 const MINUTE_MS = 60 * 1000;
 const IDLE_LIMIT_S = 5 * 60;
-// Pranav's own machines: NUS_STATS_DEV=1 or <userData>/dev-install.txt marks
+// Pranav's own machines: Madara_STATS_DEV=1 or <userData>/dev-install.txt marks
 // every event dev: true and the server leaves those installs out of the numbers.
 const DEV_FILE = 'dev-install.txt';
 
 // Shown once, on the first window after install, with the switch beside it.
-const NOTICE = 'Nūs sends anonymous usage stats (which features get used, never your coursework or what you type). Turn off in Settings.';
+const NOTICE = 'Madara sends anonymous usage stats (which features get used, never your coursework or what you type). Turn off in Settings.';
 
 function utcDay(now) { return new Date(now).toISOString().slice(0, 10); }
 
@@ -168,7 +168,7 @@ function cleanProps(props) {
  * @param {Function} [o.setInterval] for tests
  * @param {Function} [o.setTimeout]  for tests (the one short retry after a send that got no answer)
  * @param {() => number} [o.idleSeconds]  system idle time (powerMonitor.getSystemIdleTime); absent = every minute counts
- * @param {boolean} [o.dev]          force the dev flag (tests); otherwise NUS_STATS_DEV=1 or <userData>/dev-install.txt
+ * @param {boolean} [o.dev]          force the dev flag (tests); otherwise Madara_STATS_DEV=1 or <userData>/dev-install.txt
  */
 function createStats(o) {
   const env = o.env || process.env;
@@ -180,7 +180,7 @@ function createStats(o) {
   const idFile = path.join(o.userData, 'install_id.txt');
   const stateFile = path.join(o.userData, 'stats-state.json');
   const url = o.url || TRACK_URL;
-  const dev = o.dev === true || String(env.NUS_STATS_DEV || '') === '1' || fs.existsSync(path.join(o.userData, DEV_FILE));
+  const dev = o.dev === true || String(env.Madara_STATS_DEV || '') === '1' || fs.existsSync(path.join(o.userData, DEV_FILE));
   let installId = null;
   let state = null;
   let dayTimer = null;
@@ -219,8 +219,8 @@ function createStats(o) {
   function switchedOn() { const s = o.settings.get() || {}; return s.sendStats !== false; }
   // Everything that has to be true for one byte to leave the machine.
   function enabled() {
-    if (String(env.NUS_STATS || '') === '0') return false;
-    if (!o.packaged && String(env.NUS_STATS || '') !== '1') return false;
+    if (String(env.Madara_STATS || '') === '0') return false;
+    if (!o.packaged && String(env.Madara_STATS || '') !== '1') return false;
     return switchedOn() && typeof fetchFn === 'function';
   }
 
@@ -397,7 +397,7 @@ function createStats(o) {
   // The first win: the first task that really worked (the host calls this
   // only once the guide pointed, an answer finished, a reminder was set...),
   // never a hello. Its time is kept on this computer whatever stats say (My
-  // Nus reads it); first_win goes out once, marked done only after the server took it.
+  // Madara reads it); first_win goes out once, marked done only after the server took it.
   function win(feature) {
     if (!FEATURES.includes(feature) || feature === 'greeting') return Promise.resolve({ sent: false, status: 0 });
     if (!st().firstWinAt) remember({ firstWinAt: now(), firstWinFeature: feature });
@@ -405,7 +405,7 @@ function createStats(o) {
     firstWinInFlight = true;
     return track('first_win', { feature }).then(r => { firstWinInFlight = false; if (r.sent) remember({ firstWinSent: true }); return r; });
   }
-  // The person did something with Nus today (an ask, the talk key, the tray,
+  // The person did something with Madara today (an ask, the talk key, the tray,
   // the dashboard): once per UTC day. Unlike app_open, a Knot left running and
   // untouched never says this. One at a time. A miss (no answer from the
   // server) is owed: the next action or the day check says it, at most once a

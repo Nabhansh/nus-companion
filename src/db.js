@@ -144,7 +144,7 @@ let SQLModule;
 async function open(dataDir) {
   if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
   fs.mkdirSync(dataDir, { recursive: true });
-  dbFile = path.join(dataDir, 'nus.db');
+  dbFile = path.join(dataDir, 'Madara.db');
   backupFile = `${dbFile}.bak`;
   sourceContentDir = path.join(dataDir, 'source-content');
   fs.mkdirSync(sourceContentDir, { recursive: true });
@@ -159,7 +159,7 @@ async function open(dataDir) {
   seedIntegrations();
   persist();
   // Replace the rolling backup with the sanitized database too, so migrated
-  // raw source text does not survive inside nus.db.bak.
+  // raw source text does not survive inside Madara.db.bak.
   if (migratedSources) persist();
   return db;
 }
@@ -197,7 +197,7 @@ function loadDatabaseWithRecovery(SQL) {
   }
   if (!valid.length) {
     if (!candidatePaths.some((candidatePath) => fs.existsSync(candidatePath))) return verifiedDatabase(SQL);
-    throw new AggregateError(failures, 'The Nūs database, recovery candidate, and backup are unreadable.');
+    throw new AggregateError(failures, 'The Madara database, recovery candidate, and backup are unreadable.');
   }
   const priority = (candidatePath) => candidatePath === dbFile ? 2 : candidatePath.endsWith('.new') ? 1 : 0;
   valid.sort((a, b) => b.generation - a.generation || priority(b.path) - priority(a.path));
@@ -206,7 +206,7 @@ function loadDatabaseWithRecovery(SQL) {
   if (selected.path !== dbFile) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     if (fs.existsSync(dbFile)) fs.renameSync(dbFile, `${dbFile}.replaced-${stamp}`);
-    console.error(`[nus] recovered database generation ${selected.generation} from ${selected.path}`);
+    console.error(`[Madara] recovered database generation ${selected.generation} from ${selected.path}`);
   }
   return selected.db;
 }
@@ -245,9 +245,9 @@ function migrateSourceContent() {
 
 function seedIntegrations() {
   const defaults = [
-    ['syllabus', 'Syllabus (PDF or text)', 'ready', 'The heart of Nūs. Drop in a course syllabus and review what it read before anything is saved.'],
+    ['syllabus', 'Syllabus (PDF or text)', 'ready', 'The heart of Madara. Drop in a course syllabus and review what it read before anything is saved.'],
     ['calendar_file', 'Calendar file (.ics)', 'ready', 'Import any exported .ics calendar file.'],
-    ['folder_import', 'Folder import', 'ready', 'Point Nūs at a folder and it reports what it imported, queued, and skipped.'],
+    ['folder_import', 'Folder import', 'ready', 'Point Madara at a folder and it reports what it imported, queued, and skipped.'],
     ['google_calendar', 'Google Calendar', 'needs_credentials', 'OAuth client ID required before live sync can be enabled.'],
     ['canvas', 'Canvas', 'needs_credentials', 'Requires your school Canvas domain and an approved OAuth client.'],
     ['blackboard', 'Blackboard', 'needs_admin', 'Requires an Anthology app registration and campus approval.'],
@@ -337,12 +337,12 @@ let activeStorageCapBytes = STORAGE_CAP_BYTES;
 function classifySaveError(error) {
   const code = error && error.code;
   if (code === 'ENOSPC') {
-    return { kind: 'disk_full', message: 'Your disk is full, so Nūs cannot save. Free up space and it will retry on its own.' };
+    return { kind: 'disk_full', message: 'Your disk is full, so Madara cannot save. Free up space and it will retry on its own.' };
   }
   if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES' || code === 'EROFS') {
-    return { kind: 'locked', message: process.platform === 'darwin' ? 'Another program on this Mac is holding the Nūs database file. Retrying.' : 'Another program on this PC is holding the Nūs database file, often antivirus. Retrying.' };
+    return { kind: 'locked', message: process.platform === 'darwin' ? 'Another program on this Mac is holding the Madara database file. Retrying.' : 'Another program on this PC is holding the Madara database file, often antivirus. Retrying.' };
   }
-  return { kind: 'integrity', message: 'Nūs could not verify a saved copy of your data. Everything is still here and open, but it is not reaching the disk.' };
+  return { kind: 'integrity', message: 'Madara could not verify a saved copy of your data. Everything is still here and open, but it is not reaching the disk.' };
 }
 
 function setSaveStateListener(fn) { saveStateListener = typeof fn === 'function' ? fn : null; }
@@ -356,13 +356,13 @@ function emitSaveState(next) {
 
 function noteSaveSucceeded() {
   saveRetryIndex = 0;
-  if (!saveState.ok) console.error('[nus] saving recovered');
+  if (!saveState.ok) console.error('[Madara] saving recovered');
   emitSaveState({ ok: true, kind: null, message: null, failedSince: null });
 }
 
 function noteSaveFailed(error) {
   const info = classifySaveError(error);
-  console.error('[nus] save failed:', info.kind, (error && error.message) || error);
+  console.error('[Madara] save failed:', info.kind, (error && error.message) || error);
   emitSaveState({
     ok: false,
     kind: info.kind,
@@ -569,7 +569,7 @@ function addSource(s) {
     const content = Buffer.from(rawText, 'utf8');
     const status = storageStatus();
     if (status.usedBytes + content.length > activeStorageCapBytes) {
-      const error = new Error('Nūs local storage is full. Remove an import before adding another.');
+      const error = new Error('Madara local storage is full. Remove an import before adding another.');
       error.code = 'STORAGE_LIMIT';
       throw error;
     }

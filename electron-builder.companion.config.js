@@ -18,7 +18,7 @@ module.exports = {
     name: 'Madara-companion',
     version: '0.1.48',
     main: 'src/main-companion.js',
-    description: 'Nūs Companion: the Knot that hears you and acts, on its own.',
+    description: 'Madara Companion: the Knot that hears you and acts, on its own.',
   },
   directories: { output: 'dist-companion', buildResources: 'build' },
   // companion/** carries anonymous usage stats through plain fetch, with no SDK.
@@ -89,7 +89,7 @@ module.exports = {
   nsis: {
     ...base.nsis,
     shortcutName: 'Madara Companion',
-    uninstallDisplayName: 'Nūs Companion',
+    uninstallDisplayName: 'Madara Companion',
     include: 'companion/installer/uninstall.nsh',
   },
   publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'Madara-companion' }],

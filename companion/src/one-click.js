@@ -91,7 +91,7 @@ function createOneClick({ channel, dir, canRun, fetchImpl, spawnImpl, quit, onSt
       if (!canRun || !u || !u.installer) return false;
       try {
         set({ phase: 'downloading', pct: 0, version: u.version, error: null });
-        const dest = path.join(dir, 'Nus-Companion-Setup-' + u.version + '.exe');
+        const dest = path.join(dir, 'Madara-Companion-Setup-' + u.version + '.exe');
         await download({ url: u.installer.url, dest, size: u.installer.size, sha512: u.installer.sha512, fetchImpl, onProgress: pct => set({ pct }) });
         set({ phase: 'installing', pct: 100 });
         beforeInstall(u.version);

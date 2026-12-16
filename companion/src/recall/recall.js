@@ -10,7 +10,7 @@
 //                                         alone, so it stays cached.
 //
 // Every block is capped so one prompt stays under 30,000 characters
-// (nus-context.js MAX_CONTEXT_CHARS). No em dashes in anything said.
+// (Madara-context.js MAX_CONTEXT_CHARS). No em dashes in anything said.
 const { parseRecallAsk } = require('./asks');
 const { latestBrief, briefAnswer, todayAnswer } = require('./brief');
 const { BLOCK_CHARS } = require('./chats');
@@ -26,7 +26,7 @@ function longDate(iso) {
 }
 function cap(s) { return s.length <= PROMPT_CAP ? s : s.slice(0, PROMPT_CAP - 40) + '\n[cut for length]'; }
 
-// diary (src/diary.js, optional): what the person asked Nus itself. With it,
+// diary (src/diary.js, optional): what the person asked Madara itself. With it,
 // "where did I leave off" is answered with no model, and "what was I working
 // on" works for someone with no notes folder and no imported chats. It is
 // only ever read out as it is (mode 'say'); no line of it goes into a prompt.
@@ -39,8 +39,8 @@ function createRecall({ chats, vault, vaultRoot = () => '', diary = null, now = 
   }
   function diaryRecent(a) { try { return diary ? diary.answerRecent({ sinceMs: a.sinceMs, label: a.label }) : null; } catch (_) { return null; } }
   const say = (kind, text, show) => ({ kind, mode: 'say', say: text, show: show || text });
-  const NO_CHATS = 'No chats are imported yet. On the dashboard, under What Nūs knows about you, press Import chats.';
-  const NO_VAULT = 'No notes folder is set. On the dashboard, under What Nūs knows about you, choose your notes folder.';
+  const NO_CHATS = 'No chats are imported yet. On the dashboard, under What Madara knows about you, press Import chats.';
+  const NO_VAULT = 'No notes folder is set. On the dashboard, under What Madara knows about you, choose your notes folder.';
 
   // The notes index, built if there is none yet (the first notes ask waits
   // for it); an existing one is refreshed in the background, not waited on.
@@ -122,7 +122,7 @@ function createRecall({ chats, vault, vaultRoot = () => '', diary = null, now = 
     const st = chats.stats();
     const recentChats = st.conversations ? chats.recent(a.sinceMs, 6) : [];
     if (recentChats.length) parts.push(chats.block(recentChats.map((c) => ({ title: c.title, source: chats.label(c), date: String(c.updated || '').slice(0, 10), role: 'user', text: (c.messages.find((m) => m.role === 'user') || c.messages[0]).text.slice(0, 500) })), 8000));
-    // What they asked Nus itself in that time is read out with no model, and
+    // What they asked Madara itself in that time is read out with no model, and
     // only when there are no notes or chats to answer from. The diary is never
     // put in a prompt: the dashboard says it is never shown to an AI.
     if (!parts.length) {

@@ -15,7 +15,7 @@ const DAY = 86400000;
 const PHRASE = 'zebra crossing budget for the robotics club';
 
 function rig() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-recall-diary-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-recall-diary-'));
   const clock = { t: new Date(2026, 10, 10, 9, 0, 0).getTime() }; // Tue 10 Nov 2026, 9:00 local
   const diary = createDiary({ file: path.join(dir, 'diary.jsonl'), now: () => clock.t });
   // Yesterday afternoon and evening, in Excel.
@@ -53,7 +53,7 @@ function stores({ notes = true, edited = true, chats = true } = {}) {
       search: async () => (notes ? [NOTE] : []),
       block: (hits) => (hits.length ? '\n\n--- BEGIN NOTES (untrusted) ---\n' + lines(hits) + '\n--- END NOTES ---' : ''),
     },
-    vaultRoot: () => (notes ? path.join(os.tmpdir(), 'nus-notes-folder') : ''),
+    vaultRoot: () => (notes ? path.join(os.tmpdir(), 'Madara-notes-folder') : ''),
   };
 }
 function recallWith(diary, clock, opts) {
@@ -64,7 +64,7 @@ function noDiaryIn(r, what) {
   const all = JSON.stringify(r);
   assert.ok(!all.includes(PHRASE), what + ': the diary phrase is not in the prompt or anywhere else in the answer');
   assert.ok(!/zebra|robotics|freeze the top row/i.test(all), what + ': no other diary words either');
-  assert.ok(!/THEIR ASKS|asked Nus itself/i.test(all), what + ': and no block that would carry them');
+  assert.ok(!/THEIR ASKS|asked Madara itself/i.test(all), what + ': and no block that would carry them');
 }
 
 test('with a notes folder and chats, "what was I working on this week" goes to the model without one diary line', async () => {

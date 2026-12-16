@@ -140,7 +140,7 @@ test('renderCard: the same rows, short, with no date and no source', () => {
 });
 
 test('end to end: a pasted note, confirmed lines, a corrected date, then the morning', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-rundown-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-rundown-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const store = createTodo({ file: path.join(dir, 'todo.json') });
   const source = store.addSource('DB lab checklist', { kind: 'pasted' });

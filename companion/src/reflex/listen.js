@@ -36,13 +36,13 @@ const CFG = {
 
 function findWhisper(userData) {
   const dirs = [];
-  if (process.env.NUS_WHISPER_DIR) dirs.push(process.env.NUS_WHISPER_DIR);
+  if (process.env.Madara_WHISPER_DIR) dirs.push(process.env.Madara_WHISPER_DIR);
   if (process.resourcesPath) dirs.push(path.join(process.resourcesPath, 'whisper'));
   dirs.push(path.join(__dirname, '..', '..', '..', 'vendor', 'whisper'));
   // A Mac run from source: whisper.cpp built by hand into vendor/whisper-mac
   // (the packed app has it at Resources/whisper, found above).
   if (process.platform === 'darwin') dirs.push(path.join(__dirname, '..', '..', '..', 'vendor', 'whisper-mac'));
-  dirs.push(path.join(__dirname, '..', '..', '..', '..', 'nus-desktop', 'vendor', 'whisper'));
+  dirs.push(path.join(__dirname, '..', '..', '..', '..', 'Madara-desktop', 'vendor', 'whisper'));
   let exe = null;
   for (const d of dirs) { const f = path.join(d, CLI_NAME); if (fs.existsSync(f)) { exe = runnableCopy(f, userData); break; } }
   const mdirs = [];
@@ -60,15 +60,15 @@ function findWhisper(userData) {
 // audioCtxFor (src/whisper-server.js): the encoder context sized to the clip.
 
 // Names whisper should expect: the product and the people and courses the
-// person has told Nūs about. "Nūs Companion" came back as "News Companion" and
+// person has told Madara about. "Madara Companion" came back as "News Companion" and
 // "Professor Lee" as "professionally" live 2026-10-11. Short on purpose: a long
-// prompt makes whisper echo it on silence. No bare "Nūs" or "the Knot": measured
+// prompt makes whisper echo it on silence. No bare "Madara" or "the Knot": measured
 // 2026-11-04 on 16 of Pranav's clips, they turned "Open Notepad" into "Open Nupad"
 // (Notepad heard 1 of 3 with them, 3 of 3 without, same model).
 const VOCAB_MAX = 14;
 function vocabularyPrompt(words) {
   const seen = new Set();
-  const out = ['Nūs Companion'];
+  const out = ['Madara Companion'];
   for (const w of out) seen.add(w.toLowerCase());
   for (const raw of Array.isArray(words) ? words : []) {
     const w = String(raw || '').replace(/\s+/g, ' ').trim();
@@ -125,8 +125,8 @@ function plausible(text, audioMs) {
   return words <= Math.ceil((audioMs / 1000) * 5) + 3;
 }
 
-// whisper also says a whole sentence twice ("Type hello from Nūs. Type hello
-// from Nūs.", live 2026-09-21). Back to back identical sentences are kept once.
+// whisper also says a whole sentence twice ("Type hello from Madara. Type hello
+// from Madara.", live 2026-09-21). Back to back identical sentences are kept once.
 function dropRepeatedSentences(text) {
   const parts = String(text || '').match(/[^.!?]+[.!?]*/g) || [];
   const key = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const C = require('../src/recall/chats');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-chats-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-chats-'));
 const fresh = (dir = tmp()) => C.createChats({ file: path.join(dir, 'companion', 'chats.json'), now: () => Date.parse('2026-10-16T12:00:00Z') });
 const CHATGPT = [{
   id: 'g1', title: 'Diagonalization', create_time: 1760300000, update_time: 1760303600, current_node: 'n4',

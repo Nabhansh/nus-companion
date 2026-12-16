@@ -62,5 +62,5 @@ test('the Windows workflow builds with Node 22 and uploads the NSIS installer', 
   assert.match(workflow, /npm run dist:companion/);
   assert.doesNotMatch(workflow, /dist:companion:win/);
   assert.match(workflow, /actions\/upload-artifact@v4/);
-  assert.match(workflow, /dist-companion\/Nus-Companion-Setup\.exe/);
+  assert.match(workflow, /dist-companion\/Madara-Companion-Setup\.exe/);
 });

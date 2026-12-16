@@ -16,7 +16,7 @@ const VK = { enter: 0x0D, return: 0x0D, escape: 0x1B, esc: 0x1B, tab: 0x09, back
 for (let i = 1; i <= 12; i++) VK['f' + i] = 0x6F + i;
 for (let c = 0; c < 26; c++) VK[String.fromCharCode(97 + c)] = 0x41 + c;
 for (let d = 0; d < 10; d++) VK[String(d)] = 0x30 + d;
-Object.assign(VK, { '=': 0xBB, '-': 0xBD, ',': 0xBC, '.': 0xBE, '/': 0xBF, '`': 0xC0, '[': 0xDB, '\\': 0xDC, ']': 0xDD, "'": 0xDE, plus: 0xBB, minus: 0xBD });
+Object.assign(VK, { '=': 0xBB, '-': 0xBD, ',': 0xBC, '.': 0xBE, '/': 0xBF, '`': 0xC0, '[': 0xDB, '\\': 0xDC, ']': 0xDD, "'": 0xDE, plus: 0xBB, miMadara: 0xBD });
 // A Mac's own key names (the Hands helper there reads the Windows key number for Command). Only on
 // a Mac: on Windows "cmd" would be the Windows key, and Win+S opens search.
 const MAC_VK = { cmd: 0x5B, command: 0x5B, meta: 0x5B, option: 0x12, opt: 0x12 };
@@ -420,7 +420,7 @@ function createActions({ probe, hands, shell, pointAt, settleThread, launchApp, 
 // the environment and is read back as $env:..., never joined into the script.
 // Security audit 2026-11-01: with -Command, extra argv elements are more
 // command text, so the old "passed as an argument" promise did not hold.
-const FILE_SEARCH_SCRIPT = '$q=[System.Management.Automation.WildcardPattern]::Escape($env:NUS_FS_QUERY); $roots=$env:NUS_FS_ROOTS -split ";"; $inc=$env:NUS_FS_INC -split ","; $max=[int]$env:NUS_FS_MAX; ' +
+const FILE_SEARCH_SCRIPT = '$q=[System.Management.Automation.WildcardPattern]::Escape($env:Madara_FS_QUERY); $roots=$env:Madara_FS_ROOTS -split ";"; $inc=$env:Madara_FS_INC -split ","; $max=[int]$env:Madara_FS_MAX; ' +
   'Get-ChildItem -LiteralPath $roots -Recurse -File -Include $inc -ErrorAction SilentlyContinue -Depth 4 | Where-Object { $_.Name -like ("*" + $q + "*") } | Sort-Object LastWriteTime -Descending | Select-Object -First $max | ForEach-Object { $_.FullName + "|" + $_.LastWriteTime.ToString("yyyy-MM-dd") }';
 const FILE_SEARCH_MAX_QUERY = 120;
 // Control characters out, length capped; empty after that means no search.
@@ -433,7 +433,7 @@ function createFileSearch({ homedir, execFile, env = process.env }) {
     const kinds = FILE_KINDS[String(kind || '').toLowerCase()];
     const ext = kinds ? kinds.map((e) => '*' + e).join(',') : '*';
     const cap = Math.max(1, Math.min(50, Number(max) || 8));
-    const childEnv = Object.assign({}, env, { NUS_FS_QUERY: q, NUS_FS_ROOTS: roots.join(';'), NUS_FS_INC: ext, NUS_FS_MAX: String(cap) });
+    const childEnv = Object.assign({}, env, { Madara_FS_QUERY: q, Madara_FS_ROOTS: roots.join(';'), Madara_FS_INC: ext, Madara_FS_MAX: String(cap) });
     // Only paths inside one of the roots are ever reported, whatever PowerShell printed.
     const inside = (p) => roots.some((r) => { const rel = path.relative(r, p); return rel && !rel.startsWith('..') && !path.isAbsolute(rel); });
     return new Promise((resolve) => {

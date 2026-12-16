@@ -16,7 +16,7 @@
 
   function panelApi() {
     if (typeof module !== 'undefined' && module.exports) return require('./task-panel.js');
-    return root.NusTaskPanel;
+    return root.MadaraTaskPanel;
   }
 
   function facts(tasks) {
@@ -101,5 +101,5 @@
 
   const api = { LIVE, STEP_EVERY_MS, FLASH_MS, facts, dress, flashFor, wanted, rgbOf, accentFor, stepper };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusPill = api;
+  else root.MadaraPill = api;
 })(typeof window !== 'undefined' ? window : globalThis);

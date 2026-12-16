@@ -134,15 +134,15 @@ test('main is the one owner: every change goes through it', () => {
 
 test('the page answers every tick, resyncs when told, and lets go before a flight', () => {
   const js = read('renderer/renderer.js');
-  const onProbe = js.slice(js.indexOf("nus.on('cursor:probe'"), js.indexOf("nus.on('cursor:away'"));
+  const onProbe = js.slice(js.indexOf("Madara.on('cursor:probe'"), js.indexOf("Madara.on('cursor:away'"));
   assert.match(onProbe, /pointerAt = \{ x: x \/ z, y: y \/ z \};/);
-  assert.match(onProbe, /nus\.setIgnoreMouse\(ignoring\);/, 'every tick, whatever it wants');
-  assert.ok(onProbe.indexOf('nus.setIgnoreMouse(ignoring)') > onProbe.indexOf("nus.setIgnoreMouse(false, 'pill')"), 'after the pill has asked');
-  assert.ok(onProbe.indexOf('nus.setIgnoreMouse(ignoring)') < onProbe.indexOf('pointerTick('), 'ahead of the hover and fold timing, which stay as they are');
-  assert.match(js, /nus\.on\('cursor:away', \(\) => \{ pointerAt = null;/);
-  assert.match(js, /nus\.on\('mouse:forced', \(\) => \{ ignoring = true; \}\);/);
+  assert.match(onProbe, /Madara\.setIgnoreMouse\(ignoring\);/, 'every tick, whatever it wants');
+  assert.ok(onProbe.indexOf('Madara.setIgnoreMouse(ignoring)') > onProbe.indexOf("Madara.setIgnoreMouse(false, 'pill')"), 'after the pill has asked');
+  assert.ok(onProbe.indexOf('Madara.setIgnoreMouse(ignoring)') < onProbe.indexOf('pointerTick('), 'ahead of the hover and fold timing, which stay as they are');
+  assert.match(js, /Madara\.on\('cursor:away', \(\) => \{ pointerAt = null;/);
+  assert.match(js, /Madara\.on\('mouse:forced', \(\) => \{ ignoring = true; \}\);/);
   assert.match(read('preload.js'), /'mouse:forced'/);
-  const move = js.slice(js.indexOf('function moveKnotTo(dest'), js.indexOf("nus.on('knot:move'"));
+  const move = js.slice(js.indexOf('function moveKnotTo(dest'), js.indexOf("Madara.on('knot:move'"));
   const lets = move.indexOf('setIgnoreSafe(true)');
   assert.ok(lets > 0);
   assert.ok(lets > move.indexOf('hideBubble()'), 'after the surfaces close');

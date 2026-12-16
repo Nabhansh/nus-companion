@@ -1,4 +1,4 @@
-// 0.1.38: how a run of Nūs ended (app_exit {reason}), the uninstall row and question,
+// 0.1.38: how a run of Madara ended (app_exit {reason}), the uninstall row and question,
 // and the one line that tells an updated install about dictation.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +14,7 @@ const index = read('companion/index.js');
 const main = read('src/main-companion.js');
 
 function statsRig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-exit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-exit-'));
   const calls = [];
   let settings = { sendStats: opts.off ? false : true };
   let status = opts.status ?? 204;
@@ -71,11 +71,11 @@ test('stop(reason) sends the exit with the session; stop() with no reason sends 
   r3.done();
 });
 
-test('the host gives a reason for each way out: Quit Nūs, an update, an exam, Windows shutting down', () => {
+test('the host gives a reason for each way out: Quit Madara, an update, an exam, Windows shutting down', () => {
   assert.match(index, /function userQuit\(\) \{\n  try \{ if \(typeof hooks\.onExit === 'function'\) hooks\.onExit\('quit'\); \}/);
-  assert.match(index, /\{ label: 'Quit Nūs', click: \(\) => userQuit\(\) \}/, 'the tray');
+  assert.match(index, /\{ label: 'Quit Madara', click: \(\) => userQuit\(\) \}/, 'the tray');
   assert.match(index, /p\.action === 'menu-quit'\) \{ userQuit\(\); return; \}/, 'the Knot menu');
-  assert.doesNotMatch(index, /label: 'Quit Nūs', click: \(\) => app\.quit\(\)/);
+  assert.doesNotMatch(index, /label: 'Quit Madara', click: \(\) => app\.quit\(\)/);
   assert.match(main, /onExit: reason => noteExit\(reason\),/);
   assert.match(main, /quit: \(\) => \{ noteExit\('update'\); app\.quit\(\); \},/, 'the one-click update');
   assert.match(main, /is open, standing down'\);\n  noteExit\('exam'\);/);
@@ -102,12 +102,12 @@ test('the uninstaller: only on a real uninstall, the app once with --uninstalled
   assert.match(nsh, /\$\{GetOptions\} \$R8 "\/S" \$R9\n    \$\{if\} \$\{Errors\}/, 'never on a scripted silent uninstall');
   assert.match(nsh, /-ArgumentList '--uninstalled'/);
   assert.match(nsh, /WaitForExit\(8000\)\) \{ Stop-Process/);
-  assert.match(nsh, /ExecShell "open" "https:\/\/github\.com\/Nabhansh\/nus-companion\/issues"/);
+  assert.match(nsh, /ExecShell "open" "https:\/\/github\.com\/Nabhansh\/Madara-companion\/issues"/);
   assert.doesNotMatch(nsh, /install_id|installId/, 'nothing from this computer goes with the question');
 });
 
 test('dictation news: due once, never after the tour card or a landed dictation', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-rt-dict-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-rt-dict-'));
   const R = createRetention({ file: path.join(dir, 'retention.json') });
   assert.equal(R.dictationNewsDue(), true);
   R.dictationNewsShown();

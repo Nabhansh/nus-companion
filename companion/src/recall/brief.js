@@ -25,7 +25,7 @@ function spokenDate(ymd) {
   const [y, m, d] = ymd.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
-// Markdown -> words that read aloud well. No em dashes in what Nūs says.
+// Markdown -> words that read aloud well. No em dashes in what Madara says.
 function plain(md) {
   return String(md || '')
     .replace(/`([^`]*)`/g, '$1')

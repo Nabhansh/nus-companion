@@ -54,8 +54,8 @@ test('notch mode is its own setting, on by default, and needs island mode, a Mac
   const store = read('companion/src/store.js');
   assert.match(store, /knotIsland: false,\n[\s\S]*?knotNotch: true,\n\s*knotNotchRest: 'knot',/, 'island mode stays off by default; turned on, on a Mac with a notch, it goes into the notch ("Yes, notch by default", 2026-12-01)');
   const main = read('companion/index.js');
-  assert.match(main, /function notchOn\(\) \{ const e = process\.env\.NUS_NOTCH; if \(e === '1' \|\| e === '0'\) return e === '1'; return store\.getSettings\(\)\.knotNotch !== false; \}/, 'on unless switched off');
-  assert.match(main, /function notchRest\(\) \{ const r = process\.env\.NUS_NOTCH_REST \|\| store\.getSettings\(\)\.knotNotchRest; return r === 'none' \? 'none' : 'knot'; \}/);
+  assert.match(main, /function notchOn\(\) \{ const e = process\.env\.Madara_NOTCH; if \(e === '1' \|\| e === '0'\) return e === '1'; return store\.getSettings\(\)\.knotNotch !== false; \}/, 'on unless switched off');
+  assert.match(main, /function notchRest\(\) \{ const r = process\.env\.Madara_NOTCH_REST \|\| store\.getSettings\(\)\.knotNotchRest; return r === 'none' \? 'none' : 'knot'; \}/);
   assert.match(main, /function notchFor\(display\) \{ return IS_MAC && display \? notches\.get\(display\.id\) \|\| null : null; \}/);
   assert.match(main, /function notchActive\(display = knotDisplay\(\)\) \{ return IS_MAC && islandOn\(\) && notchOn\(\) && !!notchFor\(display\); \}/);
   assert.match(main, /notchRead = require\('\.\/src\/mac-notch'\)\.readNotches\(\)/, 'read on a Mac only, at start and after display changes');
@@ -94,7 +94,7 @@ test('nothing black beside the notch at rest; the words hang below it, as wide a
   assert.match(r, /if \(notchGeo && islandOn\) return islandEl\.classList\.contains\('live'\) \? notchLiveW\(\) : notchRestW\(\);/, 'a fixed width: the words wrap below instead of pushing sideways');
   assert.match(r, /function notchRestW\(\) \{ return notchGeo\.rest === 'none' \? Math\.round\(notchGeo\.w\) : notchLiveW\(\); \}/, 'nothing at rest: the Knot waits behind the hardware');
   assert.match(r, /const dock = islandDock\(notchGeo \? notchRestW\(\) : ISLAND\.idle\);/, 'the tour flies the Knot to the right dock');
-  assert.match(r, /nus\.on\('knot:notch', setNotch\);/);
+  assert.match(r, /Madara\.on\('knot:notch', setNotch\);/);
   assert.match(r, /document\.body\.classList\.toggle\('notch', !!n\);/);
   assert.match(css, /body\.island\.notch #island \{\s*top: calc\(var\(--notch-top, 0px\) \+ var\(--notch-h\)\); left: var\(--notch-cx, 50%\); min-height: 40px;/, 'hung from the notch\'s bottom edge, below the menu bar');
   assert.match(css, /body\.island\.notch #island:not\(\.live\), body\.island\.notch\.notch-open #island \{ display: none; \}/, 'at rest nothing black is drawn');
@@ -118,11 +118,11 @@ test('a hover on the notch opens the panel: the ask line first, then today\'s li
   assert.doesNotMatch(open, /focus\(\)|setIgnoreSafe\(false\)/, 'a hover never takes the keys from the app in front');
   assert.match(r, /function notchPanelClick\(\) \{[\s\S]*?setIgnoreSafe\(false\);\s*npAsk\.focus\(\);/, 'a click does');
   assert.match(r, /if \(islandOn && notchGeo && !notchLoose && !guideActive\(\) && notchPanelClick\(\)\) return;/, 'a click on the Knot opens it at the ask line');
-  assert.match(r, /if \(nus\.guideAsk\) nus\.guideAsk\(\{ text: text\.slice\(0, 500\), source: 'typed' \}\);/, 'Enter asks, as the ask line does');
+  assert.match(r, /if \(Madara\.guideAsk\) Madara\.guideAsk\(\{ text: text\.slice\(0, 500\), source: 'typed' \}\);/, 'Enter asks, as the ask line does');
   assert.match(r, /if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); closeNotchPanel\(true\); return; \}/);
-  const render = r.slice(r.indexOf('function renderNotchPanel()'), r.indexOf("nus.on('notch:list'"));
+  const render = r.slice(r.indexOf('function renderNotchPanel()'), r.indexOf("Madara.on('notch:list'"));
   assert.doesNotMatch(render, /innerHTML/, 'the list goes in as text: it is in the person\'s own words');
-  assert.match(r, /nus\.assignmentPainted\(\{ panel: r && r\.width \?/, 'masked out of what the model reads, like the pill');
+  assert.match(r, /Madara\.assignmentPainted\(\{ panel: r && r\.width \?/, 'masked out of what the model reads, like the pill');
   assert.match(r, /el\.closest\('#knot-shell, [^']*#notch-panel'\) \|\| overPillAt\(cssX, cssY\)/, 'it takes the mouse');
   assert.match(main, /if \(p && p\.action === 'notch-list' && IS_MAC\) \{ send\('notch:list', notchListPayload\(\)\); return; \}/);
   assert.match(main, /try \{ rows = listRows\(\); \}/, 'the morning list\'s own rows, nothing made up');
@@ -132,7 +132,7 @@ test('a hover on the notch opens the panel: the ask line first, then today\'s li
 
 test('asked where something is, the Knot leaves the notch at its own size, shows it, and flies home', () => {
   const r = read('companion/renderer/renderer.js');
-  const target = r.slice(r.indexOf('function onGuideTarget(p)'), r.indexOf("nus.on('guide:update'"));
+  const target = r.slice(r.indexOf('function onGuideTarget(p)'), r.indexOf("Madara.on('guide:update'"));
   const notchAt = target.indexOf('notchFly(spotBeside(rect), { lasso: rect, region });');
   assert.ok(notchAt > 0 && notchAt < target.indexOf('if (!silent && !islandOn && !dragging'), 'ahead of the plain pill, which keeps the thread');
   assert.match(target, /if \(!silent && islandOn && notchGeo && !dragging && knotPos && knot3d && !perchWorthy\(rect, frame\)\) \{/, 'Hands and whole windows keep the thread from the notch');
@@ -147,7 +147,7 @@ test('asked where something is, the Knot leaves the notch at its own size, shows
 test('the thread round the notch: on by default in notch mode, one motion each way, one timer at rest', () => {
   const r = read('companion/renderer/renderer.js'), css = read('companion/renderer/styles.css'), main = read('companion/index.js'), store = read('companion/src/store.js');
   assert.match(store, /knotNotchThread: true,/, 'on by default in notch mode (2026-12-01)');
-  assert.match(main, /function notchThread\(\) \{ const e = process\.env\.NUS_NOTCH_THREAD; if \(e === '1' \|\| e === '0'\) return e === '1'; return store\.getSettings\(\)\.knotNotchThread !== false; \}/, 'on unless switched off');
+  assert.match(main, /function notchThread\(\) \{ const e = process\.env\.Madara_NOTCH_THREAD; if \(e === '1' \|\| e === '0'\) return e === '1'; return store\.getSettings\(\)\.knotNotchThread !== false; \}/, 'on unless switched off');
   assert.match(main, /label: 'Thread round the notch at rest', type: 'checkbox', checked: notchThread\(\)/, 'still a switch');
   assert.match(r, /notchThreadTimer = setTimeout\(notchThreadShow, notchThreadFirst \? NOTCH\.threadFirstMs : NOTCH\.threadAfterMs\);/, 'one timer while it rests');
   assert.match(r, /if \(n && n\.thread && !\(notchGeo && notchGeo\.thread\)\) notchThreadFirst = true;/, 'the first showing comes soon after the switch goes on');

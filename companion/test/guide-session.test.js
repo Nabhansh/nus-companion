@@ -319,7 +319,7 @@ test('no key, a dead model, and a busy session all explain instead of hanging', 
 
 test('the Knot itself in front is not an app: the session asks for the app, never points at the overlay', async () => {
   const { g, sent, probe } = harness([{ instruction: 'Open the app you need help with first.', target: null, confidence: 0.9 }]);
-  probe.request = async (op) => (op === 'fg' ? { hwnd: 1, title: 'Nūs Companion', process: 'electron', pid: 999 } : { elements: [] });
+  probe.request = async (op) => (op === 'fg' ? { hwnd: 1, title: 'Madara Companion', process: 'electron', pid: 999 } : { elements: [] });
   await g.start('help', 'typed');
   assert.equal(g.status().state, 'explaining');
   assert.equal(probe.calls.filter((c) => c.op === 'uia.list').length, 0, 'no control walk on our own window');

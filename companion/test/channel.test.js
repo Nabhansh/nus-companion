@@ -1,6 +1,6 @@
 // The update and notice channel: a daily signed file, what it can and cannot
 // say, the once-a-day and once-per-id rules, and that it never reaches anything
-// but plain text and a Nūs link. Design: docs/update-channel.md.
+// but plain text and a Madara link. Design: docs/update-channel.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
@@ -11,12 +11,12 @@ const { createChannel, channelConfig, parseManifest, openEnvelope, signEnvelope,
 const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
 const pub = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
 const KEYS = { k1: pub };
-const cfg = channelConfig({ nusBuild: { channelUrl: 'https://x.test/c.json', channelKeys: KEYS } });
+const cfg = channelConfig({ MadaraBuild: { channelUrl: 'https://x.test/c.json', channelKeys: KEYS } });
 const SHA = 'A'.repeat(86) + '==';
-const INSTALLER = v => ({ url: cfg.installerBase + 'companion-v' + v + '/Nus-Companion-Setup.exe', sha512: SHA, size: 200000000 });
+const INSTALLER = v => ({ url: cfg.installerBase + 'companion-v' + v + '/Madara-Companion-Setup.exe', sha512: SHA, size: 200000000 });
 const body = (over = {}) => ({ schema: 1, issued_at: '2026-11-10T00:00:00Z', latest: '0.1.16', min_supported: '0.1.5',
-  release_url: 'https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.16', installer: INSTALLER('0.1.16'), messages: [], ...over });
-const msg = (over = {}) => ({ id: 'n1', text: 'Exams soon? Focus guard is one word away.', link: 'https://github.com/Nabhansh/nus-companion/releases', versions: { min: '0.1.10' }, ends: '2026-12-31', ...over });
+  release_url: 'https://github.com/Nabhansh/Madara-companion/releases/tag/companion-v0.1.16', installer: INSTALLER('0.1.16'), messages: [], ...over });
+const msg = (over = {}) => ({ id: 'n1', text: 'Exams soon? Focus guard is one word away.', link: 'https://github.com/Nabhansh/Madara-companion/releases', versions: { min: '0.1.10' }, ends: '2026-12-31', ...over });
 
 function rig({ current = '0.1.15', file = body(), status = 200, at = '2026-11-10T12:00:00Z', keyName = 'k1', key = privateKey } = {}) {
   const prefs = {};
@@ -42,12 +42,12 @@ test('the file is verified whole: tampered, unsigned, wrong-key and unknown-key 
 });
 
 test('links stay on this project release page, over https, on a path boundary', () => {
-  assert.ok(safeLink('https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.16'));
-  for (const bad of ['http://github.com/Nabhansh/nus-companion/releases', 'https://github.com/Nabhansh/nus-companion/releases-evil',
-    'https://github.com/Nabhansh/nus-other/releases', 'https://github.com/evil/nus-companion/releases',
-    'https://github.com@evil.example/Nabhansh/nus-companion/releases', 'https://github.com:8443/Nabhansh/nus-companion/releases',
-    'file:///C:/Windows/System32/calc.exe', 'javascript:alert(1)', 'nus-desktop://x',
-    'https://github.com/Nabhansh/nus-companion/releases/../other', '', null, 7, {}]) assert.equal(safeLink(bad), null, String(bad));
+  assert.ok(safeLink('https://github.com/Nabhansh/Madara-companion/releases/tag/companion-v0.1.16'));
+  for (const bad of ['http://github.com/Nabhansh/Madara-companion/releases', 'https://github.com/Nabhansh/Madara-companion/releases-evil',
+    'https://github.com/Nabhansh/Madara-other/releases', 'https://github.com/evil/Madara-companion/releases',
+    'https://github.com@evil.example/Nabhansh/Madara-companion/releases', 'https://github.com:8443/Nabhansh/Madara-companion/releases',
+    'file:///C:/Windows/System32/calc.exe', 'javascript:alert(1)', 'Madara-desktop://x',
+    'https://github.com/Nabhansh/Madara-companion/releases/../other', '', null, 7, {}]) assert.equal(safeLink(bad), null, String(bad));
 });
 
 test('a message carries id, text, link and nothing else; a bad one is dropped and the rest stand', () => {
@@ -69,7 +69,7 @@ test('a message carries id, text, link and nothing else; a bad one is dropped an
 
 test('the installer must be the release asset of that exact version, with a whole hash and a sane size', () => {
   assert.ok(parseManifest(body(), cfg).installer);
-  for (const installer of [{ ...INSTALLER('0.1.16'), url: 'https://evil.com/Nus-Companion-Setup.exe' }, INSTALLER('0.1.15'), { ...INSTALLER('0.1.16'), sha512: 'abc' }, { ...INSTALLER('0.1.16'), size: 5 }, { ...INSTALLER('0.1.16'), size: '200' }, null])
+  for (const installer of [{ ...INSTALLER('0.1.16'), url: 'https://evil.com/Madara-Companion-Setup.exe' }, INSTALLER('0.1.15'), { ...INSTALLER('0.1.16'), sha512: 'abc' }, { ...INSTALLER('0.1.16'), size: 5 }, { ...INSTALLER('0.1.16'), size: '200' }, null])
     assert.equal(parseManifest(body({ installer }), cfg).installer, null);
   assert.throws(() => parseManifest({ schema: 2 }, cfg));
   assert.throws(() => parseManifest({ schema: 1 }, cfg), /issued_at/);
@@ -95,7 +95,7 @@ test('one GET a day that says nothing about the person', async () => {
   assert.equal(opts.method, undefined);
   assert.equal(opts.body, undefined);
   assert.equal(opts.credentials, 'omit');
-  assert.equal(opts.headers['User-Agent'], 'nus-companion', 'no version in the request');
+  assert.equal(opts.headers['User-Agent'], 'Madara-companion', 'no version in the request');
   assert.deepEqual(Object.keys(opts.headers).sort(), ['Accept', 'User-Agent']);
   r.tick(86400000);
   await r.c.check();
@@ -176,7 +176,7 @@ test('a stored file is re-checked field by field on read', async () => {
 
 test('the release config keeps signed delivery disabled and preserves its Ed25519 verifier key', () => {
   const cfgFile = require('../../electron-builder.companion.config.js');
-  assert.equal(cfgFile.extraMetadata.nusBuild, undefined);
+  assert.equal(cfgFile.extraMetadata.MadaraBuild, undefined);
   const real = channelConfig(null);
   assert.equal(CHANNEL_URL, null);
   assert.equal(real.enabled, false);

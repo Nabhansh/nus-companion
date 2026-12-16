@@ -1,16 +1,16 @@
-# Nūs Companion
+# Madara Companion
 
-Nūs Companion is a Windows desktop app, with a beta for Apple Silicon Macs. The Knot sits on your screen: ask about the current window by voice or text, get a walkthrough, or ask it to act in an app.
+Madara Companion is a Windows desktop app, with a beta for Apple Silicon Macs. The Knot sits on your screen: ask about the current window by voice or text, get a walkthrough, or ask it to act in an app.
 
 ## Download
 
-Download the Windows installer or Mac beta from the [Nūs Companion GitHub releases](https://github.com/Nabhansh/nus-companion/releases). Installation notes are in [setup/windows.md](setup/windows.md) and [setup/macos.md](setup/macos.md).
+Download the Windows installer or Mac beta from the [Madara Companion GitHub releases](https://github.com/Nabhansh/Madara-companion/releases). Installation notes are in [setup/windows.md](setup/windows.md) and [setup/macos.md](setup/macos.md).
 
 ## AI answers
 
-Nūs uses Groq's API directly at `https://api.groq.com/openai/v1`. Add your Groq API key in the app's Settings. Nūs stores it with Electron `safeStorage` using the operating system's protected storage. If encryption is unavailable, the key is kept only for the current run and is not written in plaintext.
+Madara uses Groq's API directly at `https://api.groq.com/openai/v1`. Add your Groq API key in the app's Settings. Madara stores it with Electron `safeStorage` using the operating system's protected storage. If encryption is unavailable, the key is kept only for the current run and is not written in plaintext.
 
-Speech recognition, speech output, screen reading, and local notes search run on the computer. Nūs sends the question and, when needed, a screenshot to Groq to answer.
+Speech recognition, speech output, screen reading, and local notes search run on the computer. Madara sends the question and, when needed, a screenshot to Groq to answer.
 
 ## Build from source
 

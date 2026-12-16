@@ -1,5 +1,5 @@
 'use strict';
-// Pointing regression checks from 2026-11-15 (ventures/nus/conditor/pointing-0123):
+// Pointing regression checks from 2026-11-15 (ventures/Madara/conditor/pointing-0123):
 //   - a reply that points AND says [DONE] ("this click finishes it") is pointed at, not dropped;
 //   - a box with its corner in pixels and its size in fractions is converted, not refused;
 //   - a stream that sends all its text and then hangs ends with that text.

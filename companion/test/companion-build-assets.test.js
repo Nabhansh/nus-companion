@@ -18,7 +18,7 @@ function put(file, data = 'resource') {
   fs.writeFileSync(file, data);
 }
 
-function root() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-build-assets-')); }
+function root() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-build-assets-')); }
 
 test('the Windows asset check identifies missing resources and their setup command', () => {
   const dir = root();

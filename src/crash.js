@@ -35,18 +35,18 @@ function installCrashHandlers(app, dialog) {
 
   process.on('uncaughtException', (error, origin) => {
     // A detached packaged process can outlive the terminal that launched it.
-    // Losing stdout is not an application crash and must never close Nūs.
+    // Losing stdout is not an application crash and must never close Madara.
     if (isIgnorablePipeError(error)) { record('stdout-closed', error, { origin }); return; }
     if (handlingFatal) return;
     handlingFatal = true;
     record('uncaughtException', error, { origin });
-    try { dialog.showErrorBox('Nūs stopped unexpectedly', `A crash log was saved here:\n${logFile}\n\nRestart Nūs, and send this file with your bug report.`); } catch {}
+    try { dialog.showErrorBox('Madara stopped unexpectedly', `A crash log was saved here:\n${logFile}\n\nRestart Madara, and send this file with your bug report.`); } catch {}
     app.exit(1);
   });
 
   process.on('unhandledRejection', (reason) => {
     record('unhandledRejection', reason);
-    console.error('[nus] unhandled promise rejection', reason);
+    console.error('[Madara] unhandled promise rejection', reason);
   });
 
   app.on('render-process-gone', (_event, _contents, details) => {

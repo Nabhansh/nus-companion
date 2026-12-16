@@ -31,5 +31,5 @@
 
   const api = { HOME, SWITCHES, switchesFor, isIsland, isOn, patchFor, homePatch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusQuickOptions = api;
+  else root.MadaraQuickOptions = api;
 })(typeof window !== 'undefined' ? window : globalThis);

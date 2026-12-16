@@ -68,6 +68,6 @@
   const names = (cues) => Object.keys(cues).filter((k) => cues[k] && cues[k].notes);
 
   const api = { render, names, modal, click, lowpass };
-  root.NusCueSamples = api;
+  root.MadaraCueSamples = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,7 +8,7 @@
   // My list: listCands is what the last paste gave (the page keeps the keys, the
   // boxes only hold the words and dates); listNow is the list as last painted.
   let listCands = [], listNow = null;
-  const titles = { start: 'Dashboard', mynus: 'My Nūs', map: 'Map', saved: 'Saved', folders: 'Folders', settings: 'Settings', feedback: 'Feedback' };
+  const titles = { start: 'Dashboard', myMadara: 'My Madara', map: 'Map', saved: 'Saved', folders: 'Folders', settings: 'Settings', feedback: 'Feedback' };
   // Apple review fix 7: a plain "Saved" is a toast that fades after 3 s; an
   // error stays, next to the control that caused it when there is one.
   let toastTimer = null;
@@ -25,7 +25,7 @@
     finally { if (button && button.tagName === 'BUTTON') button.disabled = false; }
   }
   // On a Mac the keys say Command, Control and Option (renderer/mac-words.js loads first).
-  const MAC_KEYS = !!(window.NusMacWords && window.NusMacWords.mac);
+  const MAC_KEYS = !!(window.MadaraMacWords && window.MadaraMacWords.mac);
   const chord = s => MAC_KEYS
     ? String(s || 'Unavailable').replace(/CommandOrControl/g,'Command').replace(/\bCtrl\b/g,'Control').replace(/\bAlt\b/g,'Option')
     : String(s || 'Unavailable').replace(/CommandOrControl|Control/g,'Ctrl').replace(/Return/g,'Enter');
@@ -71,13 +71,13 @@
     if (!show) return;
     updateUrl = u.available.url || null;
     updateOneClick = !!u.oneClick;
-    $('#update-title').textContent = 'Nūs Companion ' + u.available.version + ' is out (this is ' + u.current + ').';
+    $('#update-title').textContent = 'Madara Companion ' + u.available.version + ' is out (this is ' + u.current + ').';
     $('#update-download').textContent = updateOneClick ? 'Update' : 'Download';
     const busy = u.progress && (u.progress.phase === 'downloading' || u.progress.phase === 'installing');
     $('#update-download').disabled = !!busy;
     $('#update-copy').textContent = busy ? (u.progress.phase === 'installing' ? 'Checked. Restarting to update.' : 'Downloading: ' + u.progress.pct + '%.')
       : u.progress && u.progress.phase === 'failed' ? 'That did not finish, and nothing changed. The release page has it.'
-      : updateOneClick ? 'Nūs restarts in about a minute. Your settings and memory stay.' : 'Download it, quit this one, and run the installer. Your settings and memory stay.';
+      : updateOneClick ? 'Madara restarts in about a minute. Your settings and memory stay.' : 'Download it, quit this one, and run the installer. Your settings and memory stay.';
   }
   $('#update-download').onclick = e => run(async () => { if (updateOneClick) paintUpdate(await api.updateRun()); else if (updateUrl) await api.openExternal(updateUrl); }, e.currentTarget);
   $('#update-later').onclick = e => run(async () => { paintUpdate(await api.updateDismiss()); }, e.currentTarget);
@@ -120,7 +120,7 @@
     $$('nav button').forEach(el => { el.classList.toggle('active',el.dataset.view===next); if(el.dataset.view===next)el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('#view-title').textContent=titles[next];
     document.body.classList.toggle('home-view',next==='start');
-    document.body.classList.toggle('mynus-view',next==='mynus');
+    document.body.classList.toggle('myMadara-view',next==='myMadara');
     clearNotice(); toast('');
     // The stats line and "Where did you hear" are one quiet line at the foot of
     // the home view
@@ -131,13 +131,13 @@
     else if(next==='saved')await renderSaved();
     else if(next==='folders')await renderFolders();
     else if(next==='feedback')await renderFeedback();
-    else if(next==='mynus')await renderMyNus();
+    else if(next==='myMadara')await renderMyMadara();
     else await renderMap();
   }
-  // My Nus (plan 2026-11-06): numbers about the person, worked out on this
-  // computer (companion/src/my-nus.js).
-  async function renderMyNus(){
-    const s=await api.myNus(); if(!s)return;
+  // My Madara (plan 2026-11-06): numbers about the person, worked out on this
+  // computer (companion/src/my-Madara.js).
+  async function renderMyMadara(){
+    const s=await api.myMadara(); if(!s)return;
     const st=await api.status().catch(()=>({}));
     const name=String((st&&st.name)||'').trim().split(/\s+/)[0];
     $('#n-title').innerHTML=name?'Your week, <em>'+esc(name)+'.</em>':'Your <em>week.</em>';
@@ -156,10 +156,10 @@
     $('#n-kept').innerHTML=[['Things I remember about you',k.memories],['Projects',k.projects],['Walkthroughs I can replay',k.walkthroughs],['Reminders waiting',k.reminders]].map(([l,n])=>'<li><span>'+l+'</span><span>'+(n||0)+'</span></li>').join('');
     $('#n-share').onclick=()=>run(async()=>{
       if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-      const c=window.NusShare.draw(s,name);
+      const c=window.MadaraShare.draw(s,name);
       const r=await api.shareCard(c.toDataURL('image/png'));
       $('#n-share-note').hidden=false;
-      notice(r&&r.ok?'Copied. Paste it anywhere. A copy is in Pictures, Nūs.':'Could not copy the picture.');
+      notice(r&&r.ok?'Copied. Paste it anywhere. A copy is in Pictures, Madara.':'Could not copy the picture.');
     });
   }
   async function setSaved(next) {
@@ -202,7 +202,7 @@
     $('#intent-list').innerHTML=Object.entries(intents).filter(([key])=>key!=='none').map(([key,label])=>'<dt>'+esc(key.replaceAll('_',' '))+'</dt><dd>'+esc(label)+'</dd>').join('');
     await renderMemory();
   }
-  // What Nūs knows: one row per fact, sources in small print, private ones masked.
+  // What Madara knows: one row per fact, sources in small print, private ones masked.
   async function renderMemory(panel) {
     const p=panel||await api.memoryPanel();
     const rows=p.facts||[];
@@ -249,7 +249,7 @@
     const [messages,sessions]=await Promise.all([api.messages(selectedSession),api.sessions()]);
     const session=sessions.find(s=>s.id===selectedSession);
     if(!session)return;
-    const names={you:'Me',them:'Them',nus:'Nūs'};
+    const names={you:'Me',them:'Them',Madara:'Madara'};
     $('#history-detail').innerHTML='<div class="hist-head"><div><h3>'+esc(session.title||'Session')+'</h3><small>'+esc(new Date(session.started_at).toLocaleString())+(session.audio_path?' · Audio retained':'')+'</small></div><button id="export-session">Export</button></div>'+messages.map(m=>'<div class="hist-line"><span class="hist-who">'+esc(names[m.channel]||m.channel)+'</span><span class="hist-time">'+esc(new Date(m.ts).toLocaleTimeString())+'</span><p>'+esc(m.text)+'</p></div>').join('');
   }
   // Reminders and timers the Knot is holding: what, when, and a remove button.
@@ -292,7 +292,7 @@
     $('#diary-list').innerHTML=rows.length?[...days.values()].map(d=>'<section class="glass card diary-day"><h3 class="card-label">'+esc(d.label)+'</h3>'+d.rows.map(r=>{
       const meta=[DIARY_KIND[r.kind]||'',r.app||'',stamp(r.at,{hour:'numeric',minute:'2-digit'})].filter(Boolean).map(esc).join(' · ');
       return '<div class="item-head diary-row"><p>'+esc(r.text)+(meta?'<br><small class="muted">'+meta+'</small>':'')+'</p><button data-diary-remove="'+esc(r.id)+'" class="quiet">Delete</button></div>';
-    }).join('')+'</section>').join(''):(p.on===true?'<p class="empty">Nothing yet. What you ask Nūs shows up here, so it can pick up where you left off.</p>':'<p class="empty">The diary is off. Nothing new is kept.</p>');
+    }).join('')+'</section>').join(''):(p.on===true?'<p class="empty">Nothing yet. What you ask Madara shows up here, so it can pick up where you left off.</p>':'<p class="empty">The diary is off. Nothing new is kept.</p>');
   }
   // Watches: what each looks for and where, when it last looked, what it found.
   function paintWatches(rows) {
@@ -390,7 +390,7 @@
   }
   async function renderFolders() {
     const rows=await api.folders();
-    $('#folder-list').innerHTML=rows.length?rows.map(f=>'<article class="card glass folder-card" data-folder="'+esc(f.id)+'"><div class="item-head"><h3>'+esc(f.label)+'</h3><span class="badge '+(f.enabled?'set':'')+'">'+(f.enabled?'Enabled':'Off')+'</span></div><p class="folder-path">'+esc(f.path)+'</p><p class="folder-meta">'+f.files+' files · '+(f.bytes/1024).toLocaleString(undefined,{maximumFractionDigits:0})+' KB · '+(f.indexedAt?'Indexed '+esc(new Date(f.indexedAt).toLocaleString()):'Not indexed')+'</p><div class="folder-actions"><label class="check"><input type="checkbox" data-folder-toggle="'+esc(f.id)+'" '+(f.enabled?'checked':'')+'>Use as context</label><button data-reindex="'+esc(f.id)+'">Reindex</button><button data-remove="'+esc(f.id)+'">Remove</button></div></article>').join(''):'<div class="card glass empty">Your memory starts here.<br>Add a folder of things you want Nūs to know.</div>';
+    $('#folder-list').innerHTML=rows.length?rows.map(f=>'<article class="card glass folder-card" data-folder="'+esc(f.id)+'"><div class="item-head"><h3>'+esc(f.label)+'</h3><span class="badge '+(f.enabled?'set':'')+'">'+(f.enabled?'Enabled':'Off')+'</span></div><p class="folder-path">'+esc(f.path)+'</p><p class="folder-meta">'+f.files+' files · '+(f.bytes/1024).toLocaleString(undefined,{maximumFractionDigits:0})+' KB · '+(f.indexedAt?'Indexed '+esc(new Date(f.indexedAt).toLocaleString()):'Not indexed')+'</p><div class="folder-actions"><label class="check"><input type="checkbox" data-folder-toggle="'+esc(f.id)+'" '+(f.enabled?'checked':'')+'>Use as context</label><button data-reindex="'+esc(f.id)+'">Reindex</button><button data-remove="'+esc(f.id)+'">Remove</button></div></article>').join(''):'<div class="card glass empty">Your memory starts here.<br>Add a folder of things you want Madara to know.</div>';
   }
   async function renderMap() {
     const [folders,routines,keeps,sessions,prefs]=await Promise.all([api.folders(),api.routines(),api.keeps(),api.sessions(),api.mapGet()]);
@@ -447,22 +447,22 @@
   $('#tour-start').onclick=e=>run(async()=>{paintTour(await api.tourStart());},e.currentTarget);
   $('#tour-skip').onclick=e=>run(async()=>{paintTour(await api.tourSkip());await setView('start');},e.currentTarget);
   api.on('home:tour',st=>{paintTour(st);});
-  api.on('home:view',p=>run(async()=>{await setView(p&&(p.view==='settings'||p.view==='feedback'||p.view==='mynus')?p.view:view);if(p&&p.view==='feedback')$('#feedback-message').focus();const target=p&&p.section==='keys'?$('#keys-card'):null;if(target)target.scrollIntoView({block:'start',behavior:'smooth'});}));
+  api.on('home:view',p=>run(async()=>{await setView(p&&(p.view==='settings'||p.view==='feedback'||p.view==='myMadara')?p.view:view);if(p&&p.view==='feedback')$('#feedback-message').focus();const target=p&&p.section==='keys'?$('#keys-card'):null;if(target)target.scrollIntoView({block:'start',behavior:'smooth'});}));
   // Feedback page: a kind, the person's words, an optional reply address.
-  // Sent now, or kept on this computer and sent when Nūs can reach the server.
+  // Sent now, or kept on this computer and sent when Madara can reach the server.
   let feedbackKind='other';
   function feedbackNote(text,cls){const n=$('#feedback-note');n.textContent=text||'';n.className='muted'+(cls?' '+cls:'');}
-  async function renderFeedback(){const st=await api.feedbackStatus();feedbackNote(st&&st.waiting?(st.waiting===1?'1 note is':st.waiting+' notes are')+' waiting to send. They go as soon as Nūs can reach the server.':'');}
+  async function renderFeedback(){const st=await api.feedbackStatus();feedbackNote(st&&st.waiting?(st.waiting===1?'1 note is':st.waiting+' notes are')+' waiting to send. They go as soon as Madara can reach the server.':'');}
   $('#feedback-form .source-row').onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;feedbackKind=b.dataset.kind;$$('#feedback-form [data-kind]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',String(on));});};
   $('#feedback-form').onsubmit=e=>{e.preventDefault();const message=$('#feedback-message').value.trim();if(!message){feedbackNote('Write a line first.','error');$('#feedback-message').focus();return;}
     run(async()=>{feedbackNote('Sending...');const r=await api.feedbackSend({kind:feedbackKind,message,email:$('#feedback-email').value.trim()});
       $('#feedback-message').value='';
-      feedbackNote(r&&r.delivered?'Sent. Thank you. Pranav reads every note.':'Saved on this computer. It goes to Pranav as soon as Nūs can reach him.','ok');},e.submitter);};
+      feedbackNote(r&&r.delivered?'Sent. Thank you. Pranav reads every note.':'Saved on this computer. It goes to Pranav as soon as Madara can reach him.','ok');},e.submitter);};
   $('#ptt-form').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api.setPtt($('#ptt-input').value);if(!r.ok)throw new Error(r.error||'No talk key could be registered.');await settings();notice(r.fallback?'Requested key was unavailable. Live key: '+chord(r.accelerator):'Talk key updated.');},e.submitter);};
   // Settings, Voice, Microphone (companion/renderer/mic-devices.js, the same list the Knot reads).
   // Picking one saves it; the Knot's open mic moves to it. Test opens it for a few seconds and
   // shows the level, so a silent one is plain before the first ask.
-  const NM=window.NusMic;let micSaved={micDeviceId:'',micDeviceLabel:''},micTest=null;
+  const NM=window.MadaraMic;let micSaved={micDeviceId:'',micDeviceLabel:''},micTest=null;
   async function fillMics(s){
     if(s)micSaved={micDeviceId:s.micDeviceId||'',micDeviceLabel:s.micDeviceLabel||''};
     const sel=$('#mic-select');if(!sel||!NM)return;
@@ -608,11 +608,11 @@
     else if(src)run(async()=>{
       // Asks once, with the name and the count as the list has them.
       const id=src.dataset.sourceForget, row=((listNow&&listNow.sources)||[]).find(x=>x.id===id)||{}, n=(row.tasks||[]).length;
-      if(!confirm('Forget "'+(row.label||'this source')+'" and its '+n+(n===1?' item':' items')+'? They are removed from this computer. This cannot be undone. A note Nūs already wrote for you stays: that file is yours.'))return;
+      if(!confirm('Forget "'+(row.label||'this source')+'" and its '+n+(n===1?' item':' items')+'? They are removed from this computer. This cannot be undone. A note Madara already wrote for you stays: that file is yours.'))return;
       showList(await api.listForgetSource(id));notice('Source forgotten.');
     },src);
   };
-  // What Nūs knows: add, forget one, copy the import prompt, import a paste, drop an import.
+  // What Madara knows: add, forget one, copy the import prompt, import a paste, drop an import.
   $('#memory-add').onsubmit=e=>{e.preventDefault();run(async()=>{const v=$('#memory-value').value.trim();if(!v)return;await renderMemory(await api.memoryAdd($('#memory-key').value,v));$('#memory-value').value='';$('#memory-note').textContent='Saved.';},e.submitter);};
   $('#memory-list').onclick=e=>{const b=e.target.closest('[data-memory-remove]');if(b)run(async()=>{await renderMemory(await api.memoryRemove(b.dataset.memoryRemove));$('#memory-note').textContent='Forgotten.';},b);};
   $('#memory-prompt').onclick=e=>run(async()=>{await api.memoryPrompt();$('#memory-note').textContent='Prompt copied. Paste it into ChatGPT, then paste its answer above.';},e.currentTarget);
@@ -646,8 +646,8 @@
   api.on('home:save-state',s=>{if(s.ok===false)notice(s.message||'Your latest changes could not be saved.',true);});
   api.on('home:state',s=>{paintStatus(s);homeView.onStatus(s);if(view==='settings'&&s.ptt)$('#ptt-live').textContent=chord(s.ptt.accelerator);});
   // The live home view (now.js): the same state as the pill, and the mirror's way in.
-  const homeView=window.NusDashHome.create({doc:document,api,panel:window.NusTaskPanel,options:window.NusQuickOptions,
-    knot:()=>{if(window.NusKnotEngine)window.NusKnotEngine.mount({body:$('#d-knot'),thread:null,light:{treatment:'none'},pauseWhenHidden:true});},
+  const homeView=window.MadaraDashHome.create({doc:document,api,panel:window.MadaraTaskPanel,options:window.MadaraQuickOptions,
+    knot:()=>{if(window.MadaraKnotEngine)window.MadaraKnotEngine.mount({body:$('#d-knot'),thread:null,light:{treatment:'none'},pauseWhenHidden:true});},
     openSaved:()=>run(()=>setView('saved')),
     openSession:id=>run(async()=>{await setView('saved');await setSaved('history');await detail(id);}),
     // The voice switch on the home row sends a not-yet-installed Fable here. The scroll waits two frames for
@@ -665,7 +665,7 @@
   // The mark in the rail is the Knot itself: the overlay's engine, body only, at
   // rest. The canvas is 116 px because that is the frame the engine draws. It
   // stops drawing while this window is hidden or in the background.
-  const mark=window.NusKnotEngine&&window.NusKnotEngine.mount({body:$('#brand-knot'),thread:null,light:{treatment:'none'},pauseWhenHidden:true});
+  const mark=window.MadaraKnotEngine&&window.MadaraKnotEngine.mount({body:$('#brand-knot'),thread:null,light:{treatment:'none'},pauseWhenHidden:true});
   if(mark){window.addEventListener('blur',()=>mark.knot.pause());window.addEventListener('focus',()=>mark.knot.resume());}
   run(async()=>{paintStatus(await api.status());paintContact(await api.contactStatus());const st=await api.tourState();paintTour(st);await setView('start');});
 })();
