@@ -421,7 +421,7 @@ function registerHomeIpc() {
   handle('home:folders:toggle', (id, enabled) => folders.toggle(String(id), enabled));
   handle('home:folders:reindex', id => folders.reindex(String(id)));
   handle('home:intents', () => INTENTS);
-  handle('home:ptt:set', value => { const r = companion.setPttShortcut(value); scheduleSync(); return r; });
+  handle('home:ptt:set', value => companion.setPttShortcut(value));
   handle('home:open-external', url => { if (!ALLOWED_EXTERNAL.has(url)) throw new Error('Link is not allowed.'); return shell.openExternal(url); });
   // The newer-version card: check now, or hide it for this version.
   handle('home:update:check', () => (WINDOWS ? getUpdateCheck().check(true) : getUpdateCheck().state()));
@@ -518,7 +518,7 @@ app.whenReady().then(async () => {
     onRecall: panel => send('home:recall', panel),
     onStateChange: s => send('home:state',s), getDesktopState: lifestyleSnapshot, folderContext: q => folders.context(q),
     // The dashboard's live view: a setting changed anywhere, a task moved, the pill's word.
-    onSettingsChanged: () => { send('home:settings', publicSettings()); scheduleSync(); },
+    onSettingsChanged: () => { send('home:settings', publicSettings()); },
     onTaskEvent: p => send('home:tasks', p),
     onKnotWord: w => send('home:knot', w),
     onAsk: ({ mode, feature, outcome }) => {

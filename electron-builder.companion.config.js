@@ -16,7 +16,7 @@ module.exports = {
   copyright: base.copyright,
   extraMetadata: {
     name: 'nus-companion',
-    version: '0.1.45',
+    version: '0.1.46',
     main: 'src/main-companion.js',
     description: 'Nūs Companion: the Knot that hears you and acts, on its own.',
   },
