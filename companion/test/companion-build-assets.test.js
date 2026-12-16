@@ -73,7 +73,9 @@ test('the Windows installer maps Fable data and rendered WAV lines to extraResou
   assert.ok(wake, 'wake-word model directory is copied outside the asar');
   for (const name of ['*.onnx', 'tokens.txt', 'keywords.txt']) assert.ok(wake.filter.includes(name), name);
   assert.ok(config.asarUnpack.includes('node_modules/sherpa-onnx-win-x64/**'), 'the Windows sherpa addon is unpacked for native loading');
-  assert.ok(config.asarUnpack.includes('resources/wake-word-model/**'), 'the wake-word model is unpacked for native loading');
+  // extraResources are already outside the ASAR, so the wake-word model needs
+  // no asarUnpack entry (the obsolete resources/wake-word-model/** entry was removed).
+  assert.ok(!config.asarUnpack.some((p) => p.includes('wake-word-model')), 'no obsolete wake-word asarUnpack entry');
 });
 
 test('TTS provisioning uses the pinned app model, and Windows gets its locked sherpa runtime', () => {

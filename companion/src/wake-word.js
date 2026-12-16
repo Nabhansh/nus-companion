@@ -82,7 +82,7 @@ function loadTokens(tokensPath) {
 const UNK_ID = 2;
 
 // A keyword file maps each spoken keyword to a score using SentencePiece
-// tokenization, e.g. "Madara" -> "▁MA D AR A 1.0".
+// tokenization, e.g. "Madara" -> "▁MA D AR A :1.0 #0.25".
 function writeKeywordsFile(dir, keyword) {
   fs.mkdirSync(dir, { recursive: true });
   const tokensPath = path.join(dir, MODEL_FILES.tokens);
@@ -94,10 +94,13 @@ function writeKeywordsFile(dir, keyword) {
       const id = tokens.get(p);
       if (id === undefined || id === UNK_ID) throw new Error('UNK or missing token piece: ' + JSON.stringify(p));
     }
-    content = pieces.join(' ') + ' 1.0\n';
+    // Sherpa-ONNX requires keyword boosting scores to start with a colon and
+    // trigger thresholds with a hash; the score and threshold are metadata,
+    // not tokens. See https://k2-fsa.github.io/sherpa/onnx/kws/index.html
+    content = pieces.join(' ') + ' :1.0 #0.25\n';
   } catch (_) {
     // Fall back to a plain keyword line if tokenization cannot run.
-    content = String(keyword || 'Madara') + ' 1.0\n';
+    content = String(keyword || 'Madara') + ' :1.0 #0.25\n';
   }
   fs.writeFileSync(path.join(dir, KEYWORD_FILE), content, 'utf8');
   return path.join(dir, KEYWORD_FILE);

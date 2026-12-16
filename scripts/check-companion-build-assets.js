@@ -97,7 +97,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('Windows Companion build resources are present: Fable model, WAV lines, Whisper, and embeddings.');
+  console.log('Windows Companion build resources are present: Fable model, WAV lines, Whisper, embeddings, and wake-word model + keywords.');
 }
 
 if (require.main === module) main();

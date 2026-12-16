@@ -87,7 +87,10 @@ function buildKeywords(keyword, tokensPath) {
       throw new Error('Wake-word keyword "' + keyword + '" has a missing or UNK token piece: ' + JSON.stringify(p));
     }
   }
-  return pieces.join(' ') + ' 1.0';
+  // Sherpa-ONNX requires keyword boosting scores to start with a colon and
+  // trigger thresholds with a hash; the score and threshold are metadata,
+  // not tokens. See https://k2-fsa.github.io/sherpa/onnx/kws/index.html
+  return pieces.join(' ') + ' :1.0 #0.25';
 }
 
 function modelFilesPresent(dir) {

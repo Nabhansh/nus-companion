@@ -61,7 +61,6 @@ module.exports = {
     'node_modules/sherpa-onnx-node/**',
     'node_modules/sherpa-onnx-win-x64/**',
     'companion/src/voice/engine-worker.js',
-    'resources/wake-word-model/**',
   ],
   win: {
     target: base.win.target,
