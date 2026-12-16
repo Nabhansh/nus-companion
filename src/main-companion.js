@@ -248,7 +248,7 @@ async function testKeys(which) {
     const text = await llm.complete({ system: 'Reply with exactly the word OK.', turns: [{ role: 'user', text: 'ping' }], maxTokens: 8 });
     return /ok/i.test(String(text)) ? { ok: true } : { ok: true, error: '' };
   };
-  const tests = { groq: () => s.apiKeys.groq ? timed(ping()) : { ok: false, ms: 0, error: 'no key' } };
+  const tests = { groq: () => s.apiKeys.groq ? timed(ping) : { ok: false, ms: 0, error: 'no key' } };
   // A missing key should answer at once.
   const names = tests[which] ? [which] : Object.keys(tests);
   const out = {};
