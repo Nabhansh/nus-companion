@@ -83,7 +83,7 @@ test('the settings mirror: any door reaches both windows, through the doors that
   assert.match(main, /send\('settings:changed', \{ \.\.\.s, _standalone: true[^\n]*\n[^\n]*\n\s*if \(hooks\.onSettingsChanged\) hooks\.onSettingsChanged\(\);/, 'the overlay, then the dashboard, from one function');
   assert.match(main, /companionIpc\.handle\('companion:settings:set', \(_e, patch\) => applySettingsPatch\(overlayPatch\(patch\)\)\);/, 'the pill writes through the overlay\'s door');
   assert.match(desk, /companion\.setSettings\(clean\);/, 'the dashboard writes through its own, which ends in the same function');
-  assert.match(desk, /onSettingsChanged: \(\) => \{ send\('home:settings', publicSettings\(\)\); scheduleSync\(\); \}/, 'keys never go along: publicSettings leaves them out');
+  assert.match(desk, /onSettingsChanged: \(\) => \{ send\('home:settings', publicSettings\(\)\); \}/, 'keys never go along: publicSettings leaves them out');
   assert.match(read('companion/home/preload.js'), /'home:settings','home:tasks','home:knot'/);
   assert.match(home, /api\.on\('home:settings',mirrorSettings\)/);
   for (const key of ['hands', 'tasks', 'hideFromCapture', 'sounds', 'openMic', 'knotIsland']) {
