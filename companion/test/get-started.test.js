@@ -93,7 +93,7 @@ test('a Groq key can be pasted, tested and used from Home, without a restart', (
   const store = read('companion/src/store.js');
   for (const id of ['key-groq-home', 'groq-state', 'data-test="groq"', 'data-clear="groq"']) assert.ok(html.includes(id), id);
   assert.match(home, /apiKeys:keys\}/);
-  assert.match(host, /groq: \(\) => s\.apiKeys\.groq \? timed\(ping\(\)\)/);
+  assert.match(host, /groq: \(\) => s\.apiKeys\.groq \? timed\(ping\)/);
   assert.match(store, /setSettings\(patch\) \{ load\(\); data = deepMerge\(data, patch \|\| \{\}\); normalizeAISettings\(data\); save\(\);/);
   assert.match(gs.plainKeyError('groq', 'Invalid API Key'), /starts with gsk_/);
   assert.match(gs.plainKeyError('groq', '429 Too Many Requests'), /out of free asks/);
