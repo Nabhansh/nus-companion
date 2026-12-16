@@ -18,7 +18,7 @@
     "smoke:companion": "electron src/main-companion.js --smoke",
     "voice:lines": "node scripts/make-voice-lines.js",
     "check:assets:companion": "node scripts/check-companion-build-assets.js",
-    "prepare:companion": "npm run setup:voice && npm run setup:whisper && npm run setup:embed && npm run voice:lines && npm run setup:win:tts-runtime && npm run check:assets:companion",
+    "prepare:companion": "npm run setup:voice && npm run setup:whisper && npm run setup:embed && npm run setup:wake-word && npm run voice:lines && npm run setup:win:tts-runtime && npm run check:assets:companion",
     "dist:companion": "npm run prepare:companion && electron-builder --win --config electron-builder.companion.config.js --publish never",
     "dist:check:companion": "node scripts/package-security-check.js --profile=companion"
   },

@@ -61,6 +61,7 @@ module.exports = {
     'node_modules/sherpa-onnx-node/**',
     'node_modules/sherpa-onnx-win-x64/**',
     'companion/src/voice/engine-worker.js',
+    'resources/wake-word-model/**',
   ],
   win: {
     target: base.win.target,
@@ -82,6 +83,13 @@ module.exports = {
         from: 'vendor/embed-models',
         to: 'embed-models',
         filter: ['all-MiniLM-L6-v2/model_quantized.onnx', 'all-MiniLM-L6-v2/vocab.txt'],
+      },
+      // Wake-word model (GigaSpeech) and its tokenized keywords file; kept
+      // outside the asar so the sherpa-onnx spotter can load them as real files.
+      {
+        from: 'vendor/wake-word/wake-word-model',
+        to: 'wake-word',
+        filter: ['*.onnx', 'tokens.txt', 'keywords.txt'],
       },
     ],
   },

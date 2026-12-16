@@ -51,6 +51,11 @@ test('the Windows asset check accepts complete Fable, WAV, Whisper, and embeddin
   put(path.join(vendor, 'embed-models', 'all-MiniLM-L6-v2', 'model_quantized.onnx'));
   put(path.join(vendor, 'embed-models', 'all-MiniLM-L6-v2', 'vocab.txt'));
 
+  const wakeModel = path.join(vendor, 'wake-word', 'wake-word-model');
+  for (const name of ['encoder-epoch-12-avg-2-chunk-16-left-64.onnx', 'decoder-epoch-12-avg-2-chunk-16-left-64.onnx', 'joiner-epoch-12-avg-2-chunk-16-left-64.onnx', 'tokens.txt', 'keywords.txt']) {
+    put(path.join(wakeModel, name));
+  }
+
   assert.deepEqual(inspectTtsAssets(path.join(vendor, 'voice')).missing, []);
   assert.deepEqual(inspect(dir), []);
 });
@@ -64,7 +69,11 @@ test('the Windows installer maps Fable data and rendered WAV lines to extraResou
   assert.ok(lines, 'prerendered WAV directory is copied outside the asar');
   for (const name of ['model.onnx', 'voices.bin', 'tokens.txt', 'lexicon-gb-en.txt', 'lexicon-us-en.txt', 'LICENSE', 'espeak-ng-data/**']) assert.ok(voice.filter.includes(name), name);
   assert.deepEqual(lines.filter, ['*.wav', 'lines.json']);
+  const wake = resources.find((r) => r.from === path.join('vendor', 'wake-word', 'wake-word-model') && r.to === path.join('wake-word'));
+  assert.ok(wake, 'wake-word model directory is copied outside the asar');
+  for (const name of ['*.onnx', 'tokens.txt', 'keywords.txt']) assert.ok(wake.filter.includes(name), name);
   assert.ok(config.asarUnpack.includes('node_modules/sherpa-onnx-win-x64/**'), 'the Windows sherpa addon is unpacked for native loading');
+  assert.ok(config.asarUnpack.includes('resources/wake-word-model/**'), 'the wake-word model is unpacked for native loading');
 });
 
 test('TTS provisioning uses the pinned app model, and Windows gets its locked sherpa runtime', () => {
@@ -79,6 +88,8 @@ test('TTS provisioning uses the pinned app model, and Windows gets its locked sh
   assert.match(setupWinRuntime, /meta\.resolved/);
   assert.match(setupWinRuntime, /meta\.integrity/);
   assert.ok(pkg.scripts['prepare:companion'].includes('npm run setup:win:tts-runtime'));
+
+  assert.ok(pkg.scripts['prepare:companion'].includes('npm run setup:wake-word'), 'wake-word provisioning runs before packaging');
 
   const setupWhisper = fs.readFileSync(path.join(__dirname, '..', '..', 'scripts', 'setup-whisper.js'), 'utf8');
   assert.match(setupWhisper, /require\('adm-zip'\)/);

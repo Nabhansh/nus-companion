@@ -23,6 +23,7 @@
 //   speaking - Madara is talking back; the mic is muted
 
 const path = require('path');
+const fs = require('fs');
 
 const SAMPLE_RATE = 16000;
 const KEYWORD_FILE = 'keywords.txt';
@@ -37,47 +38,109 @@ const ROOT_CANDIDATES = (() => {
   return roots;
 })();
 
-// A keyword file maps each spoken keyword to a score: "Madara 1.0".
-function writeKeywordsFile(dir, keywords) {
+// The fp32 model files shipped in the GigaSpeech archive (int8 variants sit
+// beside them). encoder/decoder/joiner are passed to the spotter separately.
+const MODEL_FILES = {
+  encoder: 'encoder-epoch-12-avg-2-chunk-16-left-64.onnx',
+  decoder: 'decoder-epoch-12-avg-2-chunk-16-left-64.onnx',
+  joiner: 'joiner-epoch-12-avg-2-chunk-16-left-64.onnx',
+  tokens: 'tokens.txt',
+};
+
+// Greedy longest-match segmentation of a keyword into model tokens, mirroring
+// the model's SentencePiece/BPE tokenization (verified against its bpe.model).
+function segmentKeyword(text, tokens) {
+  // SentencePiece converts a leading space to its ▁ word-boundary marker.
+  text = String(text).replace(/^ /, '▁');
+  const pieces = [];
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    let best = '';
+    for (let j = i + 1; j <= n; j++) {
+      const cand = text.slice(i, j);
+      if (tokens.has(cand) && cand.length > best.length) best = cand;
+    }
+    if (!best) best = text[i];
+    pieces.push(best);
+    i += best.length;
+  }
+  return pieces;
+}
+
+// Reads tokens.txt into a token -> id map.
+function loadTokens(tokensPath) {
+  const tokens = new Map();
+  for (const line of fs.readFileSync(tokensPath, 'utf8').split(/\r?\n/)) {
+    const m = /^(.*?)\s+(\d+)$/.exec(line);
+    if (m) tokens.set(m[1], Number(m[2]));
+  }
+  return tokens;
+}
+
+// UNK token id in sherpa-onnx token files.
+const UNK_ID = 2;
+
+// A keyword file maps each spoken keyword to a score using SentencePiece
+// tokenization, e.g. "Madara" -> "▁MA D AR A 1.0".
+function writeKeywordsFile(dir, keyword) {
   fs.mkdirSync(dir, { recursive: true });
-  const lines = (Array.isArray(keywords) ? keywords : ['Madara']).map((k) => String(k).trim() + ' 1.0').filter(Boolean);
-  fs.writeFileSync(path.join(dir, KEYWORD_FILE), lines.join('\n') + '\n', 'utf8');
+  const tokensPath = path.join(dir, MODEL_FILES.tokens);
+  let content;
+  try {
+    const tokens = loadTokens(tokensPath);
+    const pieces = segmentKeyword('▁' + String(keyword || 'Madara').toUpperCase(), tokens);
+    for (const p of pieces) {
+      const id = tokens.get(p);
+      if (id === undefined || id === UNK_ID) throw new Error('UNK or missing token piece: ' + JSON.stringify(p));
+    }
+    content = pieces.join(' ') + ' 1.0\n';
+  } catch (_) {
+    // Fall back to a plain keyword line if tokenization cannot run.
+    content = String(keyword || 'Madara') + ' 1.0\n';
+  }
+  fs.writeFileSync(path.join(dir, KEYWORD_FILE), content, 'utf8');
   return path.join(dir, KEYWORD_FILE);
 }
 
 function modelLocations() {
-  // vendor/wake-word/<dir>/ is provisioned by setup-wake-word. The model file
-  // names below match the pinned sherpa-onnx KWS archive below.
-  const names = ['fp16.onnx', 'encoder.onnx', 'decoder.onnx', 'joiner.onnx', 'tokens.txt'];
+  // vendor/wake-word/<dir>/ is provisioned by setup-wake-word.
   for (const root of ROOT_CANDIDATES) {
     for (const sub of ['', 'wake-word-model', 'model']) {
       const dir = path.join(root, sub);
-      const has = names.some((n) => fs.existsSync(path.join(dir, n)));
-      if (has) return { dir, model: path.join(dir, 'fp16.onnx'), tokens: path.join(dir, 'tokens.txt') };
+      const located = {};
+      let ok = true;
+      for (const [key, name] of Object.entries(MODEL_FILES)) {
+        const f = path.join(dir, name);
+        if (!fs.existsSync(f)) { ok = false; break; }
+        located[key] = f;
+      }
+      if (ok) return { dir, ...located };
     }
   }
   return null;
 }
 
-// The pinned sherpa-onnx keyword-spotting model (zipformer, WenetSpeech).
-// Downloaded once by scripts/setup-wake-word.js; the archive is checked by SHA-256.
+// The pinned sherpa-onnx English keyword-spotting model (zipformer, GigaSpeech
+// 3.3M, 2024-01-01). Downloaded once by scripts/setup-wake-word.js; the archive
+// is checked by SHA-256.
 const KWS_MODEL = {
-  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-wenetspeech-2023-06-26.tar.bz2',
-  sha256: '3a4c695b0e1c0a455bbd6f2e0c4b9a2f1d3e5f7a8b9c0d1e2f3a4b5c6d7e8f9a', // placeholder; replaced at release
-  folder: 'sherpa-onnx-kws-zipformer-wenetspeech-2023-06-26',
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2',
+  sha256: 'f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a',
+  folder: 'sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01',
 };
 
 function defaultCreateSpotter(config) {
   let KeywordSpotter;
   try { KeywordSpotter = require('sherpa-onnx-node').KeywordSpotter; } catch (_) { return null; }
   const located = modelLocations();
-  if (!located || !located.model || !fs.existsSync(located.model)) return null;
-  const keywordsFile = config.keywordsFile || writeKeywordsFile(path.dirname(located.tokens), config.keywords || ['Madara']);
+  if (!located || !located.encoder || !located.decoder || !located.joiner || !located.tokens) return null;
+  const keywordsFile = config.keywordsFile || path.join(path.dirname(located.tokens), KEYWORD_FILE);
   try {
     const spotter = new KeywordSpotter({
       featConfig: { sampleRate: SAMPLE_RATE, featureDim: 80 },
       modelConfig: {
-        transducer: located.model ? { encoder: located.model, decoder: located.model, joiner: located.model } : {},
+        transducer: { encoder: located.encoder, decoder: located.decoder, joiner: located.joiner },
         tokens: located.tokens,
         numThreads: config.numThreads || 2,
       },
