@@ -1,6 +1,6 @@
 {
   "name": "nus-companion",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "description": "Nūs Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
   "main": "src/main-companion.js",
   "private": true,
