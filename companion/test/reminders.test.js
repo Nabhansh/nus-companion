@@ -78,7 +78,7 @@ test('not a reminder: no time means it stays a note; other asks are left alone',
   assert.equal(rewriteAsk('remind me in 20 minutes to stretch'), null);
 });
 
-function tmpFile() { return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-rem-')), 'companion', 'reminders.json'); }
+function tmpFile() { return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-rem-')), 'companion', 'reminders.json'); }
 function clock(start) {
   const c = { t: start, timers: [] };
   c.now = () => c.t;
@@ -114,7 +114,7 @@ test('reminders survive a restart; one missed while closed fires late, a missed 
   first.add(parseReminder('set a timer for 5 minutes', c.t));
   first.add(parseReminder('remind me at 4 to email Professor Lee', c.t));
   first.stop();
-  // Nūs closed for an hour.
+  // Madara closed for an hour.
   const c2 = clock(NOW + 3600000), fired = [];
   const second = createReminders({ file, now: c2.now, setTimer: c2.setTimer, clearTimer: c2.clearTimer, onFire: (r) => fired.push(r) });
   assert.equal(second.list().length, 3, 'all three read back from the file');

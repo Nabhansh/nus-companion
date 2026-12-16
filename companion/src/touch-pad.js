@@ -32,7 +32,7 @@ function cleanRects(list) {
   return out;
 }
 // The freeze under a resting Knot (found 2026-11-11, on every release since this window
-// arrived in 0.1.15): Chrome, Edge, and every Electron app (including the Nūs dashboard) and
+// arrived in 0.1.15): Chrome, Edge, and every Electron app (including the Madara dashboard) and
 // Firefox stop drawing a window they believe is covered. They decide that from the windows
 // above them, and a window whose shape is ONE plain rectangle counts as covering its whole
 // frame, which here is the whole screen. With only the Knot showing the shape was one
@@ -64,7 +64,7 @@ function isPlainRectangle(rects) {
   const box = unionBox(rects);
   return unionArea(rects) === box.width * box.height;
 }
-// The shape handed to the window: the same rectangles, minus the top right pixel of their
+// The shape handed to the window: the same rectangles, miMadara the top right pixel of their
 // bounding box when together they would make one plain rectangle.
 function shapeFor(rects) {
   if (!isPlainRectangle(rects)) return rects;

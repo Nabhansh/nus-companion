@@ -1,7 +1,7 @@
 'use strict';
 // Drawing on the screen: the marks an answer makes while it is spoken.
 //
-// When Nūs answers a question about the screen, the reply may carry mark tags
+// When Madara answers a question about the screen, the reply may carry mark tags
 // after the sentence that mentions a thing:
 //   [UNDERLINE:"the exact words"]        a line under words on the screen
 //   [CIRCLE:12]  [CIRCLE:"Save"]         a ring round a control, number or label

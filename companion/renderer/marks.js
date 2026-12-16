@@ -371,6 +371,6 @@
   }
 
   const api = { LOOK, DRAW_MS, STAGGER_MS, FADE_MS, NOTE, underlinePoints, ringPoints, framePoints, arrowPoints, tickPoints, notePlace, placeNote, noteBox, noteWidth, edgeToward, toPath, strokesFor, createLayer };
-  root.NusMarks = api;
+  root.MadaraMarks = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

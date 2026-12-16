@@ -3,7 +3,7 @@
 //
 // Only the Windows build bundles the binary (vendor/whisper, see
 // electron-builder.config.js). On macOS nothing ships yet; a user who has
-// whisper.cpp installed (brew install whisper-cpp) can point NUS_WHISPER_DIR at
+// whisper.cpp installed (brew install whisper-cpp) can point Madara_WHISPER_DIR at
 // its bin directory and this finds `whisper-cli` there.
 'use strict';
 
@@ -28,7 +28,7 @@ function init({ userData }) { userDataDir = userData; }
 
 function binaryDirs() {
   const dirs = [];
-  if (process.env.NUS_WHISPER_DIR) dirs.push(process.env.NUS_WHISPER_DIR);
+  if (process.env.Madara_WHISPER_DIR) dirs.push(process.env.Madara_WHISPER_DIR);
   if (process.resourcesPath) dirs.push(path.join(process.resourcesPath, 'whisper'));
   dirs.push(path.join(__dirname, '..', 'vendor', 'whisper'));
   // A Mac run from source: whisper.cpp built by hand into vendor/whisper-mac.

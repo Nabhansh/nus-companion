@@ -68,7 +68,7 @@ function fixture() {
   const window = { AudioContext };
   const ctx = { window, Math, Object, Number, Float32Array, Error };
   for (const f of ['knot-spec.js', 'cue-samples.js', 'cues.js']) vm.runInNewContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx);
-  return { cues: window.NusCues, sources, gains, advance(s) { now += s; } };
+  return { cues: window.MadaraCues, sources, gains, advance(s) { now += s; } };
 }
 
 test('cues.js plays the six as buffers through their own gain, never over the mic, except the forced press pop', () => {

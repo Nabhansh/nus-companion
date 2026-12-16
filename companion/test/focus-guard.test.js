@@ -56,7 +56,7 @@ test('the phrases from the scope parse to a start or a back; anything else is no
   assert.deepStrictEqual(P('let me back in'), { kind: 'back' });
   assert.deepStrictEqual(P('stop the focus guard'), { kind: 'back' });
   // Variations people actually say.
-  assert.deepStrictEqual(P('hey nus, keep me off instagram and tiktok for half an hour'), { kind: 'start', feeds: ['Instagram', 'Reels', 'TikTok'], minutes: 30, untilApp: null });
+  assert.deepStrictEqual(P('hey Madara, keep me off instagram and tiktok for half an hour'), { kind: 'start', feeds: ['Instagram', 'Reels', 'TikTok'], minutes: 30, untilApp: null });
   assert.deepStrictEqual(P('no tik tok for the next fifteen minutes'), { kind: 'start', feeds: ['TikTok'], minutes: 15, untilApp: null });
   assert.deepStrictEqual(P('keep me off social media for an hour'), { kind: 'start', feeds: DEFAULT_FEEDS.slice(), minutes: 60, untilApp: null });
   assert.deepStrictEqual(P('block shorts till I finish the essay'), { kind: 'start', feeds: ['Shorts'], minutes: null, untilApp: 'essay' });
@@ -338,8 +338,8 @@ test('the guard is wired: typed and spoken words reach it, the switch stops it, 
   // The Knot: the channel is allowed, the hop is issued inside the handler, coral and green exist.
   assert.match(read('preload.js'), /'focus:guard'/);
   const js = read('renderer', 'renderer.js'), css = read('renderer', 'knot-look.css');
-  assert.match(js, /nus\.on\('focus:guard'/);
-  const handler = js.slice(js.indexOf("nus.on('focus:guard'"), js.indexOf("nus.on('focus:guard'") + 1600);
+  assert.match(js, /Madara\.on\('focus:guard'/);
+  const handler = js.slice(js.indexOf("Madara.on('focus:guard'"), js.indexOf("Madara.on('focus:guard'") + 1600);
   assert.ok(handler.indexOf('moveKnotTo(to, { persist: false })') > 0 && handler.indexOf('await') < 0, 'the hop is a synchronous move in the handler, ahead of the engine tick');
   assert.match(js, /if \(body === 'idle' && guardGlow\) body = 'ready'/);
   assert.match(css, /#orb\[data-guard='active'\] \{ --knot-accent: #F2735E/); assert.match(css, /#orb\[data-guard='done'\] \{ --knot-accent: #5BC48C/);

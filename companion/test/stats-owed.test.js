@@ -12,7 +12,7 @@ const { createStats } = require('../src/stats');
 
 const DAY = 24 * 3600 * 1000;
 function rig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-owed-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-owed-'));
   const calls = [];
   const net = { up: true, status: 204 };
   let settings = { sendStats: true };

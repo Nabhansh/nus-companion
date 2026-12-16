@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '..');
 const storeFile = path.join(root, 'src', 'store.js');
 
 // A fresh store over a fake electron, with what it logs.
-function rig({ encrypt, decrypt, available = true, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-store-')) } = {}) {
+function rig({ encrypt, decrypt, available = true, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-store-')) } = {}) {
   const logs = [];
   const safeStorage = {
     isEncryptionAvailable: () => available,
@@ -155,6 +155,11 @@ test('legacy provider and key entries normalize to the single Groq setting', () 
   assert.equal(settings.provider, 'groq');
   assert.deepEqual(settings.apiKeys, { groq: 'gsk_current' });
   assert.deepEqual(Object.keys(settings.models), ['groq']);
+  assert.deepEqual(settings.models.groq, {
+    fast: 'qwen/qwen3.8-27b',
+    smart: 'qwen/qwen3.8-27b',
+  });
+  assert.deepEqual(onDisk(r.file).models, settings.models);
   assert.deepEqual(Object.keys(onDisk(r.file).apiKeys), ['groq']);
 });
 

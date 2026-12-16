@@ -1,7 +1,7 @@
 'use strict';
 // The first-run hello (Pranav, 2026-11-11): right after sign-in, before any card, the Knot opens
-// Notepad and types into it, live, so a new person sees Nūs act on their computer before they have
-// said a word. Then the Knot says "Hey, I'm Nūs. That was me. Wanna see what else I can do?" and
+// Notepad and types into it, live, so a new person sees Madara act on their computer before they have
+// said a word. Then the Knot says "Hey, I'm Madara. That was me. Wanna see what else I can do?" and
 // Show me starts the tour. Brought back from e586f8b (2026-11-07, never released), with these rules:
 // - It is the app's own scripted demo: no key of any kind, no model, and Hands may be switched off.
 // - It types ONLY into the Notepad window it opened, and only while that window is in front. The
@@ -18,8 +18,8 @@
 
 // The words typed into Notepad. A: GPT's version, the default Pranav pasted. B: his own.
 const STUNTS = {
-  A: (where) => "You didn't open this.\nI did.\n\nI'm Nūs!\n\nLook at the " + where.long + ' of your screen.',
-  B: (where) => 'Welcome to Nūs. Please look at the Knot at the ' + where.plain + ' to begin',
+  A: (where) => "You didn't open this.\nI did.\n\nI'm Madara!\n\nLook at the " + where.long + ' of your screen.',
+  B: (where) => 'Welcome to Madara. Please look at the Knot at the ' + where.plain + ' to begin',
 };
 const STUNT_PICK = 'A';
 const LINE_PAUSE_MS = 380;   // a beat after each line, so it reads as typed by someone

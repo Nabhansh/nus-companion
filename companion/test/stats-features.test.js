@@ -8,7 +8,7 @@ const path = require('path');
 const { createStats, FEATURES, OUTCOMES, STEPS } = require('../src/stats');
 
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-c-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-c-'));
   const calls = [];
   let settings = { sendStats: true };
   const responder = opts.responder || (() => ({ status: 204 }));

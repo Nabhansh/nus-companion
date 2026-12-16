@@ -16,7 +16,7 @@ const { createProbe } = require('../src/win/probe');
 
 const root = path.join(__dirname, '..', '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-const SWIFT = read('companion/src/mac/nus-hands/main.swift');
+const SWIFT = read('companion/src/mac/Madara-hands/main.swift');
 const PS1 = read('companion/src/reflex/hands.ps1');
 // The body of one Swift function, up to the next top-level func.
 function swiftFunc(name) {
@@ -84,11 +84,11 @@ test('the Swift helper keeps the Windows safety rules', () => {
   // Every tenth character: still the same app, and nobody typing. The helper's own carrier key (code 0)
   // is not the person once the first character has gone out; before it, every key counts.
   assert.match(text, /if typed % 10 == 0 \{\s*if frontPid\(\) != target \{ stopped = "focus"; break \}[\s\S]{0,120}if personActive\(own: typed > 0 \? \[0\] : \[\]\) != nil \{ stopped = "person"; break \}/);
-  // Keys only to the app Hands works in, never to Nus itself.
+  // Keys only to the app Hands works in, never to Madara itself.
   for (const f of ['opPress', 'opText']) assert.match(swiftFunc(f), /let t = ensureTarget\(req\)\s*if !t\.ok \{ return t\.out \}/);
   const target = swiftFunc('ensureTarget');
   assert.match(target, /if front != want \{\s*return \(false/, 'still not in front after one try: nothing typed');
-  assert.match(target, /front == selfPid \{ return \(false, \["ok": false, "error": "the keys would have gone to Nus itself"/);
+  assert.match(target, /front == selfPid \{ return \(false, \["ok": false, "error": "the keys would have gone to Madara itself"/);
   // Passwords: a click on one and typing into one are refused (subrole, and macOS secure input).
   assert.match(swiftFunc('opClick'), /if isSecure\(under\) \{ return \["ok": false, "refused": "password"\] \}/);
   assert.match(text, /if secureInputOn\(\) \|\| isSecure\(focusedElement\(\)\) \{ return \["ok": false, "refused": "password"/);
@@ -112,12 +112,12 @@ test('the helper builds on the macOS runner like whisper, and ships in the dmg',
   const step = wf.slice(wf.indexOf('- name: Build the Hands helper (Swift)'), wf.indexOf('- uses: actions/cache@v4\n        id: model-cache'));
   assert.match(step, /continue-on-error: true/, 'a failed compile does not cost the dmg');
   assert.match(step, /mkdir -p vendor\/hands-mac\n/, 'the folder exists whatever happens');
-  assert.match(step, /swiftc -O -swift-version 5 -target arm64-apple-macos12\.0 companion\/src\/mac\/nus-hands\/main\.swift -o vendor\/hands-mac\/nus-hands/);
-  assert.match(step, /codesign --force --sign - vendor\/hands-mac\/nus-hands/);
+  assert.match(step, /swiftc -O -swift-version 5 -target arm64-apple-macos12\.0 companion\/src\/mac\/Madara-hands\/main\.swift -o vendor\/hands-mac\/Madara-hands/);
+  assert.match(step, /codesign --force --sign - vendor\/hands-mac\/Madara-hands/);
   assert.ok(!/mouse\.click|keys\.text/.test(step), 'the smoke test sends no input on the runner');
   assert.match(wf, /node --test companion\/test\/mac-hands\.test\.js/);
   const cfg = read('electron-builder.companion.config.js');
-  assert.match(cfg, /\{ from: 'vendor\/hands-mac', to: 'hands', filter: \['nus-hands'\] \}/);
+  assert.match(cfg, /\{ from: 'vendor\/hands-mac', to: 'hands', filter: \['Madara-hands'\] \}/);
   assert.match(cfg, /'!companion\/src\/mac\/\*\*'/, 'the Swift source stays out of the asar');
 });
 
@@ -195,10 +195,10 @@ test('the sidecar runner starts a native helper directly, on a Mac too', async (
     return child;
   };
   const logs = [];
-  const p = createProbe({ exe: '/data/hands-bin/x/nus-hands', platform: 'darwin', spawn, log: (m) => logs.push(m) });
+  const p = createProbe({ exe: '/data/hands-bin/x/Madara-hands', platform: 'darwin', spawn, log: (m) => logs.push(m) });
   p.start();
   await new Promise((r) => setTimeout(r, 20));
-  assert.equal(spawned[0].cmd, '/data/hands-bin/x/nus-hands'); assert.deepEqual(spawned[0].args, []);
+  assert.equal(spawned[0].cmd, '/data/hands-bin/x/Madara-hands'); assert.deepEqual(spawned[0].args, []);
   assert.equal(p.available, true); assert.equal(p.status().trusted, true);
   assert.match(logs.join('\n'), /helper v1, Accessibility on/);
   p.stop();
@@ -209,16 +209,16 @@ test('the sidecar runner starts a native helper directly, on a Mac too', async (
 });
 
 test('the helper is found in the app or the checkout, and runs from a copy in the data folder', () => {
-  const files = new Map([[path.join('/R', 'hands', 'nus-hands'), { size: 100, mtimeMs: 5 }]]);
+  const files = new Map([[path.join('/R', 'hands', 'Madara-hands'), { size: 100, mtimeMs: 5 }]]);
   const fakeFs = {
     existsSync: (p) => files.has(p), statSync: (p) => files.get(p), mkdirSync() {},
     copyFileSync: (a, b) => files.set(b, files.get(a)), chmodSync() {}, renameSync: (a, b) => { files.set(b, files.get(a)); files.delete(a); },
   };
   const bin = Mac.helperPath({ resourcesPath: '/R', appRoot: '/src', fsImpl: fakeFs });
-  assert.equal(bin, path.join('/R', 'hands', 'nus-hands'));
+  assert.equal(bin, path.join('/R', 'hands', 'Madara-hands'));
   assert.equal(Mac.helperPath({ resourcesPath: '/none', appRoot: '/src', fsImpl: fakeFs }), null, 'a build whose compile failed has no helper');
   const run = Mac.runnableHelper(bin, '/U', { platform: 'darwin', fsImpl: fakeFs });
-  assert.ok(run.startsWith(path.join('/U', 'hands-bin')) && run.endsWith('nus-hands'));
+  assert.ok(run.startsWith(path.join('/U', 'hands-bin')) && run.endsWith('Madara-hands'));
   assert.equal(Mac.runnableHelper(bin, '/U', { platform: 'darwin', fsImpl: fakeFs }), run, 'copied once');
   assert.equal(Mac.runnableHelper(bin, '/U', { platform: 'win32', fsImpl: fakeFs }), bin);
 });
@@ -424,8 +424,8 @@ test('Accessibility: asked only when Hands is turned on, with a plain card that 
   assert.equal(Mac.accessState({ setting: true, helper: true, trusted: true }), 'ready');
   const card = Mac.accessCard('needs-access');
   assert.equal(card.actions[0].id, 'hands-access-open');
-  assert.match(card.hint, /System Settings, Privacy & Security, Accessibility, switch on Nus Companion/);
-  assert.match(card.hint, /quit Nūs .* open it again/);
+  assert.match(card.hint, /System Settings, Privacy & Security, Accessibility, switch on Madara Companion/);
+  assert.match(card.hint, /quit Madara .* open it again/);
   assert.match(card.hint, /switch it off and on again/, 'an ad-hoc build is a new app to macOS each time');
   assert.equal(Mac.accessCard('ready'), null); assert.equal(Mac.accessCard('off'), null);
   assert.match(Mac.accessCard('no-helper').text, /not in this Mac build/);
@@ -486,7 +486,7 @@ test('quick commands on a Mac: a Windows chord becomes what a Mac does for it', 
   assert.deepEqual(Mac.reflexChord(CHORDS.mute[0]), { op: 'keys.media', params: { key: 'mute' } });
   assert.deepEqual(Mac.reflexChord(CHORDS.play_pause[0]), { op: 'keys.media', params: { key: 'play' } });
   // Every chord the executor knows has a Mac answer the helper takes.
-  const swift = read('companion/src/mac/nus-hands/main.swift');
+  const swift = read('companion/src/mac/Madara-hands/main.swift');
   for (const [name, list] of Object.entries(CHORDS)) for (const c of list) { const to = Mac.reflexChord(c, safari); assert.ok(Mac.MAC_OPS.has(to.op), name); assert.ok(swift.includes('case "' + to.op + '"'), name + ' -> ' + to.op); }
 });
 
@@ -530,7 +530,7 @@ test('quick commands on a Mac: no Accessibility shows the card once and presses 
   let cards = 0;
   // As the real sidecar does it: an answer with an error is a rejected promise carrying the helper's words
   // (found on a real Mac 2026-12-02: the card never showed and "type hello" went to the guide).
-  const swiftWords = /"error": "(Accessibility is off[^"]*)"/.exec(read('companion/src/mac/nus-hands/main.swift'))[1];
+  const swiftWords = /"error": "(Accessibility is off[^"]*)"/.exec(read('companion/src/mac/Madara-hands/main.swift'))[1];
   const off = { request: async (op) => { if (op === 'fg') return { ok: true, pid: 77, bundleId: 'com.apple.Safari' }; throw new Error(swiftWords); } };
   const h = Mac.createReflexHands({ hands: off, selfPid: 9, onNoAccess: () => { cards++; } });
   const r1 = await h.request('keys.text', { text: 'hello' }, 1000);
@@ -545,7 +545,7 @@ test('quick commands on a Mac: no Accessibility shows the card once and presses 
   // The talk key was only just let go: the first "you were using the keyboard" is tried again once.
   let n = 0; const waits = [];
   const held = { request: async (op) => { if (op === 'fg') return { ok: true, pid: 77 }; n++; if (n === 1) throw new Error('you were using the keyboard (key 59), so I did not type'); return n === 2 ? { ok: false, stopped: 'person' } : { ok: true, chars: 5 }; } };
-  assert.match(read('companion/src/mac/nus-hands/main.swift'), /you were using the \\\(who\), so I did not type/);
+  assert.match(read('companion/src/mac/Madara-hands/main.swift'), /you were using the \\\(who\), so I did not type/);
   const h2 = Mac.createReflexHands({ hands: held, selfPid: 9, sleep: async (ms) => { waits.push(ms); } });
   assert.equal((await h2.request('keys.text', { text: 'hello' }, 1000)).ok, true);
   assert.deepEqual(waits, [250, 250]);
@@ -553,9 +553,9 @@ test('quick commands on a Mac: no Accessibility shows the card once and presses 
   const stuck = Mac.createReflexHands({ hands: { request: async (op) => { if (op === 'fg') return { ok: true, pid: 77 }; throw new Error('you were using the keyboard (key 59), so I did not press anything'); } }, selfPid: 9, sleep: async () => {} });
   assert.equal((await stuck.request('keys.chord', { keys: [0x11, 0x57] }, 1000)).stopped, 'person');
   // Any other refusal from the helper is "not done", never a thrown error that sends the words to the guide.
-  const other = Mac.createReflexHands({ hands: { request: async (op) => { if (op === 'fg') return { ok: true, pid: 77 }; throw new Error('the keys would have gone to Nus itself'); } }, selfPid: 9 });
+  const other = Mac.createReflexHands({ hands: { request: async (op) => { if (op === 'fg') return { ok: true, pid: 77 }; throw new Error('the keys would have gone to Madara itself'); } }, selfPid: 9 });
   const r3 = await other.request('keys.text', { text: 'x' }, 1000);
-  assert.equal(r3.ok, false); assert.match(r3.error, /Nus itself/);
+  assert.equal(r3.ok, false); assert.match(r3.error, /Madara itself/);
   // The volume keys go to the system, never to an app's pid.
   const seen = [];
   const h3 = Mac.createReflexHands({ hands: { request: async (op, p) => { seen.push([op, p]); return op === 'fg' ? { ok: true, pid: 77 } : { ok: true }; } }, selfPid: 9 });
@@ -605,7 +605,7 @@ test('an app is brought forward by its own name only, and a long text is one pas
   assert.deepEqual(sent.pop(), ['win.activate', { name: 'Notes', exact: true }]);
   await hands.request('win.activate', { pid: 12 }, 1000);
   assert.deepEqual(sent.pop(), ['win.activate', { pid: 12 }], 'by pid there is no name to match');
-  const swift = read('companion/src/mac/nus-hands/main.swift');
+  const swift = read('companion/src/mac/Madara-hands/main.swift');
   assert.match(swift, /if names\.contains\(w\) \{ return a \}\s*\}\s*if exact \{ return nil \}/, 'GoodNotes is not Notes');
   assert.match(swift, /runningApp\(named: str\(req\["name"\]\), except: except, exact: bool\(req\["exact"\]\)\)/);
   assert.match(swift, /let LONG_TEXT = 300/);

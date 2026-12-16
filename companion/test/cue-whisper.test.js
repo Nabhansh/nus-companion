@@ -44,7 +44,7 @@ function mixed(pcm, at) {
 }
 
 test('whisper hears the same words with the press pop over the start of the turn', { skip: !have && 'no vendored whisper here' }, () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-cue-whisper-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-cue-whisper-'));
   const pcm = pcmOf(fixture);
   const clean = path.join(dir, 'clean.wav');
   fs.writeFileSync(clean, pcmToWav(pcm, 16000, 1));

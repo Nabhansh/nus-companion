@@ -15,7 +15,7 @@ const typed = { intent: 'type_text', appKey: null, appName: null, url: null, tex
 const snap = { intent: 'snap_left', appKey: null, appName: null, url: null, text: null, label: 'snap_left' };
 
 function rig() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-routines-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-routines-'));
   const file = path.join(dir, 'routines.json');
   return { file, json: () => JSON.parse(fs.readFileSync(file, 'utf8')), done: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
@@ -168,7 +168,7 @@ test('decline then declined: once each, capped, and saves keep it', () => {
 test('autoSteps keeps opening and searching, the reviewed note and the list; never a paste or a window move', () => {
   const search = { intent: 'web_search', label: 'x' };
   const note = { intent: 'write_fresh', text: 'Good morning.', label: 'note' };
-  const mine = { intent: 'show_list', where: 'nus', label: 'Show my list' };
+  const mine = { intent: 'show_list', where: 'Madara', label: 'Show my list' };
   assert.deepEqual(R.autoSteps({ steps: [excel, typed, gmail, snap, search, note, mine, null] }), [excel, gmail, search, note, mine]);
   assert.deepEqual(R.autoSteps({ steps: [typed, snap] }), []);
   assert.deepEqual(R.autoSteps(null), []);

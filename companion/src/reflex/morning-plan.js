@@ -45,7 +45,7 @@ const WORDS = {
   removeStep: 'Remove step',
   listWhere: 'I can put your list in the fresh Notepad document. Use that?',
   useNotepad: 'Use Notepad',
-  listInNus: 'Show list in Nūs',
+  listInMadara: 'Show list in Madara',
   removeList: 'Remove list',
   padFirst: 'Notepad has to open before the writing.',
   noLine: 'There is no line to change.',
@@ -370,7 +370,7 @@ function readList(t, ctx) {
   const pm = /^(?:in|into|on)\s+(?:a |an |the |my )?(?:(?:new|fresh|blank)\s+)?(.+)$/i.exec(rest);
   if (!pm) return null;
   place = pm[1].trim();
-  if (/^(?:n[uū]s|the app|app|the card|card|here)$/i.test(place)) { spec.where = 'nus'; spec.whereChosen = true; return [spec]; }
+  if (/^(?:n[uū]s|the app|app|the card|card|here)$/i.test(place)) { spec.where = 'Madara'; spec.whereChosen = true; return [spec]; }
   if (/^(?:notepad|note pad|notepad document|document|doc|note)$/i.test(place)) { spec.needNotepad = true; return [spec]; }
   const a = resolveApp(place, ctx.apps);
   if (a && a.app && isPadName(a.app.name)) { spec.needNotepad = true; return [spec]; }
@@ -570,7 +570,7 @@ function labelFor(r) {
 function settle(rows) {
   let padSeen = false;
   for (const r of rows) {
-    if (r.kind === 'list') r.where = r.whereChosen || (padSeen ? 'notepad' : 'nus');
+    if (r.kind === 'list') r.where = r.whereChosen || (padSeen ? 'notepad' : 'Madara');
     r.label = labelFor(r);
     if (r.kind === 'write' || isPadRow(r)) padSeen = true;
   }
@@ -641,7 +641,7 @@ function questionOf(r) {
     return { rowId: r.id, text: r.ask || 'What is \'' + r.said + '\'?', actions: [{ id: 'remove', label: WORDS.removeStep }] };
   }
   if (r.kind === 'write' && r.unclosed) return { rowId: r.id, text: WORDS.lineCheck, actions: [{ id: 'keep', label: WORDS.useLine }, { id: 'remove', label: WORDS.removeLine }] };
-  if (r.kind === 'list' && r.askWhere) return { rowId: r.id, text: WORDS.listWhere, actions: [{ id: 'notepad', label: WORDS.useNotepad }, { id: 'nus', label: WORDS.listInNus }, { id: 'remove', label: WORDS.removeList }] };
+  if (r.kind === 'list' && r.askWhere) return { rowId: r.id, text: WORDS.listWhere, actions: [{ id: 'notepad', label: WORDS.useNotepad }, { id: 'Madara', label: WORDS.listInMadara }, { id: 'remove', label: WORDS.removeList }] };
   return null;
 }
 
@@ -674,8 +674,8 @@ function answer(plan, rowId, reply, opts) {
   const q = questionOf(r);
   const plain = said.replace(/[‘’]/g, '\'');
   // "No" to "I can put your list in the fresh Notepad document. Use that?" is
-  // no to Notepad, not to the list they asked for: it shows in Nus instead.
-  if (q && r.kind === 'list' && r.askWhere && /^(?:no|nope|nah|no\s+thanks|no\s+thank\s+you)[\s.!]*$/i.test(plain)) id = 'nus';
+  // no to Notepad, not to the list they asked for: it shows in Madara instead.
+  if (q && r.kind === 'list' && r.askWhere && /^(?:no|nope|nah|no\s+thanks|no\s+thank\s+you)[\s.!]*$/i.test(plain)) id = 'Madara';
   else if (q && SAID_NO.test(plain)) id = 'remove';
   else if (q && SAID_YES.test(plain)) {
     // Yes is the first button that is not the remove. A question with no such
@@ -699,7 +699,7 @@ function answer(plan, rowId, reply, opts) {
     }
   } else if (r.kind === 'list') {
     delete r.askWhere;
-    if (id === 'nus') r.whereChosen = 'nus';
+    if (id === 'Madara') r.whereChosen = 'Madara';
     else if (id === 'notepad') {
       r.whereChosen = 'notepad';
       // The list goes into the document: after Notepad opens and after any
@@ -899,7 +899,7 @@ function replaceRow(rows, i, wanted, apps, done, ask) {
   }
   rows[i] = Object.assign({ id: rows[i].id }, got[0]);
   const next = rows;
-  return done(next, 'Step ' + (i + 1) + ' is now: ' + labelFor(Object.assign({}, got[0], { where: 'nus' })) + '.');
+  return done(next, 'Step ' + (i + 1) + ' is now: ' + labelFor(Object.assign({}, got[0], { where: 'Madara' })) + '.');
 }
 
 // ---- reading a plan --------------------------------------------------------------------

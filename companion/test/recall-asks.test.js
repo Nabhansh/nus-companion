@@ -80,7 +80,7 @@ Open Instagram and screenshot the cards, because everything waits on them.
 `;
 
 function briefVault(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-brief-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-brief-'));
   fs.mkdirSync(path.join(dir, 'logs'));
   for (const [n, t] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'logs', n), t);
   return dir;

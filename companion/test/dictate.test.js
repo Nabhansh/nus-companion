@@ -102,7 +102,7 @@ test('an app that says nothing still gets dictation; a browser is asked once mor
   assert.equal(Dictate.focusTakesText(null).text, 'unknown', 'the probe did not answer in time');
   assert.equal(Dictate.focusTakesText({ ours: true }).text, 'ours');
   assert.deepEqual(['yes', 'unknown', 'no', 'ours'].map((t) => Dictate.gateOpens({ text: t }, false)), [true, true, false, false]);
-  assert.equal(Dictate.gateOpens({ text: 'ours' }, true), true, 'the tour card is a Nūs window in front: its practice line still works');
+  assert.equal(Dictate.gateOpens({ text: 'ours' }, true), true, 'the tour card is a Madara window in front: its practice line still works');
 });
 
 test('index.js asks before anything wakes: no mic, no Knot and no hint until the focus takes text', () => {
@@ -154,10 +154,10 @@ test('the words: tidied, nothing when there are none, a space when they follow t
   assert.equal(Dictate.textToPaste('Second line.', t, { hwnd: 42, at: now - Dictate.JOIN_MS - 1 }, now), 'Second line.', 'a while later starts clean');
 });
 
-test('the window the words go to: the front one, or the one behind Nūs', () => {
+test('the window the words go to: the front one, or the one behind Madara', () => {
   const self = 100;
   assert.deepEqual(Dictate.pickTarget({ hwnd: 5, pid: 9, process: 'notepad' }, { hwnd: 6, pid: 8 }, self), { hwnd: 5, process: 'notepad', title: '', behindSelf: false });
-  assert.equal(Dictate.pickTarget({ hwnd: 5, pid: self }, { hwnd: 6, pid: 8, process: 'firefox' }, self).hwnd, 6, 'a Nūs card in front: the window behind it');
+  assert.equal(Dictate.pickTarget({ hwnd: 5, pid: self }, { hwnd: 6, pid: 8, process: 'firefox' }, self).hwnd, 6, 'a Madara card in front: the window behind it');
   assert.equal(Dictate.pickTarget({ hwnd: 5, pid: self }, null, self), null);
   assert.equal(Dictate.pickTarget(null, null, self), null);
 });
@@ -166,7 +166,7 @@ test('how a dictation ended, in the stats words', () => {
   assert.equal(Dictate.outcomeOf({ text: 'Hi.', paste: { ok: true, how: 'paste' } }), 'ok');
   assert.equal(Dictate.outcomeOf({ text: 'Hi.', paste: { ok: true, how: 'sendkeys' } }), 'ok');
   assert.equal(Dictate.outcomeOf({ text: 'Hi.', paste: { ok: true, how: 'none' } }), 'failed', 'a multi-line paste that could not be confirmed did not go in');
-  assert.equal(Dictate.outcomeOf({ text: 'Hi.', paste: { ok: false, error: 'the keys would have gone to Nus itself' } }), 'failed');
+  assert.equal(Dictate.outcomeOf({ text: 'Hi.', paste: { ok: false, error: 'the keys would have gone to Madara itself' } }), 'failed');
   assert.equal(Dictate.outcomeOf({ text: '', paste: null }), 'failed');
   assert.equal(Dictate.outcomeOf({ cancelled: true }), 'cancelled');
 });
@@ -191,7 +191,7 @@ test('word error rate: punctuation, case and hyphens are not errors; substitutio
 });
 
 function statsRig() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-dict-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-dict-'));
   const calls = [];
   let settings = { sendStats: true };
   const stats = createStats({ userData: dir, settings: { get: () => settings, set: (p) => { settings = { ...settings, ...p }; } }, appVersion: '0.1.37', platform: 'win32', packaged: true, env: {},
@@ -240,9 +240,9 @@ test('the probe watches the Win keys only when dictation is on; off, it asks for
   assert.match(src, /hasOwnProperty\.call\(patch, 'dictation'\)\) \{ applyProbeBase\(\);/, 'the switch takes effect at once');
 });
 
-test('the test switches: NUS_DICTATION overrides, and a fake mic exists only in a dev run', () => {
-  assert.match(dictBlock, /process\.env\.NUS_DICTATION === '1' \|\| process\.env\.NUS_DICTATION === '0'/);
-  assert.match(dictBlock, /if \(app\.isPackaged \|\| !process\.env\.NUS_DICTATE_FAKE_WAV\) return null;/, 'a packaged build always listens to the mic');
+test('the test switches: Madara_DICTATION overrides, and a fake mic exists only in a dev run', () => {
+  assert.match(dictBlock, /process\.env\.Madara_DICTATION === '1' \|\| process\.env\.Madara_DICTATION === '0'/);
+  assert.match(dictBlock, /if \(app\.isPackaged \|\| !process\.env\.Madara_DICTATE_FAKE_WAV\) return null;/, 'a packaged build always listens to the mic');
 });
 
 test('a tap, a cancel and silence type nothing; the words go to the window from key-down', () => {
@@ -268,10 +268,10 @@ test('the tour card: once, after the talk key card, on its step number, practice
   assert.equal(c.of, Tour.OF);
   assert.equal(c.kind, 'dictate');
   assert.deepEqual(c.keys, ['Ctrl', 'Win']);
-  assert.match(c.body, /like Notepad or a search box/, 'no hello ran (Quick tour, or the hello was off): no claim that Nūs opened Notepad');
+  assert.match(c.body, /like Notepad or a search box/, 'no hello ran (Quick tour, or the hello was off): no claim that Madara opened Notepad');
   assert.match(Tour.dictateCard({ caps: { helloTyped: true } }).body, /the Notepad I opened/);
   assert.match(Tour.dictateCard({ caps: { helloTyped: false } }).body, /like Notepad or a search box/);
-  assert.match(c.chip, /This is my first note with Nūs\./);
+  assert.match(c.chip, /This is my first note with Madara\./);
   assert.ok(Tour.stuck(c.actions), 'Continue waits for a try, and lights by itself after UNSTICK_MS like every card');
   assert.ok(Tour.cachedLines().includes(c.spoken), 'its line is made ahead, like every tour line');
   assert.ok(Tour.cachedLines().includes(Tour.DICTATE_DONE_LINE));

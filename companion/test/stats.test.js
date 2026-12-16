@@ -11,7 +11,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 // A stats instance on a throwaway folder with a recording fetch. `packaged`
 // defaults to true so the default case is the one a real install sees.
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-'));
   const calls = [];
   let settings = { sendStats: true, ...(opts.settings || {}) };
   const responder = opts.responder || (() => ({ status: 204 }));
@@ -60,8 +60,8 @@ test('disabled in settings: no fetch at all', async () => {
   fs.rmSync(r.dir, { recursive: true, force: true });
 });
 
-test('NUS_STATS=0 wins over the switch; unpackaged needs NUS_STATS=1', async () => {
-  const off = rig({ env: { NUS_STATS: '0' } });
+test('Madara_STATS=0 wins over the switch; unpackaged needs Madara_STATS=1', async () => {
+  const off = rig({ env: { Madara_STATS: '0' } });
   await off.stats.boot(); await off.stats.ask('text');
   assert.equal(off.calls.length, 0);
   fs.rmSync(off.dir, { recursive: true, force: true });
@@ -69,7 +69,7 @@ test('NUS_STATS=0 wins over the switch; unpackaged needs NUS_STATS=1', async () 
   await dev.stats.boot(); await dev.stats.ask('text');
   assert.equal(dev.calls.length, 0);
   fs.rmSync(dev.dir, { recursive: true, force: true });
-  const devOn = rig({ packaged: false, env: { NUS_STATS: '1' } });
+  const devOn = rig({ packaged: false, env: { Madara_STATS: '1' } });
   await devOn.stats.boot();
   assert.deepEqual(devOn.names(), ['install', 'app_open']);
   fs.rmSync(devOn.dir, { recursive: true, force: true });
@@ -176,7 +176,7 @@ test('the Companion build wires stats through the host and keeps the words out',
   assert.equal((statsSource.match(/https:\/\//g) || []).length, 1, 'one URL: the track function');
   assert.match(read('companion/src/store.js'), /sendStats: true/);
   const html = read('companion/home/index.html');
-  assert.match(html, /Nūs sends anonymous usage stats \(which features get used, never your coursework or what you type\)\. Turn off in Settings\./);
+  assert.match(html, /Madara sends anonymous usage stats \(which features get used, never your coursework or what you type\)\. Turn off in Settings\./);
   for (const s of ['instagram', 'friend', 'reddit', 'x', 'youtube', 'search', 'other', 'skipped']) assert.ok(html.includes('data-source="' + s + '"'), s);
   assert.match(html, /id="send-stats"/);
   assert.match(read('companion/home/preload.js'), /statsSource/);
@@ -188,7 +188,7 @@ test('the Companion build wires stats through the host and keeps the words out',
 // A rig whose timers are captured, so a test can run the minute sampler and
 // the day check by hand.
 function clockRig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-'));
   const calls = [];
   let settings = { sendStats: true };
   const fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return { status: 204 }; };
@@ -249,14 +249,14 @@ test('the founder flag marks every event dev: true, by env or by file, and is of
   assert.deepEqual(plain.calls[0].body.props, {});
   fs.rmSync(plain.dir, { recursive: true, force: true });
 
-  const byEnv = clockRig({ env: { NUS_STATS_DEV: '1' } });
+  const byEnv = clockRig({ env: { Madara_STATS_DEV: '1' } });
   await byEnv.stats.ask('voice');
   assert.equal(byEnv.stats.dev(), true);
   assert.deepEqual(byEnv.calls[0].body.props, { mode: 'voice', outcome: 'ok', dev: true });
   assert.equal(byEnv.stats.status().dev, true);
   fs.rmSync(byEnv.dir, { recursive: true, force: true });
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-'));
   fs.writeFileSync(path.join(dir, 'dev-install.txt'), 'pranav laptop\n');
   const calls = [];
   const byFile = createStats({ userData: dir, settings: { get: () => ({ sendStats: true }), set() {} }, appVersion: '0.1.7',

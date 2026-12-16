@@ -15,7 +15,7 @@
 //   watcher                    -> ScreenWatcher: waitForChange(ms, baseline, isStale)
 //   fingerprint(cap)           -> the gray print of a capture, the watcher's baseline
 //   retract()                  -> bring the thread home
-//   memoryBlock()              -> what Nūs knows about the person, for the prompt
+//   memoryBlock()              -> what Madara knows about the person, for the prompt
 //   ledger, log, now, sleep
 //   system                     -> the instructions, when not the Windows ones (the Mac's, prompt.js systemFor)
 //

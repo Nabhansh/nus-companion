@@ -13,7 +13,7 @@ const DAY = 86400000;
 const at = (m, d, h = 9, min = 0) => new Date(2026, m - 1, d, h, min, 0).getTime();
 
 function rig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-diary-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-diary-'));
   const file = path.join(dir, 'diary.jsonl');
   const clock = { t: opts.t || at(11, 25, 9) }; // Wed 25 Nov 2026
   const on = { v: true };
@@ -28,7 +28,7 @@ test('askText: plain words kept, sensitive and typed words not', () => {
   assert.deepEqual(askText('my password is hunter2'), { text: '', private: true });
   assert.deepEqual(askText('remember my card 4111 1111 1111 1111'), { text: '', private: true });
   assert.deepEqual(askText('my ssn is 123-45-6789'), { text: '', private: true });
-  for (const t of ['type hello world', 'write dear professor', 'please type my address', 'can you write the intro for me', 'hey nus, dictate this', 'OK so enter 42']) {
+  for (const t of ['type hello world', 'write dear professor', 'please type my address', 'can you write the intro for me', 'hey Madara, dictate this', 'OK so enter 42']) {
     assert.deepEqual(askText(t), { text: '', typed: true }, t);
   }
   // "write" mid-sentence is not typing.
@@ -393,10 +393,10 @@ test('askText: typing that comes after other words keeps only the words before i
     'Open Word then enter my student number 20417': 'Open Word',
     'Open Word. Type my name is Maya': 'Open Word',
     'go to the search box and, um, dictate pizza near me': 'go to the search box',
-    'hey nus, open notepad and could you type see you at 5': 'hey nus, open notepad',
+    'hey Madara, open notepad and could you type see you at 5': 'hey Madara, open notepad',
     // Nothing safe comes before the typing, so no words are kept.
     'type hello world and open notepad': '',
-    'hey nus. dictate this for me': '',
+    'hey Madara. dictate this for me': '',
     'ok, then write I will be late': '',
   };
   for (const [said, text] of Object.entries(kept)) assert.deepEqual(askText(said), { text, typed: true }, said);
@@ -489,7 +489,7 @@ test('askText: a question is one ask all the way through, typing words or not', 
   assert.deepEqual(askText('What is this? Type my address is 12 Main Street'), { text: 'What is this', typed: true });
 });
 
-test('typedFor: when Nus typed for an ask whose words did not say so, none of its words are kept', () => {
+test('typedFor: when Madara typed for an ask whose words did not say so, none of its words are kept', () => {
   const { d, make, raw, clock, done } = rig({ t: at(11, 24, 10) });
   d.note({ kind: 'ask', text: 'open canvas' });
   clock.t += 5000;

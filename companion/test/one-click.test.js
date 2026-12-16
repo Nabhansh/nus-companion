@@ -11,7 +11,7 @@ const { createOneClick, download, INSTALLER_ARGS } = require('../src/one-click')
 
 function bytes(n, fill = 7) { return Buffer.alloc(n, fill); }
 function sha(b) { return crypto.createHash('sha512').update(b).digest('base64'); }
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-oneclick-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-oneclick-')); }
 function respond(buf, status = 200) { return async () => new Response(buf, { status }); }
 
 function rig({ payload = bytes(4096), size, hash, fetchImpl, canRun = true, spawnError = null, update = true } = {}) {

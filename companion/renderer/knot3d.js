@@ -1,4 +1,4 @@
-// The Nūs Knot, rendered for real: a 3D glass trefoil that tumbles slowly and
+// The Madara Knot, rendered for real: a 3D glass trefoil that tumbles slowly and
 // carries a band of light around its own curve. Vanilla canvas 2D, no
 // libraries, CSP-safe.
 //
@@ -801,5 +801,5 @@
     };
   }
 
-  window.NusKnot3D = { mount, material: { sprites, drawTube, drawBright, drawLight, lightSide, parseColor, LEVELS, OFFS } };
+  window.MadaraKnot3D = { mount, material: { sprites, drawTube, drawBright, drawLight, lightSide, parseColor, LEVELS, OFFS } };
 })();

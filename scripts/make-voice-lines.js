@@ -29,7 +29,7 @@ const CHECK = process.argv.includes('--check');
 function wantedLines() { return [...new Set(LINES.concat(Tour.cachedLines()))].filter(Boolean); }
 
 async function main() {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-voice-lines-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-voice-lines-'));
   const voice = createVoice({ userData: scratch, settings: { get: () => ({}) }, log: () => {} });
   const st = voice.status();
   const v = voice.VOICES[st.voice];

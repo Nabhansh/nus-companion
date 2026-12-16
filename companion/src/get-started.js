@@ -22,7 +22,7 @@ function plainKeyError(provider, raw) {
   const net = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|fetch failed|network|getaddrinfo|socket hang up/i;
   if (provider === 'groq') {
     if (/no key/i.test(text)) return 'Paste a key from the Groq console here.';
-    if (net.test(text)) return 'Nūs could not reach Groq. Check your internet, then paste the key again.';
+    if (net.test(text)) return 'Madara could not reach Groq. Check your internet, then paste the key again.';
     if (/\b400\b|invalid api key|INVALID_ARGUMENT/i.test(text)) return 'Groq did not accept this key. Copy it again from the Groq console; it starts with gsk_.';
     if (/expired/i.test(text)) return 'This key has expired. Make a new one in the Groq console and paste it here.';
     if (/RESOURCE_EXHAUSTED|quota|rate limit|\b429\b/i.test(text)) return 'This key is out of free asks for now. Try again in a minute, or tomorrow.';

@@ -1,9 +1,9 @@
 'use strict';
 // Hands on a Mac (the beta, 2026-11-17): what the Windows build gets from hands.ps1 and the probe,
-// the Mac gets from one small Swift helper (companion/src/mac/nus-hands/main.swift), plus the parts
+// the Mac gets from one small Swift helper (companion/src/mac/Madara-hands/main.swift), plus the parts
 // that are plain Node here: the app list, launching, file search, and the Accessibility card.
 //
-// Slice 1 and 2 of ventures/nus/conditor/mac-beta/HANDS-ON-MAC-ESTIMATE.md: Hands clicks by the
+// Slice 1 and 2 of ventures/Madara/conditor/mac-beta/HANDS-ON-MAC-ESTIMATE.md: Hands clicks by the
 // screenshot's x and y (no control list yet; that is slice 3), opens apps and sites, and types.
 //
 // Coordinates. The agent works in the screenshot's pixels on the display's origin (what
@@ -16,11 +16,11 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const HELPER = 'nus-hands';
+const HELPER = 'Madara-hands';
 // System Settings > Privacy & Security > Accessibility.
 const ACCESS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility';
 
-// The helper in the app (Resources/hands/nus-hands) or, from a source checkout, vendor/hands-mac.
+// The helper in the app (Resources/hands/Madara-hands) or, from a source checkout, vendor/hands-mac.
 function helperPath({ resourcesPath, appRoot, fsImpl = fs } = {}) {
   const candidates = [];
   if (resourcesPath) candidates.push(path.join(resourcesPath, 'hands', HELPER));
@@ -32,7 +32,7 @@ function helperPath({ resourcesPath, appRoot, fsImpl = fs } = {}) {
 // A downloaded app's files carry the quarantine flag, and macOS may refuse to start a flagged,
 // unnotarized helper even after the person allowed the app. As with whisper (src/whisper-server.js
 // runnableCopy), the helper runs from a copy in the app's own data folder, which carries no flag.
-// macOS still counts it as Nus Companion's (it is started by the app), for Accessibility too.
+// macOS still counts it as Madara Companion's (it is started by the app), for Accessibility too.
 function runnableHelper(bin, userData, { platform = process.platform, fsImpl = fs, log = () => {} } = {}) {
   if (platform !== 'darwin' || !bin || !userData) return bin;
   try {
@@ -235,7 +235,7 @@ function createMacFileSearch({ homedir, fsImpl = fs, kinds, folders, clean }) {
 
 // -------- the Accessibility permission --------
 // off: the Settings switch is off. no-helper: this build has no helper (its compile failed on the
-// runner). needs-access: the switch is on but macOS has not given Nus Companion Accessibility.
+// runner). needs-access: the switch is on but macOS has not given Madara Companion Accessibility.
 // ready: Hands works.
 function accessState({ setting, helper, trusted }) {
   if (!setting) return 'off';
@@ -247,7 +247,7 @@ function accessState({ setting, helper, trusted }) {
 // earlier copy no longer counts: the card says to flip it off and on.
 const ACCESS_LINES = {
   title: 'Hands needs one more permission on a Mac',
-  hint: 'In System Settings, Privacy & Security, Accessibility, switch on Nus Companion. Then quit Nūs from its menu bar icon and open it again. If it is already on from an earlier copy, switch it off and on again.',
+  hint: 'In System Settings, Privacy & Security, Accessibility, switch on Madara Companion. Then quit Madara from its menu bar icon and open it again. If it is already on from an earlier copy, switch it off and on again.',
   noHelper: 'Hands is not in this Mac build yet.',
   ready: 'Hands is on. Ask me to do something in an app, like "open TextEdit and write my to-do list". Press Esc to stop me.',
   keysTitle: 'Typing and pressing keys for you needs one more permission on a Mac',
@@ -297,7 +297,7 @@ function createReflexProbe({ hands, apps, selfPid = -1 }) {
   };
 }
 // What the reflex executor calls `hands` (keys). Every key goes to the app the person is in, named
-// by its pid, so a command typed into the Knot lands in that app and never in Nus itself.
+// by its pid, so a command typed into the Knot lands in that app and never in Madara itself.
 // onNoAccess: macOS has not given Accessibility, so nothing was pressed (the host shows the card).
 // A spoken command can fire while the talk key is still held or only just let go, and the helper
 // presses nothing while the person holds a key. So "you were using the keyboard" is waited out:

@@ -30,7 +30,7 @@ test('docked, the Knot rides the right end of a pill at the top centre and never
   assert.match(r, /if \(islandOn && !opts\.dock\) \{ dockKnot\(opts\); return; \}/, 'every placement docks while it is on');
   assert.match(r, /if \(islandOn\) \{ dockKnot\(\); done\(\); return false; \}/, 'no skating while docked');
   assert.match(r, /if \(!knotPos \|\| islandOn\) return null;/, 'no stepping aside while docked');
-  assert.match(r, /opts\.persist && !opts\.dock && nus\.knotPosSet/, 'the dock never overwrites the saved free spot');
+  assert.match(r, /opts\.persist && !opts\.dock && Madara\.knotPosSet/, 'the dock never overwrites the saved free spot');
   assert.match(r, /const scale = islandOn \? ISLAND\.scale : \(KNOT_SCALES\[size\] \|\| 1\);/, 'drawn small in the pill');
   const css = read('companion/renderer/styles.css');
   assert.match(css, /#island \{\s*position: fixed; top: 8px;/);
@@ -47,7 +47,7 @@ test('words go into the pill, cards drop below it, and the pill is masked out of
   assert.match(r, /el\.style\.top = \(b\.bottom \+ ISLAND\.drop\) \+ 'px';/);
   assert.match(r, /el\.style\.left = Math\.max\(8, Math\.round\(\(W - bw\) \/ 2\)\) \+ 'px';/, 'the card sits on the screen\'s centre line, under the pill');
   assert.match(r, /function reportHintRect\(\) \{\s*if \(islandOn\) \{ reportIslandRect\(\); return; \}/, 'the pill reports through the hint mask slot');
-  assert.match(r, /nus\.assignmentPainted\(\{ hint: rect \}\)/);
+  assert.match(r, /Madara\.assignmentPainted\(\{ hint: rect \}\)/);
   assert.doesNotMatch(r, /island[^\n]*eye/i, 'no eyes on the Knot, ever');
 });
 
@@ -88,5 +88,5 @@ test('the state word sits at the left with one accent, the Knot at the right, on
   assert.match(main, /onActive: \(on\) => \{ send\('hands:state', \{ active: !!on, waiting: false \}\);/, 'main says when Hands has the mouse');
   assert.match(main, /pending\.ask = \(card, action, ctx\) => \{ send\('hands:state', \{ active: true, waiting: true \}\);/, 'and when it waits on a card');
   assert.match(read('companion/preload.js'), /'hands:state'/, 'the renderer may hear it');
-  assert.match(r, /nus\.on\('hands:state'/);
+  assert.match(r, /Madara\.on\('hands:state'/);
 });

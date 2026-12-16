@@ -1,6 +1,6 @@
 'use strict';
 // Retention loops (plan approved 2026-11-06, research in the vault at
-// ventures/nus/research/retention-2026-11-06). This file decides; the host
+// ventures/Madara/research/retention-2026-11-06). This file decides; the host
 // (companion/index.js) shows the bubbles and the toasts.
 //
 // - Start with Windows is offered right after the first thing that worked,
@@ -13,8 +13,8 @@
 //   due today, a project kept this week), once a day, or nothing.
 // - The check-in: after the tour, the person's own "this week" answer becomes
 //   an offer to check in tomorrow at 9.
-// - A local record of the days Nus was used and the things that worked, for My
-//   Nus and the streak. It never leaves this computer.
+// - A local record of the days Madara was used and the things that worked, for My
+//   Madara and the streak. It never leaves this computer.
 //
 // Pure Node, no Electron, so it runs under node --test.
 const fs = require('fs');
@@ -45,7 +45,7 @@ const DAY_START_OPEN_MS = 45 * 60 * 1000;
 const GREET_GAP_MS = 6 * 60 * 60 * 1000;
 const DAY_TURN_MS = 4 * 60 * 60 * 1000;
 // The morning greeting (2026-11-27): once a day, outside the weekly count, so a
-// person who uses Nus every day is greeted every day. It still stops for the
+// person who uses Madara every day is greeted every day. It still stops for the
 // holdout and for a quiet spell: three greetings left untouched in a row and the
 // Knot stays quiet until it is called. A morning routine the person set up
 // themselves ('morning_routine') is theirs, so it is exempt like a reminder.
@@ -65,7 +65,7 @@ const TIPS = [
   ['memory', 'Say "remember that my exam is Friday" and I keep it for you.'],
 ];
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-// Minutes by hand per task, the same low numbers My Nus uses.
+// Minutes by hand per task, the same low numbers My Madara uses.
 const MINUTES_BY_HAND = { guide: 1, chat: 1, reflex: 0.25, hands: 1.5, rewrite: 2, recall: 1.5, memory: 0.25, reminder: 0.5, focus_guard: 0, page_read: 2, project: 1 };
 function addDays(t, n) { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }
 function dayStart(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -224,8 +224,8 @@ function createRetention(o) {
   function outcome(hook, how) {
     if (EXEMPT.has(hook)) return { quiet: false };
     // A greeting left untouched has its own count, and any ask clears it:
-    // someone who uses Nus every day and never taps the greeting is not
-    // ignoring Nus (review 2026-12-01: they were told "I will stay quiet"
+    // someone who uses Madara every day and never taps the greeting is not
+    // ignoring Madara (review 2026-12-01: they were told "I will stay quiet"
     // every third day).
     if (how === 'ignored' && DAILY.has(hook)) {
       const run = (st().greetIgnoredRun || 0) + 1;
@@ -268,7 +268,7 @@ function createRetention(o) {
   // -> { hook, kind, text, actions, routine?, leftOff? } or null.
   function greeting({ reminders = [], projects = [], leftOff = null, routine = null, routineWords = '', name = '' } = {}) {
     const t = now(), today = localDay(t);
-    // "Evening, Maya." when they have told Nus their name; "Evening." when not.
+    // "Evening, Maya." when they have told Madara their name; "Evening." when not.
     const first = String(name || '').trim().split(/\s+/)[0].replace(/[^\p{L}'-]/gu, '').slice(0, 20);
     const hello = (when) => { const h = helloWord(when); return first ? h.replace(/\.$/, ', ' + first + '.') : h; };
     // Asked for only when the person is at the computer (the host checks), so
@@ -330,7 +330,7 @@ function createRetention(o) {
   // answer: 'saved', 'no', 'not now', 'none found'. Any answer ends it for good.
   function morningAskAnswered(answer) { save({ morningAsk: { ...(st().morningAsk || {}), answer: String(answer || 'no'), at: now() } }); }
   // ---- the morning set-up, told once to an install that took the update ----
-  // "Had Nus before": its first engaged day is earlier than the day this
+  // "Had Madara before": its first engaged day is earlier than the day this
   // build first looked. A new install meets the set-up through the question
   // above instead. Showing the news counts as one showing of that question,
   // so the two never come on the same day.
@@ -355,7 +355,7 @@ function createRetention(o) {
   //
   // whatsNewLook(id) is called by the host at start-up, before the tour and
   // before anything counts as use. That one look decides, for good, whether
-  // this install "had Nus before": it was used on an earlier day. A new
+  // this install "had Madara before": it was used on an earlier day. A new
   // install has no earlier day at its first start, so it is never told about
   // an update it did not take. (Decided at the first quiet moment instead, a
   // new install whose first look came a day late was owed the card: the
@@ -424,10 +424,10 @@ function createRetention(o) {
     if (blocked) parts.push(blocked + ' feed' + (blocked === 1 ? '' : 's') + ' kept away');
     if (minutes >= 5) parts.push('about ' + minutes + ' minutes given back');
     const text = 'Last week: ' + parts.join(', ') + '.' + (best && done > 2 ? ' Best day: ' + WEEKDAY_NAMES[new Date(dayKeyTime(best[0])).getDay()] + '.' : '');
-    return { hook: 'knot_report', week, text, actions: [{ id: 'rt-mynus', label: 'See My Nūs', primary: true }, { id: 'rt-ok', label: 'OK' }] };
+    return { hook: 'knot_report', week, text, actions: [{ id: 'rt-myMadara', label: 'See My Madara', primary: true }, { id: 'rt-ok', label: 'OK' }] };
   }
   function knotReportShown(week) { save({ reportWeek: week }); }
-  // Win-back: the person is at the computer, Nus is running, but they have not
+  // Win-back: the person is at the computer, Madara is running, but they have not
   // used it for 3, 7 or 30 days. Three lines in a lifetime, then silence.
   function winback({ projects = [] } = {}) {
     const days = st().days || [];

@@ -10,7 +10,7 @@ const { pcmToWav } = require('../src/wav');
 const Tour = require('../src/tour');
 const { wantedLines, OUT } = require('../../scripts/make-voice-lines');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-shipped-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-shipped-'));
 const tone = (n = 2400) => { const b = Buffer.alloc(n * 2); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(8000 * Math.sin(i / 7)), i * 2); return b; };
 const KEY = 'fable:kokoro-v1_0:25:1';
 function ship(dir, key, lines) { for (const l of lines) fs.writeFileSync(path.join(dir, fileName(key, l)), pcmToWav(tone(), 24000)); }

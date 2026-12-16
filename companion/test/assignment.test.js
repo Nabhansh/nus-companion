@@ -352,7 +352,7 @@ test('the pulse asks only which window is in front, and a new title is a poke', 
   assert.ok(w.logs.some((l) => /following chrome "HW 4: Problem 6"/.test(l)));
 });
 
-test('started quietly (NUS_ASSIGNMENT=1) it waits for the screen to change', async () => {
+test('started quietly (Madara_ASSIGNMENT=1) it waits for the screen to change', async () => {
   const { a, w } = rig();
   await a.start('typed', { solve: false });
   assert.equal(w.solves.length, 0);

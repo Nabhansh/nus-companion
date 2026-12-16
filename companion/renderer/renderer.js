@@ -1,10 +1,10 @@
-/* Nūs Companion renderer: UI state, mic capture, IPC, streaming render. */
+/* Madara Companion renderer: UI state, mic capture, IPC, streaming render. */
 (function () {
   const { icon } = window.ICONS;
-  const nus = window.nus || createPreviewBridge(); // preload in Electron, local visual fixture in a browser
+  const Madara = window.Madara || createPreviewBridge(); // preload in Electron, local visual fixture in a browser
   const $ = (s) => document.querySelector(s);
-  const cmdKey = nus.platform === 'darwin' ? '⌘' : 'Ctrl';
-  const isCmdOrCtrl = (e) => nus.platform === 'darwin' ? e.metaKey : e.ctrlKey;
+  const cmdKey = Madara.platform === 'darwin' ? '⌘' : 'Ctrl';
+  const isCmdOrCtrl = (e) => Madara.platform === 'darwin' ? e.metaKey : e.ctrlKey;
   const DEFAULT_ASSIST_SHORTCUT = 'CommandOrControl+Return';
 
   // ---- paint icons -------------------------------------------------------
@@ -33,9 +33,9 @@
   let fileDragActive = false; // a file is being dragged over the window (drop on the Knot)
   let workTimers = [];     // "still working" hints while a working state persists
   let errorUp = false;     // an error bubble is on screen
-  const cues = window.NusCues || { play() {}, setEnabled() {}, setGate() {}, quiet() {} };
+  const cues = window.MadaraCues || { play() {}, setEnabled() {}, setGate() {}, quiet() {} };
   // Every number the Knot uses lives in knot-spec.js.
-  const KSPEC = window.NusKnotSpec || { host: { ackGapMs: 300, speedFirst: true, preReachDelayMs: 350, sleepAfterMs: 90000, clampMargin: 40, skater: { minDistance: 80 }, acrobat: { minWidth: 320, minHeight: 200 } }, inline: { surface: { offsetX: 44, offsetY: 56, anchorInset: 16 }, lean: {} }, moves: { tap: .18 }, surfaces: { open: .32 } };
+  const KSPEC = window.MadaraKnotSpec || { host: { ackGapMs: 300, speedFirst: true, preReachDelayMs: 350, sleepAfterMs: 90000, clampMargin: 40, skater: { minDistance: 80 }, acrobat: { minWidth: 320, minHeight: 200 } }, inline: { surface: { offsetX: 44, offsetY: 56, anchorInset: 16 }, lean: {} }, moves: { tap: .18 }, surfaces: { open: .32 } };
 
   // Within a frame of any ask: the body reacts, a tone answers, and the Knot
   // reads as working until main says otherwise. This is the single most
@@ -82,7 +82,7 @@
   }
 
   const messages = $('#messages');
-  nus.on('settings:changed', s => {
+  Madara.on('settings:changed', s => {
     if (!standalone) return;
     settings = s;
     assistShortcut = s.shortcuts?.assist || DEFAULT_ASSIST_SHORTCUT;
@@ -95,10 +95,10 @@
 
   function shortcutParts(accelerator) {
     const labels = {
-      CommandOrControl: nus.platform === 'darwin' ? '⌘' : 'Ctrl',
-      Command: '⌘', Control: nus.platform === 'darwin' ? '⌃' : 'Ctrl', Super: 'Super',
-      Alt: nus.platform === 'darwin' ? '⌥' : 'Alt',
-      Shift: nus.platform === 'darwin' ? '⇧' : 'Shift',
+      CommandOrControl: Madara.platform === 'darwin' ? '⌘' : 'Ctrl',
+      Command: '⌘', Control: Madara.platform === 'darwin' ? '⌃' : 'Ctrl', Super: 'Super',
+      Alt: Madara.platform === 'darwin' ? '⌥' : 'Alt',
+      Shift: Madara.platform === 'darwin' ? '⇧' : 'Shift',
       Return: 'Enter', Escape: 'Esc', Space: 'Space',
       Up: '↑', Down: '↓', Left: '←', Right: '→'
     };
@@ -114,8 +114,8 @@
     const shortcutBtn = $('#shortcut-assist');
     if (shortcutBtn && !recordingShortcut) shortcutBtn.textContent = shortcutParts(assistShortcut).join(' + ');
     const placeholder = $('#placeholder');
-    if (standalone && placeholder) { placeholder.textContent = 'Ask Nūs anything, or hold the talk key'; return; }
-    if (placeholder) placeholder.innerHTML = 'Ask Nūs anything, or ' + shortcutKeycapsHtml(assistShortcut) + ' for What should I do?';
+    if (standalone && placeholder) { placeholder.textContent = 'Ask Madara anything, or hold the talk key'; return; }
+    if (placeholder) placeholder.innerHTML = 'Ask Madara anything, or ' + shortcutKeycapsHtml(assistShortcut) + ' for What should I do?';
   }
 
   // minimal, safe markdown: fenced code, bullets, inline code, bold, paragraphs
@@ -205,7 +205,7 @@
   function setIgnoreSafe(v) {
     if (v === ignoring) return;
     ignoring = v;
-    try { nus.setIgnoreMouse(v); } catch (_) { /* preload stub */ }
+    try { Madara.setIgnoreMouse(v); } catch (_) { /* preload stub */ }
     if (v === false) noteMouseTaken();
   }
 
@@ -216,15 +216,15 @@
   // must not drop to a third of its frame rate for never being focused.
   // The Knot and its one thread are one engine (knot-engine.js): the approved
   // motion design, driven from here through two handles.
-  const engine = window.NusKnotEngine ? NusKnotEngine.mount({ body: $('#knot-canvas'), thread: $('#strand-layer') }) : null;
+  const engine = window.MadaraKnotEngine ? MadaraKnotEngine.mount({ body: $('#knot-canvas'), thread: $('#strand-layer') }) : null;
   const knot3d = engine ? engine.knot : null;
   if (knot3d) $('#orb').classList.add('k3d');
   // A read-only handle for DevTools and the CDP checks (verify-polish.cjs):
   // the page is sandboxed and same-origin only, so nothing else can reach it.
-  window.__nusKnot = knot3d;
+  window.__MadaraKnot = knot3d;
   // The same for the motion checks (verify-motion.cjs): the thread, and the
   // renderer's own handlers so a check can play a guide step the way main would.
-  window.__nusMotion = { intro: () => playIntro(), knot: knot3d, get thread() { return strand; }, target: (p) => onGuideTarget(p), bubble: (p) => onGuideBubble(p), done: (p) => onGuideDone(p), state: (s, t) => setGuideState(s, t), dismiss: (r) => dismissGuide(r), hint: (p) => showHint(p), ask: () => openQuickAsk(), closeAsk: () => closeQuickAsk(), move: (to, o) => moveKnotTo(to, o), place: (p) => applyKnotPos(p), where: () => (knotPos ? { x: knotPos.x, y: knotPos.y } : null), cues };
+  window.__MadaraMotion = { intro: () => playIntro(), knot: knot3d, get thread() { return strand; }, target: (p) => onGuideTarget(p), bubble: (p) => onGuideBubble(p), done: (p) => onGuideDone(p), state: (s, t) => setGuideState(s, t), dismiss: (r) => dismissGuide(r), hint: (p) => showHint(p), ask: () => openQuickAsk(), closeAsk: () => closeQuickAsk(), move: (to, o) => moveKnotTo(to, o), place: (p) => applyKnotPos(p), where: () => (knotPos ? { x: knotPos.x, y: knotPos.y } : null), cues };
   // The focus guard's glow: 'active' (coral) while it keeps the feeds shut,
   // 'done' (green) for a beat when it lets go, null otherwise. Declared up here
   // because syncKnotUi reads it from the first paint on.
@@ -255,20 +255,20 @@
     const acking = Date.now() < ackUntil;
     const state = guideState ? (guideState === 'winding' && tourCard ? 'ready' : GUIDE_KNOT[guideState] || 'ready') : (busy || acking) ? 'thinking' : listening ? 'listening' : (panelOpen || quickOpen || tourCard) ? 'ready' : 'idle';
     const copy = (guideState && {
-      listening: ['Nūs listening', 'Release to send'],
-      transcribing: ['Nūs working', 'Got it, one moment'],
-      reading: ['Nūs reading your screen', 'Blue means looking'],
-      unwinding: ['Nūs unwinding', 'Following the thread'],
-      pointing: ['Nūs pointing', 'Esc or click me to wind back'],
-      nudging: ['Nūs has a note', 'Not now snoozes it for today'],
-      explaining: ['Nūs answering', 'Esc or click me to close'],
-      keeping: ['Nūs keeping that', 'Stored for later'],
-      done: ['Nūs done', 'Winding back'],
+      listening: ['Madara listening', 'Release to send'],
+      transcribing: ['Madara working', 'Got it, one moment'],
+      reading: ['Madara reading your screen', 'Blue means looking'],
+      unwinding: ['Madara unwinding', 'Following the thread'],
+      pointing: ['Madara pointing', 'Esc or click me to wind back'],
+      nudging: ['Madara has a note', 'Not now snoozes it for today'],
+      explaining: ['Madara answering', 'Esc or click me to close'],
+      keeping: ['Madara keeping that', 'Stored for later'],
+      done: ['Madara done', 'Winding back'],
     }[guideState]) || {
-      idle: ['Nūs idle', 'Quietly available'],
-      listening: ['Nūs listening', 'Screen + voice active'],
-      thinking: ['Nūs thinking', 'Working through context'],
-      ready: ['Nūs ready', 'Command layer open']
+      idle: ['Madara idle', 'Quietly available'],
+      listening: ['Madara listening', 'Screen + voice active'],
+      thinking: ['Madara thinking', 'Working through context'],
+      ready: ['Madara ready', 'Command layer open']
     }[state];
 
     toolbar.dataset.knotState = state;
@@ -330,13 +330,13 @@
   // to be shown. Any response, status, or Knot click materializes them.
   // Ctrl+Shift+K: hide/show just the Knot mark. Everything else keeps working.
   // The main process owns the state (persisted), so this is an idempotent set.
-  nus.on('knot:set', (p) => { document.getElementById('toolbar').classList.toggle('knot-hidden', !!(p && p.hidden)); });
+  Madara.on('knot:set', (p) => { document.getElementById('toolbar').classList.toggle('knot-hidden', !!(p && p.hidden)); });
 
   const panel = $('#panel');
   // Surfaces enter with a spring and leave with a fast ease (surface.js).
   // "Is it showing" is always isShown(): an element on its way out has the
   // hidden class removed but must not count as visible.
-  const { showSurface, hideSurface, isShown, reveal, leaveMs } = window.NusSurface || { showSurface: (el) => el && el.classList.remove('hidden'), hideSurface: (el, done) => { if (el) el.classList.add('hidden'); if (done) done(); }, isShown: (el) => !!el && !el.classList.contains('hidden'), reveal() {}, leaveMs: () => 0 };
+  const { showSurface, hideSurface, isShown, reveal, leaveMs } = window.MadaraSurface || { showSurface: (el) => el && el.classList.remove('hidden'), hideSurface: (el, done) => { if (el) el.classList.add('hidden'); if (done) done(); }, isShown: (el) => !!el && !el.classList.contains('hidden'), reveal() {}, leaveMs: () => 0 };
   function showTiles() { showSurface(panel, null, 'collapsed'); syncKnotUi(); }
   function hideTiles() { hideSurface(panel, null, 'collapsed'); syncKnotUi(); }
   function toggleTiles() { if (isShown(panel, 'collapsed')) hideTiles(); else showTiles(); }
@@ -357,7 +357,7 @@
   panel.addEventListener('keydown', () => { if (sheetCloseTimer) scheduleSheetClose(); });
 
   // ---- speech out --------------------------------------------------------
-  // Lifted from the Nūs dashboard: Edge's neural voices are free and good
+  // Lifted from the Madara dashboard: Edge's neural voices are free and good
   // enough, so there is no paid TTS in the loop. Used for rehearsal, where the
   // point is to practise replying out loud rather than reading.
   let voice = null;
@@ -372,7 +372,7 @@
   // What the voice is handed (speakable.js): maths, links and markdown as
   // words. The old symbol strip stays as the fallback if that file is missing.
   function plainify(text) {
-    if (window.NusSpeakable) return window.NusSpeakable.speakable(text);
+    if (window.MadaraSpeakable) return window.MadaraSpeakable.speakable(text);
     return text.replace(/```[\s\S]*?```/g, ' code block omitted ')
                .replace(/[#*_`>[\]]/g, '')
                .replace(/\(https?:[^)]+\)/g, '');
@@ -413,10 +413,10 @@
   // Main places each mark and sends its rectangle. By voice a mark carries the
   // number of the sentence it belongs to and waits here until that sentence
   // starts to play; typed, or once its sentence has begun, it is drawn at once.
-  const marksLayer = typeof window !== 'undefined' && window.NusMarks ? window.NusMarks.createLayer(document, { reduced: () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
+  const marksLayer = typeof window !== 'undefined' && window.MadaraMarks ? window.MadaraMarks.createLayer(document, { reduced: () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) }) : null;
   const marksWaiting = new Map();   // sentence key -> marks waiting for it to be spoken
   const sayWaiting = new Set();     // sentence keys queued for the voice, not yet started
-  const markRect = (r) => { const z = Math.pow(1.2, (nus.getZoomLevel && nus.getZoomLevel()) || 0); return r ? { x: r.x / z, y: r.y / z, w: r.w / z, h: r.h / z } : null; };
+  const markRect = (r) => { const z = Math.pow(1.2, (Madara.getZoomLevel && Madara.getZoomLevel()) || 0); return r ? { x: r.x / z, y: r.y / z, w: r.w / z, h: r.h / z } : null; };
   function drawMarks(list) {
     if (!marksLayer) return;
     for (const m of list || []) {
@@ -434,20 +434,20 @@
   // The voice was cut off: what was waiting for a sentence is drawn without it.
   function releaseMarks() { sayWaiting.clear(); for (const list of marksWaiting.values()) drawMarks(list); marksWaiting.clear(); }
   function clearMarks(fast) { sayWaiting.clear(); marksWaiting.clear(); if (marksLayer) marksLayer.clear(!!fast); }
-  nus.on('guide:marks', (p) => {
+  Madara.on('guide:marks', (p) => {
     if (!p || !Array.isArray(p.marks) || !p.marks.length) return;
     const key = p.sid != null ? String(p.sessionId || '') + ':' + p.sid : null;
     if (key == null || !sayWaiting.has(key)) { drawMarks(p.marks); return; }
     marksWaiting.set(key, (marksWaiting.get(key) || []).concat(p.marks));
   });
-  nus.on('guide:marks:clear', () => clearMarks(false));
+  Madara.on('guide:marks:clear', () => clearMarks(false));
 
   function stopSpeaking() {
     releaseMarks();
     sayQueue.length = 0; sayBusy = false; voiceGen++;
     try { speechSynthesis.cancel(); } catch (_) {}
     if (voiceSource) { try { voiceSource.stop(); } catch (_) {} voiceSource = null; }
-    if (nus.voiceStop) nus.voiceStop();
+    if (Madara.voiceStop) Madara.voiceStop();
     if (speakingNow) setSpeaking(false);
   }
 
@@ -466,11 +466,11 @@
   // plays. When the voice is off or not installed, the system voice speaks.
   let ownVoice = { ready: false };
   let voiceCtx = null, voiceGen = 0, voiceSource = null;
-  nus.on('voice:state', (s) => { ownVoice = s || { ready: false }; });
+  Madara.on('voice:state', (s) => { ownVoice = s || { ready: false }; });
   // On battery the Knot's breathing states draw at the rest rate (knot-engine.js).
-  nus.on('power:state', (p) => { if (knot3d && knot3d.setLowPower) knot3d.setLowPower(!!(p && p.battery)); });
+  Madara.on('power:state', (p) => { if (knot3d && knot3d.setLowPower) knot3d.setLowPower(!!(p && p.battery)); });
   // "Stop" / "I got it from here": quiet at once, mid-word.
-  nus.on('voice:hush', () => stopSpeaking());
+  Madara.on('voice:hush', () => stopSpeaking());
   function speakSystem(line) {
     const u = trackSpeech(new SpeechSynthesisUtterance(line), line.length);
     if (voice) u.voice = voice;
@@ -510,10 +510,10 @@
       if (item.own) {
         const gen = voiceGen;
         // Already made (it was queued while the line before it played), or make it now.
-        (item.audio ? Promise.resolve(item.audio) : item.promise || nus.voiceSay(item.line)).then((audio) => { if (gen !== voiceGen) { sayBusy = false; sayNext(); return; } if (!audio) throw new Error('no audio'); if (item.first) vlog('voice: said in Fable: "' + item.line.slice(0, 40) + '"'); playPcm(audio, gen, item.sid); }).catch(() => { if (gen !== voiceGen) { sayBusy = false; sayNext(); return; } if (item.first) vlog('voice: said in the Windows voice (Fable failed): "' + item.line.slice(0, 40) + '"'); sentenceStarted(item.sid); speakSystem(item.line); });
+        (item.audio ? Promise.resolve(item.audio) : item.promise || Madara.voiceSay(item.line)).then((audio) => { if (gen !== voiceGen) { sayBusy = false; sayNext(); return; } if (!audio) throw new Error('no audio'); if (item.first) vlog('voice: said in Fable: "' + item.line.slice(0, 40) + '"'); playPcm(audio, gen, item.sid); }).catch(() => { if (gen !== voiceGen) { sayBusy = false; sayNext(); return; } if (item.first) vlog('voice: said in the Windows voice (Fable failed): "' + item.line.slice(0, 40) + '"'); sentenceStarted(item.sid); speakSystem(item.line); });
         // Make the next line ahead while this one plays.
         const next = sayQueue[0];
-        if (next && next.own && !next.promise) next.promise = nus.voiceSay(next.line).then((a) => { next.audio = a; return a; });
+        if (next && next.own && !next.promise) next.promise = Madara.voiceSay(next.line).then((a) => { next.audio = a; return a; });
       } else { if (item.first) vlog('voice: said in the Windows voice (' + (ownVoice && ownVoice.installed ? 'Fable not ready' : 'Fable not installed') + '): "' + item.line.slice(0, 40) + '"'); sentenceStarted(item.sid); speakSystem(item.line); }
     } catch (_) { sayBusy = false; sentenceStarted(item.sid); }
   }
@@ -523,7 +523,7 @@
   let ackHoldUntil = 0;
   const ACK_HOLD_MS = 2500;
   // A log line about speech never stops the speech.
-  function vlog(m) { try { if (nus.log) nus.log(m); } catch (_) { /* never in the way */ } }
+  function vlog(m) { try { if (Madara.log) Madara.log(m); } catch (_) { /* never in the way */ } }
   function say(text, opts) {
     const first = !!(opts && opts.restart);
     if (!companionVoiceEnabled || pttHeld) { if (first && text) vlog('voice: not said (' + (pttHeld ? 'the talk key was held' : 'speech is off') + '): "' + String(text).slice(0, 40) + '"'); return; }
@@ -534,13 +534,13 @@
     if (opts && opts.ack) ackHoldUntil = Date.now() + ACK_HOLD_MS;
     else if (restart && Date.now() < ackHoldUntil) { restart = false; ackHoldUntil = 0; }
     // A new step's first line: marks still waiting on the old lines belong to nothing now.
-    if (restart) { sayWaiting.clear(); marksWaiting.clear(); sayQueue.length = 0; sayBusy = false; voiceGen++; try { speechSynthesis.cancel(); } catch (_) {} if (voiceSource) { try { voiceSource.stop(); } catch (_) {} voiceSource = null; } if (nus.voiceStop) nus.voiceStop(); }
+    if (restart) { sayWaiting.clear(); marksWaiting.clear(); sayQueue.length = 0; sayBusy = false; voiceGen++; try { speechSynthesis.cancel(); } catch (_) {} if (voiceSource) { try { voiceSource.stop(); } catch (_) {} voiceSource = null; } if (Madara.voiceStop) Madara.voiceStop(); }
     // A ready-made line plays in the Knot's voice even while the model is
     // still loading: it is a file, not a synthesis.
-    const own = Boolean(nus.voiceSay && ownVoice && (ownVoice.ready || (opts && opts.cached && ownVoice.installed)));
+    const own = Boolean(Madara.voiceSay && ownVoice && (ownVoice.ready || (opts && opts.cached && ownVoice.installed)));
     const item = { line, own, first, sid: opts && opts.sid != null ? opts.sid : null };
     if (item.sid != null) sayWaiting.add(item.sid);
-    if (own) item.promise = nus.voiceSay(line).then((a) => { item.audio = a; return a; });
+    if (own) item.promise = Madara.voiceSay(line).then((a) => { item.audio = a; return a; });
     sayQueue.push(item);
     sayNext();
   }
@@ -553,7 +553,7 @@
 
   async function runMode(mode, text) {
     if (busy) return;
-    const ready = KEYLESS_MODES.has(mode) ? { ok: true } : await (nus.aiReady ? nus.aiReady() : { ok: true });
+    const ready = KEYLESS_MODES.has(mode) ? { ok: true } : await (Madara.aiReady ? Madara.aiReady() : { ok: true });
     if (!ready.ok) {
       // Honest feedback instead of a phantom state flip: the indicator stays
       // where it is and the message says exactly what to do.
@@ -563,7 +563,7 @@
     }
     stopSpeaking();
     setBusy(true);
-    nus.ask({ mode, text: text || '' });
+    Madara.ask({ mode, text: text || '' });
   }
 
   // Rehearsal: the button starts a session, then ends and clears it. A live
@@ -583,7 +583,7 @@
       const mode = btn.dataset.mode;
       if (mode === 'spar') {
         if (sparring) {
-          await nus.sparReset();
+          await Madara.sparReset();
           stopSpeaking();
           showStatus('Rehearsal ended and cleared. Hit "Score me" first if you want the grade.');
           return;
@@ -595,11 +595,11 @@
     });
   });
 
-  nus.on('spar:state', ({ active }) => setSparring(!!active));
+  Madara.on('spar:state', ({ active }) => setSparring(!!active));
 
   // Hidden from screen sharing: the capsule says which it is, in words, so a
   // person about to share a screen can check the Knot instead of trusting it.
-  nus.on('capture:policy', (p) => {
+  Madara.on('capture:policy', (p) => {
     const el = $('#share-state');
     if (!el) return;
     const hidden = !!(p && p.hidden);
@@ -633,7 +633,7 @@
     runMode(sparring ? 'spar' : 'ask', text);
   }
   $('#send-btn').addEventListener('click', send);
-  const draftComposer = window.NusIslandDraft && window.NusIslandDraft.bindComposer(input, send, () => islandOn);
+  const draftComposer = window.MadaraIslandDraft && window.MadaraIslandDraft.bindComposer(input, send, () => islandOn);
   input.addEventListener('keydown', (e) => {
     const captured = keyEventToAccelerator(e);
     if (!standalone && captured.accelerator && captured.accelerator.toLowerCase() === assistShortcut.toLowerCase()) {
@@ -700,7 +700,7 @@
     if (quickOpen) closeQuickAsk();
     if (knotMenu) knotMenu.close();
     if (knotPanel && knotPanel.open) knotPanelShut();
-    nus.guideAsk({ action: 'menu-dashboard' });
+    Madara.guideAsk({ action: 'menu-dashboard' });
   }
   let orbPointerType = '';
   $('#orb').addEventListener('pointerdown', (e) => { orbPointerType = e.pointerType; });
@@ -713,7 +713,7 @@
   function toggleCaptureFromUi() {
     const turningOn = !$('#stop-btn').classList.contains('active');
     if (turningOn) startSystemAudio();
-    nus.captureToggle();
+    Madara.captureToggle();
   }
   $('#stop-btn').addEventListener('click', toggleCaptureFromUi);
 
@@ -782,7 +782,7 @@
   // Which microphone (companion/renderer/mic-devices.js): the one picked in Settings or on the
   // tour's microphone card, else the Windows default. micOpenId is the device open now ('' the
   // default, null when the mic is closed); micFoundList the devices last seen.
-  const NM = window.NusMic;
+  const NM = window.MadaraMic;
   let micOpenId = null, micFoundList = null, micMissingSaid = '', micLastError = '';
   async function micFound() {
     try { return NM.inputs(await navigator.mediaDevices.enumerateDevices()); } catch (_) { return { list: [], defaultLabel: '' }; }
@@ -790,7 +790,7 @@
   async function openMicStream() {
     const found = await micFound();
     micFoundList = found;
-    nus.log('mic: ' + found.list.length + ' input device(s), default ' + (found.defaultLabel || 'unnamed') + (settings && settings.micDeviceId ? ', picked ' + (settings.micDeviceLabel || 'one') : ''));
+    Madara.log('mic: ' + found.list.length + ' input device(s), default ' + (found.defaultLabel || 'unnamed') + (settings && settings.micDeviceId ? ', picked ' + (settings.micDeviceLabel || 'one') : ''));
     const want = NM.choose(found, settings || {});
     // The chosen one is not plugged in: the Windows default stands in, said once per device.
     if (want.why === 'missing' && micMissingSaid !== want.wanted) { micMissingSaid = want.wanted; showStatus((want.wanted || 'Your microphone') + ' is not plugged in. Using ' + (want.label || (/Mac/.test(navigator.platform || '') ? 'the Mac default' : 'the Windows default')) + '.'); }
@@ -801,19 +801,19 @@
     } catch (err) {
       // A picked device that will not open: the Windows default instead, before giving up.
       if (!want.id) throw err;
-      nus.log('mic: ' + (want.label || 'picked device') + ' did not open (' + (err && err.name) + '), trying the default');
+      Madara.log('mic: ' + (want.label || 'picked device') + ' did not open (' + (err && err.name) + '), trying the default');
       const stream = await navigator.mediaDevices.getUserMedia(NM.constraints(''));
       micOpenId = '';
       return stream;
     }
   }
   async function startMic() {
-    if (micDead()) { nus.log('mic: previous stream is dead, reopening'); stopMic(); }
+    if (micDead()) { Madara.log('mic: previous stream is dead, reopening'); stopMic(); }
     if (micStream) return;
     try {
       micLastError = '';
       micStream = await openMicStream();
-      micStream.getAudioTracks().forEach((t) => { t.onended = () => { nus.log('mic: track ended (' + (t.label || 'device') + ')'); if (!pttHeld) stopMic(); }; });
+      micStream.getAudioTracks().forEach((t) => { t.onended = () => { Madara.log('mic: track ended (' + (t.label || 'device') + ')'); if (!pttHeld) stopMic(); }; });
       // The chord was released before the mic came up: it stays warm for the
       // next press (the idle timer in ptt:state closes it), audio dropped.
       // Do NOT force sampleRate here: some Windows drivers reject the context
@@ -829,8 +829,8 @@
       // One mic, two sinks, and a third case: between presses the mic stays
       // warm for a while (see ptt:state) and its audio goes nowhere.
       micProc.port.onmessage = (e) => {
-        if (pttHeld) nus.pttPcm(e.data.buffer);
-        else if (captureOn()) nus.micPcm(e.data.buffer);
+        if (pttHeld) Madara.pttPcm(e.data.buffer);
+        else if (captureOn()) Madara.micPcm(e.data.buffer);
         else if (tourMic) { tourLevel(e.data.level); return; }
         else return;
         pushLevel(e.data.level);
@@ -839,7 +839,7 @@
       const sink = audioCtx.createGain(); sink.gain.value = 0; // run processor silently
       micNode.connect(micProc); micProc.connect(sink); sink.connect(audioCtx.destination);
       const label = micStream.getAudioTracks()[0]?.label || 'default device';
-      nus.log('mic: capturing at ' + audioCtx.sampleRate + 'Hz via ' + label);
+      Madara.log('mic: capturing at ' + audioCtx.sampleRate + 'Hz via ' + label);
       setMicError('');
       // Names show only once the mic may be used: read the list again now.
       micFound().then((f) => { micFoundList = f; if (tourCard && tourCard.kind === 'mic') renderTourMics(); });
@@ -851,7 +851,7 @@
         : (err && err.name === 'NotFoundError')
           ? 'No microphone found. Plug one in and click Listen again.'
           : 'Microphone failed: ' + (err && err.message);
-      nus.log('mic error: ' + (err && err.message));
+      Madara.log('mic error: ' + (err && err.message));
       setMicError(message);
       showStatus(message);
     }
@@ -867,7 +867,7 @@
   // Open again on the device that should be open now, if the mic is open at all.
   function reopenMic(why) {
     if (!micStream) return;
-    nus.log('mic: reopening (' + why + ')');
+    Madara.log('mic: reopening (' + why + ')');
     stopMic(); startMic();
   }
   // A microphone plugged in or pulled out: follow it, and say so in plain words.
@@ -878,7 +878,7 @@
       const next = await micFound();
       const r = NM.react(micFoundList, next, settings || {}, micStream ? micOpenId : null);
       micFoundList = next;
-      if (r.added.length || r.removed.length) nus.log('mic: devices changed (+' + r.added.length + ' -' + r.removed.length + '), now ' + next.list.length);
+      if (r.added.length || r.removed.length) Madara.log('mic: devices changed (+' + r.added.length + ' -' + r.removed.length + '), now ' + next.list.length);
       if (r.message) showStatus(r.message);
       if (r.reopen) reopenMic('device change');
       if (tourCard && tourCard.kind === 'mic') { renderTourMics(); if (!micStream && tourMic) setTourMicAgain(); }
@@ -886,7 +886,7 @@
   });
   // The pick changed (Settings, or the tour's card): the open mic moves to it.
   let micPickSeen = null;
-  nus.on('settings:changed', (s) => {
+  Madara.on('settings:changed', (s) => {
     const pick = (s && s.micDeviceId) || '';
     if (micPickSeen === null) { micPickSeen = pick; return; }
     if (pick === micPickSeen) return;
@@ -904,19 +904,19 @@
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       stream.getVideoTracks().forEach((t) => t.stop()); // we only want the audio
       const tracks = stream.getAudioTracks();
-      if (!tracks.length) { nus.log('system audio: no loopback track (macOS loopback unsupported here)'); stream.getTracks().forEach((t) => t.stop()); return; }
+      if (!tracks.length) { Madara.log('system audio: no loopback track (macOS loopback unsupported here)'); stream.getTracks().forEach((t) => t.stop()); return; }
       sysStream = stream;
       sysCtx = new AudioContext();
       if (sysCtx.state === 'suspended') await sysCtx.resume();
       await sysCtx.audioWorklet.addModule('./pcm-processor.js');
       sysNode = sysCtx.createMediaStreamSource(new MediaStream(tracks));
       sysProc = new AudioWorkletNode(sysCtx, 'pcm-processor', { processorOptions: { targetRate: 16000 } });
-      sysProc.port.onmessage = (e) => { nus.systemPcm(e.data.buffer); pushLevel(e.data.level * 0.6); };
+      sysProc.port.onmessage = (e) => { Madara.systemPcm(e.data.buffer); pushLevel(e.data.level * 0.6); };
       const sink = sysCtx.createGain(); sink.gain.value = 0;
       sysNode.connect(sysProc); sysProc.connect(sink); sink.connect(sysCtx.destination);
-      nus.log('system audio: capturing loopback');
+      Madara.log('system audio: capturing loopback');
     } catch (err) {
-      nus.log('system audio error: ' + (err && err.message));
+      Madara.log('system audio error: ' + (err && err.message));
     }
   }
   function stopSystemAudio() {
@@ -963,7 +963,7 @@
   // next press hears from the first frame; after that it closes.
   const MIC_WARM_MS = 45000;
   let micIdleTimer = null;
-  nus.on('ptt:state', ({ held }) => {
+  Madara.on('ptt:state', ({ held }) => {
     pttHeld = !!held;
     if (pttHeld && play && play.active) stopPlay('task');
     tourPtt(pttHeld);
@@ -987,7 +987,7 @@
   });
   // Island draft flow: the accumulated transcript is shown in the editable
   // composer; Enter submits it (the existing send()), Shift+Enter breaks a line.
-  nus.on('island:draft', (draft) => {
+  Madara.on('island:draft', (draft) => {
     if (!islandOn) return;
     const input = $('#input');
     if (!input) return;
@@ -997,12 +997,12 @@
   // Cues never play while the mic is live, so none can reach transcription,
   // and never over its own speech.
   cues.setGate(() => pttHeld || captureOn() || speakingNow);
-  nus.on('capture:state', ({ active }) => {
+  Madara.on('capture:state', ({ active }) => {
     syncCaptureUi(active);
     if (active) { setMicError(''); startWave(); startMic(); startSystemAudio(); }
     else { stopWave(); stopMic(); stopSystemAudio(); }
   });
-  nus.on('llm:start', ({ userBubble, small }) => {
+  Madara.on('llm:start', ({ userBubble, small }) => {
     ensureAck();
     clearAck();
     setBusy(true);                                   // thinking paints first...
@@ -1012,20 +1012,20 @@
     startAi(!!small);
     setBusy(true);
   });
-  nus.on('llm:token', ({ text }) => appendToken(text));
-  nus.on('llm:done', () => { speak(finalizeAi()); setBusy(false); scheduleSheetClose(); cues.play('done'); if (knot3d && knot3d.gesture) knot3d.gesture('done'); });
-  nus.on('llm:busy', () => { setBusy(false); clearAck(); showStatus('Still working on the last one.'); });
-  nus.on('llm:error', ({ message }) => {
+  Madara.on('llm:token', ({ text }) => appendToken(text));
+  Madara.on('llm:done', () => { speak(finalizeAi()); setBusy(false); scheduleSheetClose(); cues.play('done'); if (knot3d && knot3d.gesture) knot3d.gesture('done'); });
+  Madara.on('llm:busy', () => { setBusy(false); clearAck(); showStatus('Still working on the last one.'); });
+  Madara.on('llm:error', ({ message }) => {
     if (!aiEl) startAi(true);
     aiEl.dataset.raw = message; finalizeAi(); setBusy(false);
     errorBeat();
   });
   let statusTimer = null;
   function showStatus(message) {
-    let el = document.getElementById('nus-status');
+    let el = document.getElementById('Madara-status');
     if (!el) {
       el = document.createElement('div');
-      el.id = 'nus-status';
+      el.id = 'Madara-status';
       const row = document.getElementById('primary-row');
       row.parentNode.insertBefore(el, row); // top of the controls tile
     }
@@ -1039,13 +1039,13 @@
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => el.classList.remove('show'), 11000);
   }
-  nus.on('status', ({ message }) => { nus.log('[status] ' + message); showStatus(message); });
+  Madara.on('status', ({ message }) => { Madara.log('[status] ' + message); showStatus(message); });
 
   // ---- the daily line ----------------------------------------------------
   // Once a day the main process sends the top ranked next move. It sits above
   // the Knot until clicked; the click opens the full local guide answer.
   const dailyLine = $('#daily-line');
-  nus.on('daily:line', ({ text }) => {
+  Madara.on('daily:line', ({ text }) => {
     if (!text) return;
     dailyLine.textContent = text;
     showSurface(dailyLine);
@@ -1070,9 +1070,9 @@
   // is what made the panel look open but dead to clicks.
   function openSettings() { fillSettings(); showSurface(scrim); setIgnoreSafe(false); }
   function closeSettings() { cancelShortcutRecording(); saveSettings(); hideSurface(scrim); setIgnoreSafe(true); }
-  // Standalone has one settings surface, the Nūs Companion window; the overlay
+  // Standalone has one settings surface, the Madara Companion window; the overlay
   // sheet stays for the desktop build. Same gear, same shortcut, one place.
-  function openAnySettings(section) { if (standalone && nus.openSettings) nus.openSettings(section || ''); else openSettings(); }
+  function openAnySettings(section) { if (standalone && Madara.openSettings) Madara.openSettings(section || ''); else openSettings(); }
   $('#more-btn').addEventListener('click', () => openAnySettings());
   $('#s-close').addEventListener('click', closeSettings);
   scrim.addEventListener('click', (e) => { if (e.target === scrim) closeSettings(); });
@@ -1087,28 +1087,28 @@
     $('#persist-transcripts').checked = settings.persistTranscripts !== false;
     $('#save-audio').checked = settings.saveAudio === true;
     $('#stealth-mode').checked = settings.stealth === true;
-    $('#share-nus-context').checked = !!settings.shareNusContextWithProvider;
-    $('#report-to-nus').checked = !!settings.reportToNus;
+    $('#share-Madara-context').checked = !!settings.shareMadaraContextWithProvider;
+    $('#report-to-Madara').checked = !!settings.reportToMadara;
     const m = settings.models.groq || { fast: '', smart: '' };
     $('#model-fast').value = m.fast; $('#model-smart').value = m.smart;
     syncAssistShortcutLabels();
     $('#s-status').textContent = statusText();
     refreshPackStatus();
-    refreshNusContext();
+    refreshMadaraContext();
   }
 
-  async function refreshNusContext() {
+  async function refreshMadaraContext() {
     if (standalone) return;
-    const el = $('#nus-link-status');
-    if (!el || !nus.nusContextStatus) return;
+    const el = $('#Madara-link-status');
+    if (!el || !Madara.MadaraContextStatus) return;
     try {
-      const status = await nus.nusContextStatus();
+      const status = await Madara.MadaraContextStatus();
       el.classList.toggle('linked', !!status.ok);
       el.textContent = status.ok
-        ? 'Nūs desktop linked · context refreshed ' + new Date(status.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-        : 'Nūs desktop offline · open the desktop app once to create shared context';
+        ? 'Madara desktop linked · context refreshed ' + new Date(status.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : 'Madara desktop offline · open the desktop app once to create shared context';
     } catch (_) {
-      el.textContent = 'Nūs desktop link unavailable';
+      el.textContent = 'Madara desktop link unavailable';
     }
   }
 
@@ -1117,7 +1117,7 @@
   async function refreshPackStatus() {
     const el = $('#pack-status');
     try {
-      const st = await nus.packStatus();
+      const st = await Madara.packStatus();
       const bits = [];
       bits.push(st.live.ok ? 'Live pack loaded (' + st.live.chars.toLocaleString() + ' chars)' : (st.live.path ? 'Live pack FAILED: ' + st.live.error : 'No live pack set'));
       bits.push(st.spar.ok ? 'spar pack loaded (' + st.spar.chars.toLocaleString() + ' chars)' : (st.spar.path ? 'spar pack FAILED: ' + st.spar.error : 'no spar pack set'));
@@ -1130,7 +1130,7 @@
   $('#reload-pack').addEventListener('click', async () => {
     settings.packPath = $('#pack-path').value.trim();
     settings.sparPath = $('#spar-path').value.trim();
-    await nus.settingsSet({ packPath: settings.packPath, sparPath: settings.sparPath });
+    await Madara.settingsSet({ packPath: settings.packPath, sparPath: settings.sparPath });
     refreshPackStatus();
     syncRehearsalCluster();
   });
@@ -1138,12 +1138,12 @@
   $('#speak-replies').addEventListener('change', async (e) => {
     settings.speakReplies = e.target.checked;
     if (!settings.speakReplies) stopSpeaking();
-    await nus.settingsSet({ speakReplies: settings.speakReplies });
+    await Madara.settingsSet({ speakReplies: settings.speakReplies });
   });
   $('#clear-resume').addEventListener('click', async () => {
     $('#resume-context').value = '';
     settings.resumeContext = '';
-    await nus.settingsSet({ resumeContext: '' });
+    await Madara.settingsSet({ resumeContext: '' });
   });
   function statusText() {
     const hasKey = Boolean(settings.apiKeys.groq);
@@ -1157,14 +1157,14 @@
     settings.sparPath = $('#spar-path').value.trim();
     settings.smart = $('#smart-mode').checked;
     settings.speakReplies = $('#speak-replies').checked;
-    settings.shareNusContextWithProvider = $('#share-nus-context').checked;
-    settings.reportToNus = $('#report-to-nus').checked;
+    settings.shareMadaraContextWithProvider = $('#share-Madara-context').checked;
+    settings.reportToMadara = $('#report-to-Madara').checked;
     settings.persistTranscripts = $('#persist-transcripts').checked;
     settings.saveAudio = $('#save-audio').checked;
     settings.stealth = $('#stealth-mode').checked;
     settings.provider = 'groq';
     settings.models = { groq: { fast: $('#model-fast').value.trim(), smart: $('#model-smart').value.trim() } };
-    await nus.settingsSet(settings);
+    await Madara.settingsSet(settings);
     syncRehearsalCluster();
   }
 
@@ -1190,10 +1190,10 @@
     if (modifierKeys.has(e.key)) return { error: 'Press a modifier together with another key.' };
 
     const parts = [];
-    const primaryDown = nus.platform === 'darwin' ? e.metaKey : e.ctrlKey;
+    const primaryDown = Madara.platform === 'darwin' ? e.metaKey : e.ctrlKey;
     if (primaryDown) parts.push('CommandOrControl');
-    if (nus.platform === 'darwin' && e.ctrlKey) parts.push('Control');
-    if (nus.platform !== 'darwin' && e.metaKey) parts.push('Super');
+    if (Madara.platform === 'darwin' && e.ctrlKey) parts.push('Control');
+    if (Madara.platform !== 'darwin' && e.metaKey) parts.push('Super');
     if (e.altKey) parts.push('Alt');
     if (e.shiftKey) parts.push('Shift');
 
@@ -1209,7 +1209,7 @@
     if (!key && /^[0-9]$/.test(e.key)) key = e.key;
     if (!key && /^F(?:[1-9]|1[0-9]|2[0-4])$/.test(e.key)) key = e.key;
     if (!key) return { error: 'Use a letter, number, function key, arrow, or common navigation key.' };
-    if (!parts.length && !/^F/.test(key)) return { error: nus.platform === 'darwin' ? 'Include Command, Control, Option, or Shift in the shortcut.' : 'Include Command/Ctrl, Alt, or Shift in the shortcut.' };
+    if (!parts.length && !/^F/.test(key)) return { error: Madara.platform === 'darwin' ? 'Include Command, Control, Option, or Shift in the shortcut.' : 'Include Command/Ctrl, Alt, or Shift in the shortcut.' };
     parts.push(key);
     return { accelerator: parts.join('+') };
   }
@@ -1221,7 +1221,7 @@
     shortcutBtn.textContent = 'Saving…';
     let result;
     try {
-      result = await nus.shortcutAssistSet(accelerator);
+      result = await Madara.shortcutAssistSet(accelerator);
     } catch (_) {
       result = { ok: false, error: 'The Companion could not update the shortcut. Please try again.' };
     }
@@ -1303,10 +1303,10 @@
   }
   // Main says when a finger is in use: the overlay then stays click-through, so a
   // tap off the controls reaches the app, and taps on them come by the touch pad.
-  let fingerInUse = false;
+  let fingerIMadarae = false;
   // Where the probe last saw the pointer, in CSS pixels. Null: off this window.
   let pointerAt = null;
-  document.addEventListener('mousemove', (e) => { pointerAt = { x: e.clientX, y: e.clientY }; if (!fingerInUse) setIgnore(!overUIAt(e.clientX, e.clientY)); });
+  document.addEventListener('mousemove', (e) => { pointerAt = { x: e.clientX, y: e.clientY }; if (!fingerIMadarae) setIgnore(!overUIAt(e.clientX, e.clientY)); });
   // Holding the whole screen's clicks should only ever happen at the Knot and what
   // hangs off it. Anywhere else, one line in route.log names what asked for it, so
   // a live run can prove it (live 2026-11-03: 2.4 s with nothing named).
@@ -1314,7 +1314,7 @@
   let mouseNotedAt = 0;
   function knotCentre() { const z = zoomFactor(), r = orbEl.getBoundingClientRect(); return { x: (r.left + r.width / 2) * z, y: (r.top + r.height / 2) * z }; }
   function noteMouseTaken() {
-    if (!pointerAt || !nus.noteMouse) return;
+    if (!pointerAt || !Madara.noteMouse) return;
     const z = zoomFactor(), k = knotCentre(), x = pointerAt.x * z, y = pointerAt.y * z;
     if (Math.hypot(x - k.x, y - k.y) <= FAR_FROM_KNOT_PX) return;
     const now = Date.now();
@@ -1322,50 +1322,50 @@
     mouseNotedAt = now;
     let by = dragging ? 'dragging' : fileDragActive ? 'file-drag' : modalOpen() ? 'modal' : (play && play.active) ? 'play' : '';
     if (!by) { const el = document.elementFromPoint(pointerAt.x, pointerAt.y); by = el ? (el.id ? '#' + el.id : el.tagName.toLowerCase()) : 'nothing'; }
-    nus.noteMouse({ by, x, y, knotX: k.x, knotY: k.y });
+    Madara.noteMouse({ by, x, y, knotX: k.x, knotY: k.y });
   }
   // Windows: forwarded mousemove is unreliable while click-through, so the main
   // process polls the cursor and asks us what is under it. Window coords arrive
   // in DIPs; divide by the zoom factor to get CSS pixels for elementFromPoint.
-  nus.on('cursor:probe', ({ x, y, touch, handsMoving }) => {
-    const z = Math.pow(1.2, (nus.getZoomLevel && nus.getZoomLevel()) || 0);
+  Madara.on('cursor:probe', ({ x, y, touch, handsMoving }) => {
+    const z = Math.pow(1.2, (Madara.getZoomLevel && Madara.getZoomLevel()) || 0);
     pointerAt = { x: x / z, y: y / z };
     // While it listens the Knot leans a little toward the cursor.
     if (knot3d && knot3d.setPointer) knot3d.setPointer({ x: x / z, y: y / z });
-    fingerInUse = !!touch;
-    setIgnore(fingerInUse ? !modalOpen() : !overUIAt(x / z, y / z));
+    fingerIMadarae = !!touch;
+    setIgnore(fingerIMadarae ? !modalOpen() : !overUIAt(x / z, y / z));
     // Hands has the overlay click-through; the pill asks for the mouse each tick,
     // and main allows it only between Hands' moves.
-    if (pillReady && handsState.active && overPillAt(x / z, y / z)) nus.setIgnoreMouse(false, 'pill');
+    if (pillReady && handsState.active && overPillAt(x / z, y / z)) Madara.setIgnoreMouse(false, 'pill');
     // Every tick says what it wants, changed or not: main keeps the window to it,
     // and a page that stops saying so loses the mouse (src/overlay-mouse.js).
-    nus.setIgnoreMouse(ignoring);
+    Madara.setIgnoreMouse(ignoring);
     if (pillReady) pointerTick(x / z, y / z, handsMoving);
   });
   // The pointer left the window altogether (another display).
-  nus.on('cursor:away', () => { pointerAt = null; if (pillReady) pointerTick(-1, -1); });
+  Madara.on('cursor:away', () => { pointerAt = null; if (pillReady) pointerTick(-1, -1); });
   // Main let go of the mouse because this page was held up. The flag follows, or
   // the guard in setIgnoreSafe would swallow the next change.
-  nus.on('mouse:forced', () => { ignoring = true; });
+  Madara.on('mouse:forced', () => { ignoring = true; });
   setIgnore(true); // start fully click-through; hovering the UI re-enables it
 
   // A finger has no hover, so on a touchscreen an invisible window catches taps on
   // these controls and they arrive here (companion/src/touch-pad.js). The same list
   // as overUIAt and overPillAt. Nothing runs without a touchscreen.
   const TOUCH_CONTROLS = '#play-hud, #knot-shell, #island .tp, #panel-wrap, #settings-scrim, #onboard-scrim, #daily-line, #guide-bubble, #keep-chip, #quick-ask, #knot-hint, #tour, #tour-tuck, #island.live, #knot-panel, #knot-menu, #notch-panel';
-  if (navigator.maxTouchPoints > 0 && nus.touchPadRects && window.NusTouchForward) {
-    const padZoom = () => Math.pow(1.2, (nus.getZoomLevel && nus.getZoomLevel()) || 0);
-    const padForward = window.NusTouchForward.create({ doc: document, view: window, zoom: padZoom });
-    nus.on('touchpad:event', (ev) => {
+  if (navigator.maxTouchPoints > 0 && Madara.touchPadRects && window.MadaraTouchForward) {
+    const padZoom = () => Math.pow(1.2, (Madara.getZoomLevel && Madara.getZoomLevel()) || 0);
+    const padForward = window.MadaraTouchForward.create({ doc: document, view: window, zoom: padZoom });
+    Madara.on('touchpad:event', (ev) => {
       // A text field needs the keyboard, which a real click would have brought.
-      if (padForward.handle(ev) === 'tap' && document.activeElement && document.activeElement.matches('input, textarea, [contenteditable="true"]')) nus.touchPadFocus();
+      if (padForward.handle(ev) === 'tap' && document.activeElement && document.activeElement.matches('input, textarea, [contenteditable="true"]')) Madara.touchPadFocus();
     });
-    document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && e.isTrusted) nus.touchPadSeen(); }, true);
+    document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && e.isTrusted) Madara.touchPadSeen(); }, true);
     let padSent = '';
     setInterval(() => {
-      const rects = window.NusTouchForward.rectsOf(document, window, TOUCH_CONTROLS, padZoom());
+      const rects = window.MadaraTouchForward.rectsOf(document, window, TOUCH_CONTROLS, padZoom());
       const key = JSON.stringify(rects);
-      if (key !== padSent) { padSent = key; nus.touchPadRects(rects); }
+      if (key !== padSent) { padSent = key; Madara.touchPadRects(rects); }
     }, 150);
   }
 
@@ -1386,9 +1386,9 @@
   // old words are gone by GHOST, the new ones are in by GHOST + IN.
   const TR = { morph: 260, ghost: 120, in: 180, fold: 280, follow: 420 };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  // NUS_TOUR_TRACE=1: a trace of every card change for the captures: click,
+  // Madara_TOUR_TRACE=1: a trace of every card change for the captures: click,
   // card, first paint, speech, each in ms since the click, in the log and on
-  // window.__nusTour.trace. Main turns it on with the first card, so off it
+  // window.__MadaraTour.trace. Main turns it on with the first card, so off it
   // costs nothing.
   const tourTrace = { on: false, marks: [], clickAt: 0 };
   function trMark(what) {
@@ -1397,12 +1397,12 @@
     if (what === 'click') tourTrace.clickAt = now;
     tourTrace.marks.push({ what, t: Math.round(now), sinceClick: tourTrace.clickAt ? Math.round(now - tourTrace.clickAt) : null, step: tourCard ? tourCard.step : 0 });
     if (tourTrace.marks.length > 400) tourTrace.marks.shift();
-    nus.log('[tour trace] step ' + (tourCard ? tourCard.step : 0) + ' ' + what + (tourTrace.clickAt && what !== 'click' ? ' +' + Math.round(now - tourTrace.clickAt) + 'ms' : ''));
+    Madara.log('[tour trace] step ' + (tourCard ? tourCard.step : 0) + ' ' + what + (tourTrace.clickAt && what !== 'click' ? ' +' + Math.round(now - tourTrace.clickAt) + 'ms' : ''));
   }
-  function tourSend(action, text) { if (nus.guideAsk) nus.guideAsk({ action, text: text || '' }); }
+  function tourSend(action, text) { if (Madara.guideAsk) Madara.guideAsk({ action, text: text || '' }); }
   function tourButton(a) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; if (a.primary) b.className = 'primary'; b.disabled = !!a.disabled;
-    b.addEventListener('click', (e) => { e.stopPropagation(); trMark('click'); if (a.id === 'tour-desktop') { if (nus.desktopTour) nus.desktopTour(); tourSend('tour-finish'); return; } tourSend(a.id); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); trMark('click'); if (a.id === 'tour-desktop') { if (Madara.desktopTour) Madara.desktopTour(); tourSend('tour-finish'); return; } tourSend(a.id); });
     return b;
   }
   function renderTourMid(card) {
@@ -1734,7 +1734,7 @@
   }
   function tourMicFailed() {
     if (!tourMic || !tourCard || tourCard.kind !== 'mic') return;
-    nus.log('tour mic: failed (' + (micLastError || 'no stream') + '), ' + ((micFoundList && micFoundList.list.length) || 0) + ' device(s)');
+    Madara.log('tour mic: failed (' + (micLastError || 'no stream') + '), ' + ((micFoundList && micFoundList.list.length) || 0) + ' device(s)');
     trBody.textContent = NM.failLine(micLastError);
     renderTourActions([{ id: 'tour-mic-retry', label: 'Try again', primary: true }, { id: 'tour-mic-none', label: 'Go on and type' }]);
     renderTourMics();
@@ -1756,7 +1756,7 @@
         if (settings) Object.assign(settings, patch);
         micPickSeen = d.id;
         tourHeardMs = 0; tourLevelAt = 0; tourHeardSent = false; tourPeak = 0; tourMicAt = Date.now(); tourHelpShown = '';
-        Promise.resolve(nus.settingsSet(patch)).catch(() => {});
+        Promise.resolve(Madara.settingsSet(patch)).catch(() => {});
         if (micStream) reopenMic('picked on the tour'); else setTourMicAgain();
         renderTourMics();
         const el = trMid.querySelector('.tr-device'); if (el) el.textContent = 'Microphone: ' + (d.id ? d.label : (found.defaultLabel || 'the Windows default'));
@@ -1773,7 +1773,7 @@
     if (!kind || kind === tourHelpShown) return;
     tourHelpShown = kind;
     const others = ((micFoundList && micFoundList.list.length) || 0) > 1;
-    nus.log('tour mic: ' + kind + ' after ' + Math.round((Date.now() - tourMicAt) / 1000) + ' s on ' + (micLabel() || 'the default') + ', peak ' + tourPeak.toFixed(4) + ', ' + ((micFoundList && micFoundList.list.length) || 0) + ' device(s)');
+    Madara.log('tour mic: ' + kind + ' after ' + Math.round((Date.now() - tourMicAt) / 1000) + ' s on ' + (micLabel() || 'the default') + ', peak ' + tourPeak.toFixed(4) + ', ' + ((micFoundList && micFoundList.list.length) || 0) + ' device(s)');
     trStatus.textContent = NM.helpLine(kind, micLabel(), others);
     if (kind === 'dead' || !others) renderTourActions([{ id: 'tour-next', label: 'Continue', primary: true, disabled: true }, { id: 'tour-mic-none', label: 'Go on and type' }]);
     renderTourMics();
@@ -1796,19 +1796,19 @@
     for (let i = 0; i < n; i++) { const env = Math.sin((i + .5) / n * Math.PI), bh = Math.max(3, h * (.08 + .9 * tourLevels[i] * (.35 + .65 * env))); ctx.fillRect(i * (bw + gap), (h - bh) / 2, bw, bh); }
   }
   trSkip.addEventListener('click', (e) => { e.stopPropagation(); tourSend('tour-skip'); });
-  nus.on('tour:card', showTourCard);
-  nus.on('tour:update', updateTourCard);
-  nus.on('tour:end', endTourCard);
+  Madara.on('tour:card', showTourCard);
+  Madara.on('tour:update', updateTourCard);
+  Madara.on('tour:end', endTourCard);
   $('#logo-btn').addEventListener('click', () => tourSend('tour-start'));
-  nus.on('tour:start', () => tourSend('tour-start'));
-  // Read and drive handles for the CDP checks and captures, like __nusMotion.
-  window.__nusTour = { get card() { return tourCard; }, get trace() { return tourTrace.marks; }, mark: trMark, get shown() { return isShown(tourEl); }, get tucked() { return isShown(tourTuck); }, get speaking() { return speakingNow; }, get level() { return tourLevels[tourLevels.length - 1]; }, get heardMs() { return tourHeardMs; } };
+  Madara.on('tour:start', () => tourSend('tour-start'));
+  // Read and drive handles for the CDP checks and captures, like __MadaraMotion.
+  window.__MadaraTour = { get card() { return tourCard; }, get trace() { return tourTrace.marks; }, mark: trMark, get shown() { return isShown(tourEl); }, get tucked() { return isShown(tourTuck); }, get speaking() { return speakingNow; }, get level() { return tourLevels[tourLevels.length - 1]; }, get heardMs() { return tourHeardMs; } };
 
   // Desktop link tick: lit when the desktop's shared context is present.
   async function syncDesktopLink() {
     if (!settings || standalone) return;
     try {
-      const status = await nus.nusContextStatus();
+      const status = await Madara.MadaraContextStatus();
       $('#desktop-link').classList.toggle('off', !status.ok);
     } catch (_) { /* preview stub */ }
   }
@@ -1880,9 +1880,9 @@
     }
     if (knot3d && knot3d.redraw && !(knot3d.isAsleep && knot3d.isAsleep())) knot3d.redraw();
     if (!opts.silent) requestAnimationFrame(followKnot);
-    if (opts.persist && !opts.dock && nus.knotPosSet) Promise.resolve(nus.knotPosSet({ fx: knotPos.x / W, fy: knotPos.y / H })).catch(() => {});
+    if (opts.persist && !opts.dock && Madara.knotPosSet) Promise.resolve(Madara.knotPosSet({ fx: knotPos.x / W, fy: knotPos.y / H })).catch(() => {});
     // Main reads the brightness behind the Knot; tell it where that is.
-    if (!opts.silent && nus.knotAt) { const z = Math.pow(1.2, (nus.getZoomLevel && nus.getZoomLevel()) || 0); nus.knotAt({ x: knotPos.x * z, y: knotPos.y * z }); }
+    if (!opts.silent && Madara.knotAt) { const z = Math.pow(1.2, (Madara.getZoomLevel && Madara.getZoomLevel()) || 0); Madara.knotAt({ x: knotPos.x * z, y: knotPos.y * z }); }
   }
   function applyKnotPayload(p) {
     // On its way back from the island in the tour: this says where it is flying to.
@@ -1897,10 +1897,10 @@
   function applyCorner(next, persist) {
     if (!CORNERS.has(next)) next = 'br';
     applyKnotPos(cornerToPos(next));
-    if (persist && nus.knotCornerSet) Promise.resolve(nus.knotCornerSet(next)).catch(() => {});
+    if (persist && Madara.knotCornerSet) Promise.resolve(Madara.knotCornerSet(next)).catch(() => {});
   }
-  nus.on('knot:corner', (p) => applyCorner(p && p.corner, false));
-  nus.on('knot:pos', applyKnotPayload);
+  Madara.on('knot:corner', (p) => applyCorner(p && p.corner, false));
+  Madara.on('knot:pos', applyKnotPayload);
   window.addEventListener('resize', () => requestAnimationFrame(() => { if (knotPos) applyKnotPos(knotPos); }));
 
   // ---- the whole Knot travelling --------------------------------------------
@@ -1955,7 +1955,7 @@
     return knot3d.travelTo(to, { onDone: done, lasso: opts.lasso || null, region: opts.region || null });
   }
   // Main (the tray menu, Home, a voice command) asks the Knot to move.
-  nus.on('knot:move', (p) => {
+  Madara.on('knot:move', (p) => {
     if (!p) return;
     if (play && play.active) stopPlay('task');
     // "Go back": to where it was before it was last sent somewhere.
@@ -1989,7 +1989,7 @@
     }
     if (knot3d && knot3d.redraw && !(knot3d.isAsleep && knot3d.isAsleep())) knot3d.redraw();
   }
-  nus.on('knot:size', (p) => { if (p) applyKnotSize(p.size, p.animate !== false); });
+  Madara.on('knot:size', (p) => { if (p) applyKnotSize(p.size, p.animate !== false); });
   // Stepping aside: if the Knot is sitting on what it has to point at, it
   // skates clear first, and comes back when the guide ends. Not remembered.
   function clearSpotFor(rect) {
@@ -2035,7 +2035,7 @@
     if (guardGlow) $('#orb').dataset.guard = guardGlow; else delete $('#orb').dataset.guard;
     syncKnotUi();
   }
-  nus.on('focus:guard', (p) => {
+  Madara.on('focus:guard', (p) => {
     if (!p) return;
     clearTimeout(guardTimer);
     if (p.phase === 'hop') {
@@ -2142,7 +2142,7 @@
     // The pointer may now be off the orb: let the probe decide the mouse.
     if (e && !overUIAt(e.clientX, e.clientY)) setIgnore(true);
     releaseKeys();
-    if (nus.noteMouse) { const k = knotCentre(); nus.noteMouse({ by: 'dragged', x: k.x, y: k.y, knotX: k.x, knotY: k.y }); }
+    if (Madara.noteMouse) { const k = knotCentre(); Madara.noteMouse({ by: 'dragged', x: k.x, y: k.y, knotX: k.x, knotY: k.y }); }
   }
   orbEl.addEventListener('pointerup', endDrag);
   orbEl.addEventListener('pointercancel', endDrag);
@@ -2167,7 +2167,7 @@
   }
   // '' when the Knot is free to play, otherwise why not.
   function playBlocker() {
-    if (!window.NusPlay || !knot3d || !knotPos) return 'unavailable';
+    if (!window.MadaraPlay || !knot3d || !knotPos) return 'unavailable';
     if (islandOn) return 'island';
     if (reducedMotion()) return 'reduced-motion';
     if (guideActive() || busy || pttHeld || captureOn() || speakingNow || handsState.active || modalOpen() || tourCard || dragging || fileDragActive) return 'busy';
@@ -2176,20 +2176,20 @@
   }
   function playStore() {
     return {
-      get(k) { try { return window.localStorage.getItem('nus.' + k); } catch (_) { return null; } },
-      set(k, v) { try { window.localStorage.setItem('nus.' + k, v); } catch (_) { /* private storage */ } },
+      get(k) { try { return window.localStorage.getItem('Madara.' + k); } catch (_) { return null; } },
+      set(k, v) { try { window.localStorage.setItem('Madara.' + k, v); } catch (_) { /* private storage */ } },
     };
   }
   function makePlay() {
-    if (play || !window.NusPlay) return play;
+    if (play || !window.MadaraPlay) return play;
     const bounds = () => ({ w: window.innerWidth, h: window.innerHeight, m: KNOT_MARGIN });
     // What it looks like and sounds like. Both are made here, on the first game,
     // and hold nothing between games (play-fx.js, play-sound.js).
     const pal = (KSPEC.character && KSPEC.character.accent && KSPEC.character.accent.palette) || { idle: '#F5F5F7', listening: '#C58AFF', thinking: '#FFC76A', speaking: '#59B9FF', done: '#72DDA8', error: '#FF706B' };
-    playFx = window.NusPlayFx ? window.NusPlayFx.create({ doc: document, view: window, spec: KSPEC.host.play, palette: pal, font: getComputedStyle(document.body).fontFamily }) : null;
+    playFx = window.MadaraPlayFx ? window.MadaraPlayFx.create({ doc: document, view: window, spec: KSPEC.host.play, palette: pal, font: getComputedStyle(document.body).fontFamily }) : null;
     // Silent with Sound cues off, while the mic is live or the Knot speaks.
-    playSound = window.NusPlaySound ? window.NusPlaySound.create({ enabled: () => cues.isEnabled() && !pttHeld && !speakingNow && !captureOn() }) : null;
-    play = window.NusPlay.create({ doc: document, spec: KSPEC.host.play, host: {
+    playSound = window.MadaraPlaySound ? window.MadaraPlaySound.create({ enabled: () => cues.isEnabled() && !pttHeld && !speakingNow && !captureOn() }) : null;
+    play = window.MadaraPlay.create({ doc: document, spec: KSPEC.host.play, host: {
       now: () => performance.now(),
       raf: (fn) => requestAnimationFrame(fn),
       caf: (id) => cancelAnimationFrame(id),
@@ -2203,20 +2203,20 @@
       draw: (dt, v) => (playFx ? playFx.draw(dt, v, bounds()) : false),
       gesture: (name) => { if (knot3d && knot3d.gesture) knot3d.gesture(name); },
       store: playStore(),
-      log: (line) => nus.log(line),
+      log: (line) => Madara.log(line),
       onEnd: endPlay,
     } });
-    window.__nusPlay = play;
+    window.__MadaraPlay = play;
     return play;
   }
   function startPlay() {
     const why = playBlocker();
     if (why) {
-      nus.log('[play] not now: ' + why);
+      Madara.log('[play] not now: ' + why);
       if (why === 'busy') showHint({ text: 'Let me finish this first, then we can play.', ms: 2600 });
       // The game stays off with the system's reduce-motion setting on; say so
       // instead of doing nothing (the Mac CI runner has it on, 2026-11-16).
-      if (why === 'reduced-motion') showHint({ text: nus.platform === 'darwin' ? 'Hoops needs motion. Turn off Reduce motion in System Settings > Accessibility > Display to play.' : 'Hoops needs motion. Turn on Animation effects in Settings > Accessibility > Visual effects to play.', ms: 6000 });
+      if (why === 'reduced-motion') showHint({ text: Madara.platform === 'darwin' ? 'Hoops needs motion. Turn off Reduce motion in System Settings > Accessibility > Display to play.' : 'Hoops needs motion. Turn on Animation effects in Settings > Accessibility > Visual effects to play.', ms: 6000 });
       return false;
     }
     if (!makePlay()) return false;
@@ -2257,10 +2257,10 @@
     setIgnore(!overUIAt(p.x, p.y));
     armSleep();
   }
-  nus.on('play:start', () => startPlay());
+  Madara.on('play:start', () => startPlay());
   // A tour card or Hands taking the mouse is a task too.
-  nus.on('tour:card', () => stopPlay('task'));
-  nus.on('hands:state', (p) => { if (p && p.active) stopPlay('task'); });
+  Madara.on('tour:card', () => stopPlay('task'));
+  Madara.on('hands:state', (p) => { if (p && p.active) stopPlay('task'); });
   document.addEventListener('contextmenu', (e) => { if (play && play.active) { e.preventDefault(); e.stopPropagation(); stopPlay('user'); } }, true);
 
   // ---- drop a file on the Knot -------------------------------------------
@@ -2298,7 +2298,7 @@
     fileDragOff();
     if (!f) return;
     let p = '';
-    try { p = nus.filePath ? nus.filePath(f) : ''; } catch (_) { p = ''; }
+    try { p = Madara.filePath ? Madara.filePath(f) : ''; } catch (_) { p = ''; }
     if (!p) { showHint({ text: 'Could not read that file', ms: 3000 }); return; }
     // One gesture at a time: here the gulp is the acknowledgement. Thinking
     // follows when the gulp has finished.
@@ -2306,7 +2306,7 @@
     cues.play('gulp');
     lastAckAt = Date.now();
     setTimeout(holdWorking, Math.round(KSPEC.gestures.gulp.duration * 1000));
-    if (nus.fileAsk) nus.fileAsk({ path: p, name: f.name });
+    if (Madara.fileAsk) Madara.fileAsk({ path: p, name: f.name });
   });
 
   // ---- the strand: guide sessions on screen ----------------------------
@@ -2331,7 +2331,7 @@
       cues.play('arrive'); if (knot3d && knot3d.gesture) knot3d.gesture('arrive');
       if (pendingBubble) { showBubble(pendingBubble); pendingBubble = null; }
       if (guideState === 'unwinding') setGuideState('pointing');
-      if (nus.strandArrived) nus.strandArrived(targetSeq);
+      if (Madara.strandArrived) Madara.strandArrived(targetSeq);
     },
     onRewound() {
       if (guideTask === 'solve') { afterRewind = null; retractOnly = false; return; }
@@ -2345,7 +2345,7 @@
     cue(name) { cues.play(name); },
   });
 
-  function zoomFactor() { return Math.pow(1.2, (nus.getZoomLevel && nus.getZoomLevel()) || 0); }
+  function zoomFactor() { return Math.pow(1.2, (Madara.getZoomLevel && Madara.getZoomLevel()) || 0); }
   function dipRectToCss(r) { const z = zoomFactor(); return { x: r.x / z, y: r.y / z, w: r.w / z, h: r.h / z }; }
   function guideActive() { return !!guideState || !!(strand && strand.getState() !== 'idle'); }
 
@@ -2509,7 +2509,7 @@
     const z = zoomFactor();
     const rect = shown ? { x: Math.floor(bubble.offsetLeft * z) - 4, y: Math.floor(bubble.offsetTop * z) - 4, w: Math.ceil(bubble.offsetWidth * z) + 8, h: Math.ceil(bubble.offsetHeight * z) + 8 } : null;
     const key = JSON.stringify(rect);
-    if (key !== reportedBubbleRect) { reportedBubbleRect = key; if (nus.assignmentPainted) nus.assignmentPainted({ rect }); }
+    if (key !== reportedBubbleRect) { reportedBubbleRect = key; if (Madara.assignmentPainted) Madara.assignmentPainted({ rect }); }
   }
   // The bubble grows as its words change; keep it placed. (The tip no longer
   // moves while a bubble is open, so nothing needs to track it every frame.)
@@ -2571,8 +2571,8 @@
         // The introduction's one button: on to the tutorial.
         else if (a.id === 'tour') { clearTimeout(introTimer); dismissGuide('tour'); tourSend('tour-start'); }
         // An error bubble's fix lives in Settings > Keys; open it there.
-        else if (a.id === 'settings') { dismissGuide('settings'); if (nus.openSettings) nus.openSettings('keys'); }
-        else if (nus.guideAsk) nus.guideAsk({ action: a.id, text: '' });
+        else if (a.id === 'settings') { dismissGuide('settings'); if (Madara.openSettings) Madara.openSettings('keys'); }
+        else if (Madara.guideAsk) Madara.guideAsk({ action: a.id, text: '' });
       });
       actions.appendChild(b);
     });
@@ -2705,7 +2705,7 @@
     quickInput.focus();
     syncKnotUi();
     // A brain process starts now, so the ask that follows pays only the model.
-    if (nus.guideWarm) nus.guideWarm();
+    if (Madara.guideWarm) Madara.guideWarm();
   }
   // A click on the Knot makes this window the foreground one. Once nothing here
   // wants keys the keyboard goes back to the app. A tick later, so that whatever
@@ -2718,7 +2718,7 @@
   let releaseTimer = null;
   function releaseKeys() {
     clearTimeout(releaseTimer);
-    releaseTimer = setTimeout(() => { if (document.hasFocus() && !keysWanted() && nus.releaseKeys) nus.releaseKeys(); }, 0);
+    releaseTimer = setTimeout(() => { if (document.hasFocus() && !keysWanted() && Madara.releaseKeys) Madara.releaseKeys(); }, 0);
   }
   function closeQuickAsk() {
     quickOpen = false;
@@ -2743,19 +2743,19 @@
     const about = quickAbout;
     const toPranav = quickFeedback;
     const address = quickContact;
-    if (address) { closeQuickAsk(); if (text && nus.guideAsk) nus.guideAsk({ text, source: 'typed', contact: true }); return; }
+    if (address) { closeQuickAsk(); if (text && Madara.guideAsk) Madara.guideAsk({ text, source: 'typed', contact: true }); return; }
     if (!text) { closeQuickAsk(); if (!about && !toPranav && !standalone) runMode('guide', ''); return; }
-    if (toPranav) { closeQuickAsk(); if (nus.guideAsk) nus.guideAsk({ text, source: 'typed', feedback: true }); return; }
+    if (toPranav) { closeQuickAsk(); if (Madara.guideAsk) Madara.guideAsk({ text, source: 'typed', feedback: true }); return; }
     // The acknowledgement comes first, inside the frame of the keypress; the
     // line closes alongside it.
     ack();
     closeQuickAsk();
-    if (nus.guideAsk) nus.guideAsk({ text, source: 'typed', about: !!about });
+    if (Madara.guideAsk) Madara.guideAsk({ text, source: 'typed', about: !!about });
   });
   // Ctrl+Shift+T (main): the thread is already on the control under the
   // cursor; the composer opens for a question about it.
-  nus.on('quick:open', (p) => openQuickAsk(p && p.context ? String(p.context) : null, !!(p && p.feedback), !!(p && p.contact)));
-  nus.on('assignment:takeover', () => {
+  Madara.on('quick:open', (p) => openQuickAsk(p && p.context ? String(p.context) : null, !!(p && p.feedback), !!(p && p.contact)));
+  Madara.on('assignment:takeover', () => {
     closeQuickAsk();
     pendingBubble = null;
     afterRewind = null;
@@ -2780,7 +2780,7 @@
     else endGuide();
     // The bubble's own session rides along, so OK on an old Hands bubble can
     // never stop the task that started after it (live 2026-10-12).
-    if (nus.guideDismiss) nus.guideDismiss(reason, bubble.dataset.sessionId || '');
+    if (Madara.guideDismiss) Madara.guideDismiss(reason, bubble.dataset.sessionId || '');
     releaseKeys();
   }
 
@@ -2799,8 +2799,8 @@
   function answerKeep(keep, auto) {
     clearTimeout(keepTimer);
     if (!isShown(keepChip)) return;
-    if (keep) { if (nus.guideKeep) nus.guideKeep(keepSession); }
-    else if (nus.guideSkip) nus.guideSkip(keepSession);
+    if (keep) { if (Madara.guideKeep) Madara.guideKeep(keepSession); }
+    else if (Madara.guideSkip) Madara.guideSkip(keepSession);
     $('#keep-text').textContent = keep ? 'Remembered. Next time this replays with no model.' : (auto ? 'Forgotten.' : 'Forgotten. Nothing kept.');
     $('#keep-yes').classList.add('hidden');
     $('#keep-no').classList.add('hidden');
@@ -2851,17 +2851,17 @@
     const z = zoomFactor();
     const rect = shown ? { x: Math.floor(knotHint.offsetLeft * z) - 4, y: Math.floor(knotHint.offsetTop * z) - 4, w: Math.ceil(knotHint.offsetWidth * z) + 8, h: Math.ceil(knotHint.offsetHeight * z) + 8 } : null;
     const key = JSON.stringify(rect);
-    if (key !== reportedHintRect) { reportedHintRect = key; if (nus.assignmentPainted) nus.assignmentPainted({ hint: rect }); }
+    if (key !== reportedHintRect) { reportedHintRect = key; if (Madara.assignmentPainted) Madara.assignmentPainted({ hint: rect }); }
   }
-  nus.on('guide:hint', showHint);
+  Madara.on('guide:hint', showHint);
   // A sentence of the current step, spoken as soon as the model wrote it;
   // the first one of a step clears whatever the last step was still saying.
-  nus.on('guide:say', (p) => { if (p && p.text) say(p.text, { restart: !!p.first, ack: !!p.ack, cached: !!p.cached, sid: p.sid != null ? String(p.sessionId || '') + ':' + p.sid : null }); });
-  nus.on('assignment:voice', p => {
+  Madara.on('guide:say', (p) => { if (p && p.text) say(p.text, { restart: !!p.first, ack: !!p.ack, cached: !!p.cached, sid: p.sid != null ? String(p.sessionId || '') + ':' + p.sid : null }); });
+  Madara.on('assignment:voice', p => {
     companionVoiceEnabled = !!(p && p.enabled);
     if (!companionVoiceEnabled) stopSpeaking();
   });
-  nus.on('assignment:paint', (p) => {
+  Madara.on('assignment:paint', (p) => {
     if (!p) return;
     // Two frames acknowledge a rendered update, not receipt of the model token.
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -2877,9 +2877,9 @@
       if (isChip && visible) {
         // The chip was just inserted above; acknowledge only after its paint.
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (nus.assignmentPainted) nus.assignmentPainted({ id: p.id, at: Date.now(), visible: isShown(knotHint) });
+          if (Madara.assignmentPainted) Madara.assignmentPainted({ id: p.id, at: Date.now(), visible: isShown(knotHint) });
         }));
-      } else if (nus.assignmentPainted) nus.assignmentPainted({ id: p.id, at, visible });
+      } else if (Madara.assignmentPainted) Madara.assignmentPainted({ id: p.id, at, visible });
     }));
   });
   function hideHint() {
@@ -3051,10 +3051,10 @@
   // really wears, so the dashboard never names a colour of its own.
   let reportedKnotWord = '';
   function reportKnotWord(v) {
-    if (!nus.guideAsk) return;
+    if (!Madara.guideAsk) return;
     const payload = { action: 'knot-word', word: v.word, tone: v.tone, step: v.step, bar: v.bar, esc: v.esc, accent: getComputedStyle(islandEl).getPropertyValue('--isl-acc').trim() };
     const key = JSON.stringify(payload);
-    if (key !== reportedKnotWord) { reportedKnotWord = key; nus.guideAsk(payload); }
+    if (key !== reportedKnotWord) { reportedKnotWord = key; Madara.guideAsk(payload); }
   }
   // Main says when Hands has the mouse and when it is waiting on a card.
   // Hands start sounds as it takes the mouse, Hands stop as it gives it back
@@ -3072,7 +3072,7 @@
     }
     syncHandsGlow(); syncKnotUi();
   }
-  nus.on('hands:state', (p) => setHandsState(p && p.active, p && p.waiting));
+  Madara.on('hands:state', (p) => setHandsState(p && p.active, p && p.waiting));
   function islandLine(text, ms) {
     islLine.textContent = String(text || '');
     clearTimeout(islLineTimer);
@@ -3091,7 +3091,7 @@
     if (notchGeo) notchThreadSync(false);
   }
   // ---- the pill during a task (pill.js) ------------------------------------
-  const pill = window.NusPill;
+  const pill = window.MadaraPill;
   let pillFlash = null, pillFlashTimer = null, pillHeldOpen = false, pillHold = 0;
   const pillStep = pill.stepper({ apply: (text) => {
     islStep.textContent = text;
@@ -3123,16 +3123,16 @@
     pillFree = false;
     document.body.classList.remove('pill-free');
     islAnim = null; islWidth = ISLAND.idle; islandEl.style.width = ISLAND.idle + 'px';
-    reportedIslandRect = ''; if (nus.assignmentPainted) nus.assignmentPainted({ hint: null });
+    reportedIslandRect = ''; if (Madara.assignmentPainted) Madara.assignmentPainted({ hint: null });
     if (knotMenu && knotMenu.source === 'pill') knotMenu.close();
   }
   // The task list: this pill, unfolded (task-panel.js). The same element, the
   // same words and the same timing; the Knot rides the right end as ever.
-  const taskPanel = window.NusTaskPanel ? window.NusTaskPanel.create({
+  const taskPanel = window.MadaraTaskPanel ? window.MadaraTaskPanel.create({
     doc: document,
     host: islandEl,
     // Esc stays armed while either the list or the menu is up.
-    send: (p) => nus.guideAsk(p && p.action === 'task-panel' ? { action: 'task-panel', open: !!p.open || !!(knotMenu && knotMenu.open) } : p),
+    send: (p) => Madara.guideAsk(p && p.action === 'task-panel' ? { action: 'task-panel', open: !!p.open || !!(knotMenu && knotMenu.open) } : p),
     onLayout: () => { relayoutIsland(); requestAnimationFrame(reportIslandRect); },
   }) : null;
   // The free Knot's hover panel: the same panel again, in a host of its own beside
@@ -3141,31 +3141,31 @@
   const knotPanelEl = document.createElement('div');
   knotPanelEl.id = 'knot-panel';
   document.body.appendChild(knotPanelEl);
-  const knotPanel = window.NusTaskPanel ? window.NusTaskPanel.create({
+  const knotPanel = window.MadaraTaskPanel ? window.MadaraTaskPanel.create({
     doc: document,
     host: knotPanelEl,
     emptyOk: true,
-    send: (p) => nus.guideAsk(p),
+    send: (p) => Madara.guideAsk(p),
     onLayout: () => placeKnotPanel(),
   }) : null;
   function placeKnotPanel() {
     let rect = null;
     if (knotPanel && knotPanel.open) {
-      const p = window.NusTaskPanel.besideKnot($('#orb').getBoundingClientRect(), { w: knotPanelEl.offsetWidth, h: knotPanelEl.offsetHeight }, { w: window.innerWidth, h: window.innerHeight });
+      const p = window.MadaraTaskPanel.besideKnot($('#orb').getBoundingClientRect(), { w: knotPanelEl.offsetWidth, h: knotPanelEl.offsetHeight }, { w: window.innerWidth, h: window.innerHeight });
       knotPanelEl.style.left = p.left + 'px'; knotPanelEl.style.top = p.top + 'px'; knotPanelEl.dataset.side = p.side;
       const z = zoomFactor(), r = knotPanelEl.getBoundingClientRect();
       rect = { x: Math.floor(p.left * z) - 4, y: Math.floor(p.top * z) - 4, w: Math.ceil(r.width * z) + 8, h: Math.ceil(r.height * z) + 8 };
     }
-    if (nus.assignmentPainted) nus.assignmentPainted({ panel: rect });
+    if (Madara.assignmentPainted) Madara.assignmentPainted({ panel: rect });
   }
   // Something else by the Knot: a hover stays a hover. Nothing listed still opens,
   // with the empty state.
   function knotPanelMayOpen() {
     return !islandOn && knotPanel.available() && !(taskPanel && taskPanel.open) && !quickOpen && !(knotMenu && knotMenu.open) && !isShown(bubble) && !isShown(tourEl) && !modalOpen() && !dragging && !fileDragActive && !pttHeld;
   }
-  const knotHover = knotPanel && window.NusTaskPanel.presence({
-    dwellMs: window.NusTaskPanel.HOVER_OPEN_MS,
-    leaveMs: window.NusTaskPanel.HOVER_LEAVE_MS,
+  const knotHover = knotPanel && window.MadaraTaskPanel.presence({
+    dwellMs: window.MadaraTaskPanel.HOVER_OPEN_MS,
+    leaveMs: window.MadaraTaskPanel.HOVER_LEAVE_MS,
     isOpen: () => knotPanel.open,
     canOpen: knotPanelMayOpen,
     open: () => knotPanel.setOpen(true),
@@ -3181,14 +3181,14 @@
   }
   // Opened by a tap there may be no pointer to leave: it goes by itself unless touched again.
   let knotTapTimer = null;
-  function knotTapFold() { clearTimeout(knotTapTimer); knotTapTimer = setTimeout(() => { if (knotPanel.typing()) knotTapFold(); else knotPanelShut(); }, window.NusTaskPanel.FOLD_AFTER_MS); }
+  function knotTapFold() { clearTimeout(knotTapTimer); knotTapTimer = setTimeout(() => { if (knotPanel.typing()) knotTapFold(); else knotPanelShut(); }, window.MadaraTaskPanel.FOLD_AFTER_MS); }
   function knotPanelTap() {
     if (knotPanel.open) { knotPanelShut(); return; }
     knotPanel.setOpen(true);
     knotTapFold();
   }
   knotPanelEl.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') knotTapFold(); });
-  nus.on('tasks:event', (p) => {
+  Madara.on('tasks:event', (p) => {
     if (!taskPanel) return;
     if (p && p.type === 'esc' && knotMenu && knotMenu.open) { knotMenu.close(); return; }
     if (p && p.type === 'esc' && knotPanel && knotPanelBack()) return;
@@ -3198,10 +3198,10 @@
     // Answered in the list or by voice: the Knot's copy of the card goes too.
     if (p && p.type === 'answered' && isShown(bubble) && bubble.dataset.task === 'hands') hideBubble();
   });
-  if (nus.settingsGet) nus.settingsGet().then((s) => { if (taskPanel && s && s._ptt) taskPanel.setKey(s._ptt); if (knotPanel && s && s._ptt) knotPanel.setKey(s._ptt); }).catch(() => {});
+  if (Madara.settingsGet) Madara.settingsGet().then((s) => { if (taskPanel && s && s._ptt) taskPanel.setKey(s._ptt); if (knotPanel && s && s._ptt) knotPanel.setKey(s._ptt); }).catch(() => {});
   // An open list folds once the pointer has left it. The Knot riding the pill counts as with it.
-  const listPresence = taskPanel && window.NusTaskPanel.presence({
-    leaveMs: window.NusTaskPanel.FOLD_AFTER_MS,
+  const listPresence = taskPanel && window.MadaraTaskPanel.presence({
+    leaveMs: window.MadaraTaskPanel.FOLD_AFTER_MS,
     isOpen: () => taskPanel.open,
     close: () => taskPanel.setOpen(false),
     holds: () => taskPanel.typing() || taskPanel.waiting(),
@@ -3216,9 +3216,9 @@
     // Something else came to the Knot, or the Knot is on the move: the list gives way.
     if (knotPanel.open && (islandOn || dragging || quickOpen || isShown(bubble))) knotPanelShut();
   }
-  // Read and drive handle for the CDP checks and captures, like __nusIsland.
-  window.__nusTasks = taskPanel;
-  window.__nusKnotPanel = knotPanel;
+  // Read and drive handle for the CDP checks and captures, like __MadaraIsland.
+  window.__MadaraTasks = taskPanel;
+  window.__MadaraKnotPanel = knotPanel;
   if (taskPanel) taskPanel.showWindows = showProjectWindows;
   let reportedIslandRect = '';
   function reportIslandRect() {
@@ -3227,12 +3227,12 @@
     const z = zoomFactor(), r = islandEl.getBoundingClientRect();
     const rect = (islandOn || pillFree) && r.width ? { x: Math.floor(r.left * z) - 4, y: Math.floor(r.top * z) - 4, w: Math.ceil(r.width * z) + 8, h: Math.ceil(r.height * z) + 8 } : null;
     const key = JSON.stringify(rect);
-    if (key !== reportedIslandRect) { reportedIslandRect = key; if (nus.assignmentPainted) nus.assignmentPainted({ hint: rect }); }
+    if (key !== reportedIslandRect) { reportedIslandRect = key; if (Madara.assignmentPainted) Madara.assignmentPainted({ hint: rect }); }
   }
   function setIsland(on) {
     on = !!on;
     if (on === islandOn) return;
-    const menuStays = !!(knotMenu && knotMenu.open);
+    const meMadaratays = !!(knotMenu && knotMenu.open);
     if (quickOpen) closeQuickAsk();
     if (!on && taskPanel) taskPanel.setOpen(false);
     if (on && knotPanel && knotPanel.open) knotPanelShut();
@@ -3245,16 +3245,16 @@
       islLine.textContent = ''; islWord.textContent = '';
       islAnim = null; islWidth = ISLAND.idle; islandEl.style.width = ISLAND.idle + 'px'; orbEl.style.transform = '';
       appEl.style.translate = '';
-      reportedIslandRect = ''; if (nus.assignmentPainted) nus.assignmentPainted({ hint: null });
+      reportedIslandRect = ''; if (Madara.assignmentPainted) Madara.assignmentPainted({ hint: null });
       // Main sends the saved spot right after (knot:pos); until then, the corner.
       applyCorner('br', false);
     }
     applyKnotSize(lastKnotSize, false);
     syncKnotUi();
     requestAnimationFrame(followKnot);
-    if (menuStays) knotMenu.show(on ? 'pill' : 'knot');
+    if (meMadaratays) knotMenu.show(on ? 'pill' : 'knot');
   }
-  nus.on('knot:island', (p) => { const on = !!(p && p.on); if ((on !== islandOn || tourIslandWant !== null) && tourCard && isShown(tourEl) && knot3d && !reducedMotion()) tourIslandSwitch(on); else setIsland(on); });
+  Madara.on('knot:island', (p) => { const on = !!(p && p.on); if ((on !== islandOn || tourIslandWant !== null) && tourCard && isShown(tourEl) && knot3d && !reducedMotion()) tourIslandSwitch(on); else setIsland(on); });
   // Island in the notch (Mac): where the notch is in this window, or { on: false }. Main sends it
   // before the island switch, so the Knot docks in the right place the first time.
   function setNotch(p) {
@@ -3278,7 +3278,7 @@
     dockKnot();
     relayoutIsland();
   }
-  nus.on('knot:notch', setNotch);
+  Madara.on('knot:notch', setNotch);
 
   // ---- the notch's panel (slice 2) ---------------------------------------------
   // The pointer resting on the notch opens a black panel hanging from it: the ask line first
@@ -3288,13 +3288,13 @@
   const notchPanelEl = document.createElement('div');
   notchPanelEl.id = 'notch-panel';
   notchPanelEl.hidden = true;
-  notchPanelEl.innerHTML = '<input class="np-ask" type="text" maxlength="500" placeholder="Ask anything, then Enter" aria-label="Ask Nus"><div class="np-head">Today</div><div class="np-rows"></div><div class="np-tasks" hidden></div><div class="np-foot"></div>';
+  notchPanelEl.innerHTML = '<input class="np-ask" type="text" maxlength="500" placeholder="Ask anything, then Enter" aria-label="Ask Madara"><div class="np-head">Today</div><div class="np-rows"></div><div class="np-tasks" hidden></div><div class="np-foot"></div>';
   document.body.appendChild(notchPanelEl);
   const npAsk = notchPanelEl.querySelector('.np-ask'), npRows = notchPanelEl.querySelector('.np-rows');
   const npTasks = notchPanelEl.querySelector('.np-tasks'), npFoot = notchPanelEl.querySelector('.np-foot');
   let notchPanelOpen = false, notchList = null, notchKey = 'Control+Alt+Space';
-  if (nus.settingsGet) nus.settingsGet().then((s) => { if (s && s._ptt) notchKey = s._ptt; }).catch(() => {});
-  nus.on('settings:changed', (s) => { if (s && s._ptt) notchKey = s._ptt; });
+  if (Madara.settingsGet) Madara.settingsGet().then((s) => { if (s && s._ptt) notchKey = s._ptt; }).catch(() => {});
+  Madara.on('settings:changed', (s) => { if (s && s._ptt) notchKey = s._ptt; });
   function npLine(cls, text) { const n = document.createElement('div'); n.className = cls; n.textContent = text; return n; }
   // Everything from the list goes in as text, never as markup: a task is in the person's own words.
   function renderNotchPanel() {
@@ -3308,18 +3308,18 @@
       npRows.appendChild(r);
     }
     // Running tasks, as a count only: the list itself still opens from the pill's words, as ever.
-    const listed = taskPanel ? window.NusTaskPanel.listed(taskPanel.tasks) : [];
+    const listed = taskPanel ? window.MadaraTaskPanel.listed(taskPanel.tasks) : [];
     npTasks.hidden = !listed.length;
-    if (listed.length) npTasks.textContent = 'Tasks: ' + window.NusTaskPanel.countLine(listed);
-    npFoot.textContent = 'Or hold ' + window.NusTaskPanel.keyLabel(notchKey) + ' and say it';
+    if (listed.length) npTasks.textContent = 'Tasks: ' + window.MadaraTaskPanel.countLine(listed);
+    npFoot.textContent = 'Or hold ' + window.MadaraTaskPanel.keyLabel(notchKey) + ' and say it';
     reportNotchPanelRect();
   }
-  nus.on('notch:list', (p) => { notchList = p || { rows: [] }; if (notchPanelOpen) renderNotchPanel(); });
+  Madara.on('notch:list', (p) => { notchList = p || { rows: [] }; if (notchPanelOpen) renderNotchPanel(); });
   // Like the pill, it quotes the person's own words: masked out of every screenshot the model reads.
   function reportNotchPanelRect() {
-    if (!nus.assignmentPainted) return;
+    if (!Madara.assignmentPainted) return;
     const r = notchPanelOpen ? notchPanelEl.getBoundingClientRect() : null, z = zoomFactor();
-    nus.assignmentPainted({ panel: r && r.width ? { x: Math.floor(r.left * z) - 4, y: Math.floor(r.top * z) - 4, w: Math.ceil(r.width * z) + 8, h: Math.ceil(r.height * z) + 8 } : null });
+    Madara.assignmentPainted({ panel: r && r.width ? { x: Math.floor(r.left * z) - 4, y: Math.floor(r.top * z) - 4, w: Math.ceil(r.width * z) + 8, h: Math.ceil(r.height * z) + 8 } : null });
   }
   function notchPanelMayOpen() {
     return islandOn && !!notchGeo && !notchLoose && !dragging && !modalOpen() && !(play && play.active) && !isShown(tourEl) && !pttHeld && !quickOpen && !(taskPanel && taskPanel.open) && !(knotMenu && knotMenu.open);
@@ -3329,7 +3329,7 @@
     notchPanelOpen = true;
     notchPanelEl.hidden = false;
     document.body.classList.add('notch-open');
-    if (nus.guideAsk) nus.guideAsk({ action: 'notch-list' });
+    if (Madara.guideAsk) Madara.guideAsk({ action: 'notch-list' });
     renderNotchPanel();
     notchThreadSync(true);
     cues.play('bubble');
@@ -3370,7 +3370,7 @@
     if (!text) return;
     ack();
     closeNotchPanel(true);
-    if (nus.guideAsk) nus.guideAsk({ text: text.slice(0, 500), source: 'typed' });
+    if (Madara.guideAsk) Madara.guideAsk({ text: text.slice(0, 500), source: 'typed' });
   });
   // The pointer on the notch (or on the Knot beside it) for hoverMs opens the panel; a pointer
   // passing through faster than hoverSpeed, on its way to a menu, does not.
@@ -3381,7 +3381,7 @@
     if (x >= g.x - pad && x <= g.x + g.w + pad && y >= g.y) return true;
     return !!knotPos && !notchLoose && Math.hypot(x - knotPos.x, y - knotPos.y) <= 22;
   }
-  const notchHover = window.NusTaskPanel ? window.NusTaskPanel.presence({
+  const notchHover = window.MadaraTaskPanel ? window.MadaraTaskPanel.presence({
     dwellMs: NOTCH.hoverMs,
     leaveMs: NOTCH.leaveMs,
     isOpen: () => notchPanelOpen,
@@ -3517,7 +3517,7 @@
   }
 
   // Read and drive handle for checks over the DevTools protocol.
-  window.__nusNotch = {
+  window.__MadaraNotch = {
     get geo() { return notchGeo; },
     get loose() { return notchLoose; },
     get panelOpen() { return notchPanelOpen; },
@@ -3550,17 +3550,17 @@
     el.style.left = clampX(x) + 'px';
     el.style.top = clampY(y) + 'px';
   }
-  const knotMenu = window.NusKnotMenu ? window.NusKnotMenu.create({
+  const knotMenu = window.MadaraKnotMenu ? window.MadaraKnotMenu.create({
     doc: document,
-    options: window.NusQuickOptions,
-    read: () => (nus.settingsGet ? nus.settingsGet() : null),
-    write: (patch) => nus.settingsSet(patch),
-    action: (id) => { if (id === 'play') { startPlay(); return; } nus.guideAsk({ action: id }); },
+    options: window.MadaraQuickOptions,
+    read: () => (Madara.settingsGet ? Madara.settingsGet() : null),
+    write: (patch) => Madara.settingsSet(patch),
+    action: (id) => { if (id === 'play') { startPlay(); return; } Madara.guideAsk({ action: id }); },
     // Reduce motion on: the row stays, and picking it says why there is no game.
     canPlay: () => { const why = playBlocker(); return why === '' || why === 'reduced-motion'; },
     place: placeMenu,
     onChange: (open) => {
-      nus.guideAsk({ action: 'task-panel', menu: true, open: open || !!(taskPanel && taskPanel.open) });
+      Madara.guideAsk({ action: 'task-panel', menu: true, open: open || !!(taskPanel && taskPanel.open) });
       // While Hands works, the keyboard stays with the window in front.
       // With the ask line open the keys stay on it: the menu taking them left what
       // was typed going nowhere after a click on the free Knot.
@@ -3569,7 +3569,7 @@
     },
   }) : null;
   if (knotMenu) document.body.appendChild(knotMenu.el);
-  nus.on('settings:changed', (s) => { if (knotMenu) knotMenu.setSettings(s); });
+  Madara.on('settings:changed', (s) => { if (knotMenu) knotMenu.setSettings(s); });
   window.addEventListener('blur', () => { if (knotMenu) knotMenu.close(); });
   // On the pill: a click on the state word unfolds the list; a right click or a
   // long press opens the menu. The same on the Knot riding it.
@@ -3605,14 +3605,14 @@
   orbEl.addEventListener('pointermove', (e) => { if (islandOn) pressMove(e); });
   orbEl.addEventListener('pointerup', () => pressEnd());
   orbEl.addEventListener('pointercancel', () => pressEnd());
-  window.__nusMenu = knotMenu;
-  window.__nusPill = { get free() { return pillFree; }, get flash() { return pillFlash; }, get step() { return pillStep.shown; } };
+  window.__MadaraMenu = knotMenu;
+  window.__MadaraPill = { get free() { return pillFree; }, get flash() { return pillFlash; }, get step() { return pillStep.shown; } };
   pillReady = true;
   syncIsland(lastIslandState);
   window.addEventListener('resize', () => { if (islandOn) requestAnimationFrame(() => dockKnot()); });
-  // Read and drive handles for the CDP checks and captures, like __nusMotion.
-  window.__nusHands = { set: setHandsState, get state() { return handsState; } };
-  window.__nusIsland = { set: setIsland, line: islandLine, get on() { return islandOn; }, get width() { return islWidth; }, speaking(on) { setSpeaking(!!on); }, slow(k) { islTimeScale = Math.max(1, Number(k) || 1); } };
+  // Read and drive handles for the CDP checks and captures, like __MadaraMotion.
+  window.__MadaraHands = { set: setHandsState, get state() { return handsState; } };
+  window.__MadaraIsland = { set: setIsland, line: islandLine, get on() { return islandOn; }, get width() { return islWidth; }, speaking(on) { setSpeaking(!!on); }, slow(k) { islTimeScale = Math.max(1, Number(k) || 1); } };
 
   // ---- the Hands edge glow -------------------------------------------------
   // One cool blue glow round the whole screen edge while Hands has the mouse
@@ -3651,7 +3651,7 @@
     if (!on && glowTimer) { clearInterval(glowTimer); glowTimer = null; for (const el of glowStrips) el.style.opacity = '0'; }
   }
 
-  nus.on('guide:state', (p) => setGuideState(p && p.state, p && p.task));
+  Madara.on('guide:state', (p) => setGuideState(p && p.state, p && p.task));
   // A whole window or a big panel: a point in its middle says nothing, so the
   // thread perches on its corner instead (Little acrobat). Sparingly.
   function perchWorthy(rect, frame) {
@@ -3659,7 +3659,7 @@
     return !!frame && rect.w >= A.minWidth && rect.h >= A.minHeight;
   }
   let stepsThisGuide = 0;
-  nus.on('guide:target', (p) => { stopWindowTour(false); onGuideTarget(p); });
+  Madara.on('guide:target', (p) => { stopWindowTour(false); onGuideTarget(p); });
   // A project resuming: the Knot's one thread goes to each open window that is
   // the project's, one after another, and comes home. Hands' first target takes
   // the thread over. Held still under reduced motion: the first window only.
@@ -3688,7 +3688,7 @@
     cues.play('reach');
     next();
   }
-  nus.on('tasks:windows', (p) => { if (p && Array.isArray(p.rects)) showProjectWindows(p.rects.filter((r) => r && r.w > 0 && r.h > 0)); });
+  Madara.on('tasks:windows', (p) => { if (p && Array.isArray(p.rects)) showProjectWindows(p.rects.filter((r) => r && r.w > 0 && r.h > 0)); });
   // "Circle it": a ring drawn around the control the thread points at, for a
   // few seconds. Pointer-free; a new step or the end of the guide removes it.
   function clearCircle() { clearTimeout(circleTimer); circleTimer = null; if (circleEl) { circleEl.remove(); circleEl = null; } }
@@ -3714,7 +3714,7 @@
     circleTimer = setTimeout(clearCircle, 6000);
     return true;
   }
-  nus.on('guide:circle', () => { if (!drawCircle()) showHint({ text: 'Ask me where something is first, then say "circle it".', ms: 3500 }); });
+  Madara.on('guide:circle', () => { if (!drawCircle()) showHint({ text: 'Ask me where something is first, then say "circle it".', ms: 3500 }); });
   function onGuideTarget(p) {
     if (!strand || !p || !p.bbox) return;
     hideBubble();
@@ -3776,7 +3776,7 @@
   }
   // The model confirmed a quick pick: its wording replaces the placeholder in
   // place. The thread does not move and nothing re-animates.
-  nus.on('guide:update', (p) => {
+  Madara.on('guide:update', (p) => {
     if (!p || (p.seq != null && targetSeq != null && p.seq !== targetSeq)) return;
     if (pendingBubble) {
       if (p.kicker != null) pendingBubble.kicker = p.kicker;
@@ -3794,13 +3794,13 @@
   });
   // The model found nothing to point at after a quick pick: the thread goes
   // home on its own; main's explanation bubble follows by the Knot.
-  nus.on('guide:retract', () => {
+  Madara.on('guide:retract', () => {
     stopWindowTour(false);
     hideBubble();
     pendingBubble = null;
     if (strand && strand.getState() !== 'idle') { retractOnly = true; cues.play('rewind'); strand.rewind(); }
   });
-  nus.on('guide:bubble', onGuideBubble);
+  Madara.on('guide:bubble', onGuideBubble);
   function onGuideBubble(p) {
     if (!p) return;
     // The list is open and shows this card already: no second one, the words still spoken.
@@ -3811,7 +3811,7 @@
     if (tourCard && isShown(tourEl) && !(p.actions && p.actions.length) && p.task !== 'hands') { trStatus.textContent = String(p.text || ''); if (p.speak) say(p.speak); return; }
     showBubble(Object.assign({}, p, { anchor: p.anchor || 'knot' }));
   }
-  nus.on('guide:done', onGuideDone);
+  Madara.on('guide:done', onGuideDone);
   function onGuideDone(p) {
     clearMarks(false);
     hideBubble();
@@ -3831,7 +3831,7 @@
   // first bubble by hand. Every bubble after this one is the quick projection.
   let introTimer = null, introUp = false;
   function playIntro() {
-    if (settings && !settings.introSeen) { settings.introSeen = true; Promise.resolve(nus.settingsSet({ introSeen: true })).catch(() => {}); }
+    if (settings && !settings.introSeen) { settings.introSeen = true; Promise.resolve(Madara.settingsSet({ introSeen: true })).catch(() => {}); }
     if (!strand || guideActive() || quickOpen) { tourSend('tour-start'); return; }
     noteActivity();
     introUp = true;
@@ -3845,7 +3845,7 @@
   // Main samples how bright the screen is behind the Knot (one number, kept
   // nowhere) so the mark stays clean on a white page as well as a dark one.
   let onLight = false;
-  nus.on('knot:backdrop', (p) => {
+  Madara.on('knot:backdrop', (p) => {
     if (!p || !Number.isFinite(p.luma)) return;
     if (knot3d && knot3d.setBackdrop) knot3d.setBackdrop(p.luma);
     // The state glows are CSS shadows round the orb. On a dark screen they read
@@ -3858,7 +3858,7 @@
 
   // ---- boot --------------------------------------------------------------
   (async function boot() {
-    settings = await nus.settingsGet();
+    settings = await Madara.settingsGet();
     standalone = settings._standalone === true;
     document.documentElement.classList.toggle('standalone', standalone);
     cues.setEnabled(settings.sounds !== false);
@@ -3866,15 +3866,15 @@
     applyKnotSize(settings.knotSize, false);
     // Founder machines get a debug handle so a DevTools session can drive the
     // Knot and the strand directly (used by the capture rig and the harness).
-    if (settings._founderTools) window.__nus = { engine, knot: knot3d, strand, moveKnotTo, showBubble, showHint, setGuideState, syncKnotUi, applyCorner, applyKnotPos, openQuickAsk, closeQuickAsk };
+    if (settings._founderTools) window.__Madara = { engine, knot: knot3d, strand, moveKnotTo, showBubble, showHint, setGuideState, syncKnotUi, applyCorner, applyKnotPos, openQuickAsk, closeQuickAsk };
     assistShortcut = (settings.shortcuts && settings.shortcuts.assist) || DEFAULT_ASSIST_SHORTCUT;
     syncAssistShortcutLabels();
     // Founder tooling (stealth, packs, résumé) exists only on machines that
-    // set NUS_FOUNDER=1; everyone else never sees the rows.
+    // set Madara_FOUNDER=1; everyone else never sees the rows.
     document.documentElement.classList.toggle('founder', !!settings._founderTools);
     syncRehearsalCluster();
     syncPlaceholder();
-    const st = await nus.captureState();
+    const st = await Madara.captureState();
     syncCaptureUi(st.active);
     // First run: the drawn hello, then the tutorial. After that, the tutorial alone.
     if (standalone && !settings.onboarded && !settings.introSeen) setTimeout(playIntro, 900);
@@ -3889,9 +3889,9 @@ function createPreviewBridge() {
   const listeners = new Map();
   const settings = {
     provider: 'groq', apiKeys: { groq: '' },
-    models: { groq: { fast: 'llama-3.1-8b-instant', smart: 'llama-3.3-70b-versatile' } },
+    models: { groq: { fast: 'qwen/qwen3.8-27b', smart: 'qwen/qwen3.8-27b' } },
     shortcuts: { assist: 'CommandOrControl+Return' }, smart: false, onboarded: true,
-    resumeContext: '', packPath: '', sparPath: '', speakReplies: false, shareNusContextWithProvider: false,
+    resumeContext: '', packPath: '', sparPath: '', speakReplies: false, shareMadaraContextWithProvider: false,
     _founderTools: false, _standalone: false,
   };
   return {
@@ -3902,7 +3902,7 @@ function createPreviewBridge() {
     captureState: async () => ({ active: false }),
     captureToggle: async () => ({ active: false }),
     packStatus: async () => ({ live: { ok: false, path: '' }, spar: { ok: false, path: '' } }),
-    nusContextStatus: async () => ({ ok: true, updatedAt: new Date().toISOString() }),
+    MadaraContextStatus: async () => ({ ok: true, updatedAt: new Date().toISOString() }),
     sparReset: async () => true,
     ask: () => {}, micPcm: () => {}, systemPcm: () => {}, setIgnoreMouse: () => {}, openPane: () => {}, log: () => {},
     guideAsk: () => {}, guideDismiss: () => {}, guideKeep: () => {}, guideSkip: () => {}, strandArrived: () => {},

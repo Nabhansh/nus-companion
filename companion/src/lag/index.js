@@ -1,8 +1,8 @@
 'use strict';
 // The lag recorder, wired to the app. Off unless asked for:
-//   - a dev run (not packaged) has it on, NUS_LAG=0 turns it off;
-//   - a packaged build turns it on with NUS_LAG=1, or with an empty file named
-//     lag-on.txt in the profile folder (%APPDATA%\Nus Companion).
+//   - a dev run (not packaged) has it on, Madara_LAG=0 turns it off;
+//   - a packaged build turns it on with Madara_LAG=1, or with an empty file named
+//     lag-on.txt in the profile folder (%APPDATA%\Madara Companion).
 // It writes to <profile>\companion\lag\lag-<start time>.jsonl and keeps the last
 // few runs. `node scripts/lag-report.js <file>` reads one back as a table.
 //
@@ -32,8 +32,8 @@ let active = false;
 let file = null;
 
 function wanted({ env = process.env, packaged, userData, fs = require('fs') }) {
-  if (env.NUS_LAG === '0') return false;
-  if (env.NUS_LAG === '1' || env.NUS_LAG === '2') return true;
+  if (env.Madara_LAG === '0') return false;
+  if (env.Madara_LAG === '1' || env.Madara_LAG === '2') return true;
   try { if (userData && fs.existsSync(path.join(userData, 'lag-on.txt'))) return true; } catch (_) { /* unreadable profile: off */ }
   return !packaged;
 }
@@ -84,7 +84,7 @@ function install({ electron = require('electron'), fs = require('fs'), version =
     else raw.appendFile.call(fs, file, text, () => {});
   };
 
-  rec = createRecorder({ write, sampleMs: Number(process.env.NUS_LAG_SAMPLE_MS) || 5000 });
+  rec = createRecorder({ write, sampleMs: Number(process.env.Madara_LAG_SAMPLE_MS) || 5000 });
   active = true;
   const cfg = rec.config;
   rec.emit('start', { version, electron: process.versions.electron, packaged: !!app.isPackaged, cpus: os.cpus().length, cpu: (os.cpus()[0] || {}).model || '', memGb: round(os.totalmem() / 1073741824),

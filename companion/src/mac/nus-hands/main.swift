@@ -1,8 +1,8 @@
-// Nus Hands for macOS: the one process in the Mac Companion that clicks and types.
+// Madara Hands for macOS: the one process in the Mac Companion that clicks and types.
 //
 // The Mac twin of companion/src/reflex/hands.ps1, speaking the same wire format: JSON lines in
 // on stdin, JSON lines out, {"ev":"ready"} first. Started only when Hands is switched on in
-// Settings and macOS has given Nus Companion the Accessibility permission. Built and ad-hoc
+// Settings and macOS has given Madara Companion the Accessibility permission. Built and ad-hoc
 // signed on the macOS runner (.github/workflows/build-companion-mac.yml), shipped in the app's
 // Resources/hands. Coordinates are macOS points (top-left of the main display), the space
 // CGEvent and the Accessibility API use; companion/src/hands/mac.js converts the agent's
@@ -21,7 +21,7 @@
 //
 // Safety, the same rules as on Windows:
 //   - keys go only to the app Hands is working in (`pid`): if another app is in front it is
-//     brought back once, and if it is still not in front nothing is typed; never to Nus itself;
+//     brought back once, and if it is still not in front nothing is typed; never to Madara itself;
 //   - before every key and click: if the person is holding a key or a mouse button, it stops at
 //     once and says how far it got (Esc is a key, so Esc stops it too);
 //   - a click on a password field and typing into one are refused (the field's subrole, and
@@ -107,7 +107,7 @@ func rectDict(_ r: CGRect) -> [String: Any] {
 }
 func trusted() -> Bool { return AXIsProcessTrusted() }
 func notTrusted() -> [String: Any] {
-  return ["ok": false, "trusted": false, "error": "Accessibility is off for Nus Companion, so macOS would ignore the mouse and keys"]
+  return ["ok": false, "trusted": false, "error": "Accessibility is off for Madara Companion, so macOS would ignore the mouse and keys"]
 }
 
 // -------- Accessibility: names, roles and frames (never a text field's contents) --------
@@ -321,7 +321,7 @@ func paste(_ text: String) -> Bool {
   return true
 }
 
-// Keys go to the app Hands is working in (`pid`) and never to Nus itself. Brought back once if
+// Keys go to the app Hands is working in (`pid`) and never to Madara itself. Brought back once if
 // something else took the front; refused if it is still not in front.
 func ensureTarget(_ req: [String: Any]) -> (ok: Bool, out: [String: Any]) {
   let selfPid = int(req["selfPid"]) ?? -1
@@ -334,7 +334,7 @@ func ensureTarget(_ req: [String: Any]) -> (ok: Bool, out: [String: Any]) {
       return (false, ["ok": false, "error": "\(appName(want).isEmpty ? "the app" : appName(want)) is not in front (\(appName(front).isEmpty ? "another app" : appName(front)) is), so nothing was typed", "window": windowTitle(front)])
     }
   }
-  if selfPid > 0 && front == selfPid { return (false, ["ok": false, "error": "the keys would have gone to Nus itself", "window": windowTitle(front)]) }
+  if selfPid > 0 && front == selfPid { return (false, ["ok": false, "error": "the keys would have gone to Madara itself", "window": windowTitle(front)]) }
   var out: [String: Any] = ["window": windowTitle(front), "refocused": refocused, "frontPid": front]
   if let f = focusedElement() {
     let d = describe(f)
@@ -354,7 +354,7 @@ func opFg(_ req: [String: Any]) -> [String: Any] {
   let ignore = int(req["ignorePid"]) ?? -1
   let wins = windows()
   var pid = frontPid()
-  // Nus itself in front (the Knot took a click): the app the person was in is the next window down.
+  // Madara itself in front (the Knot took a click): the app the person was in is the next window down.
   if pid == 0 || pid == ignore || pid == helperPid { pid = wins.first(where: { $0.pid != ignore && $0.pid != helperPid })?.pid ?? 0 }
   if pid == 0 { return ["ok": false, "hwnd": 0, "trusted": trusted()] }
   var bundle = ""
@@ -539,7 +539,7 @@ func opMedia(_ req: [String: Any]) -> [String: Any] {
   return ["ok": true, "presses": times]
 }
 // "Snap this left", "maximize": the front app's focused window is moved and sized through
-// Accessibility to half (or all) of the usable part of the screen it is on. Never Nus's own window.
+// Accessibility to half (or all) of the usable part of the screen it is on. Never Madara's own window.
 func opSnap(_ req: [String: Any]) -> [String: Any] {
   guard trusted() else { return notTrusted() }
   let side = str(req["side"])

@@ -19,7 +19,7 @@ const EXTENSIONS = new Set(['.md', '.markdown', '.txt']);
 const SKIP_DIRS = new Set(['node_modules', '__pycache__', 'venv', 'env', 'site-packages', 'dist', 'build', 'out', 'tmp', 'temp', 'cache']);
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_FILES = 8000;
-const CONTEXT_CHARS = 12000;   // well inside the 30,000-char context cap (nus-context.js)
+const CONTEXT_CHARS = 12000;   // well inside the 30,000-char context cap (Madara-context.js)
 
 function frontMatter(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);

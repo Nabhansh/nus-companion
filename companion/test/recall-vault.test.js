@@ -7,7 +7,7 @@ const path = require('node:path');
 const { createVault, frontMatter, CONTEXT_CHARS } = require('../src/recall/vault');
 
 function vaultDir(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-vault-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-vault-'));
   for (const [rel, text] of Object.entries(files)) {
     const p = path.join(dir, ...rel.split('/'));
     fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -26,7 +26,7 @@ test('front matter is read and stripped', () => {
 
 test('notes are indexed, chat copies and skipped folders are not, and search reads text back', async () => {
   const dir = vaultDir({
-    'ventures/nus/TELEMETRY-CONTRACT.md': '# Telemetry contract\n\nSession length is sent at quit, active minutes only.',
+    'ventures/Madara/TELEMETRY-CONTRACT.md': '# Telemetry contract\n\nSession length is sent at quit, active minutes only.',
     'school/math.md': '# Linear algebra\n\nEigenvalues of a symmetric matrix are real.',
     'raw-sources/assistant/chat.md': '---\ntitle: "Telemetry chat"\ncategory: conversation\n---\n**Me:** telemetry contract?',
     'node_modules/pkg/readme.md': 'telemetry contract in a dependency',
@@ -38,7 +38,7 @@ test('notes are indexed, chat copies and skipped folders are not, and search rea
   assert.equal(v.status().files, 2);
   const hits = await v.search('what is in my vault about the telemetry contract');
   assert.equal(hits.length, 1);
-  assert.equal(hits[0].file, 'ventures/nus/TELEMETRY-CONTRACT.md');
+  assert.equal(hits[0].file, 'ventures/Madara/TELEMETRY-CONTRACT.md');
   assert.equal(hits[0].title, 'Telemetry contract');
   assert.match(hits[0].text, /active minutes/);
   assert.match(hits[0].date, /^\d{4}-\d{2}-\d{2}$/);

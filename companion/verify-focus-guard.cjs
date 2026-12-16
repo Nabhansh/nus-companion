@@ -3,14 +3,14 @@
 // minute" into the Knot, and asserts the tab is gone within 2 s and the note
 // "1 min. Then you can have it back." is up; then types "ok let me back" and
 // asserts "Done. Go ahead." and that the Reels tab came back. Screenshots and a
-// JSON receipt go to work/nus-focus-guard/verify/.
+// JSON receipt go to work/Madara-focus-guard/verify/.
 //
 // It uses the app the way a person would (real pointer and key events over
 // CDP, the quick-ask composer) and reads window titles through PowerShell. It
 // presses no keys of its own: the Ctrl+W is the Companion's, through hands.ps1.
 // Run it at a desk, not in a meeting: it really closes and reopens a tab.
 //
-//   node companion\verify-focus-guard.cjs            (from Projects\nus-desktop-day1)
+//   node companion\verify-focus-guard.cjs            (from Projects\Madara-desktop-day1)
 //   node companion\verify-focus-guard.cjs --url https://www.youtube.com/shorts/ --feed Shorts
 //
 // Needs: the Companion running from launch-companion.ps1 (probe available,
@@ -21,8 +21,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
 
-const PORT = Number(process.env.NUS_CDP_PORT || 9342);
-const OUT = process.env.NUS_VERIFY_OUT || 'C:/Users/prana/Downloads/jarvis-starter/jarvis/work/nus-focus-guard/verify';
+const PORT = Number(process.env.Madara_CDP_PORT || 9342);
+const OUT = process.env.Madara_VERIFY_OUT || 'C:/Users/prana/Downloads/jarvis-starter/jarvis/work/Madara-focus-guard/verify';
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt; };
 const URL_ = arg('--url', 'https://www.instagram.com/reels/');
 const FEED = arg('--feed', 'Reels');
@@ -94,8 +94,8 @@ async function waitFor(fn, ms, step = 100) {
   // Skip the tour on a fresh profile.
   await c.ev('(()=>{const s=document.getElementById("onboard-scrim");if(s&&!s.classList.contains("hidden"))document.getElementById("ob-skip").click();return 1})()');
   // Collect the Knot's notes and guard phases as they arrive.
-  await c.ev(`(()=>{window.__fg=[];for(const ch of ['guide:hint','focus:guard'])window.nus.on(ch,p=>window.__fg.push({t:Date.now(),ch,p:p&&JSON.parse(JSON.stringify(p))}));return 1})()`);
-  const settings = await c.ev('window.nus.settingsGet()');
+  await c.ev(`(()=>{window.__fg=[];for(const ch of ['guide:hint','focus:guard'])window.Madara.on(ch,p=>window.__fg.push({t:Date.now(),ch,p:p&&JSON.parse(JSON.stringify(p))}));return 1})()`);
+  const settings = await c.ev('window.Madara.settingsGet()');
   ok('settings: focus guard not switched off, feed in the list', settings.focusGuard !== false && (settings.focusGuardFeeds || []).some((f) => f.toLowerCase() === FEED.toLowerCase()), { focusGuard: settings.focusGuard, feeds: settings.focusGuardFeeds });
 
   // 1. a feed tab in the default browser, in front

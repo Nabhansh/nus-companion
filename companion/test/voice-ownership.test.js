@@ -38,11 +38,11 @@ test('main mute blocks speech from every channel without hiding the visible answ
 
 test('renderer blocks late general and guide speech after mute, and speech during listening', () => {
   const body = ui.slice(ui.indexOf('  let companionVoiceEnabled ='), ui.indexOf('  async function runMode('));
-  const handler = ui.match(/nus\.on\('assignment:voice', p => \{[\s\S]*?\n  \}\);/)[0];
+  const handler = ui.match(/Madara\.on\('assignment:voice', p => \{[\s\S]*?\n  \}\);/)[0];
   let update; const spoken = []; let cancels = 0;
   const ctx = { settings: { speakReplies: true }, pttHeld: false, voice: null, plainify: t => t,
     SpeechSynthesisUtterance: function(t) { this.text = t; }, speechSynthesis: { cancel() { cancels++; }, speak: u => spoken.push(u.text) },
-    nus: { on: (_, cb) => { update = cb; } } };
+    Madara: { on: (_, cb) => { update = cb; } } };
   vm.runInNewContext(body + handler, ctx);
   update({enabled:false}); vm.runInNewContext('speak("bye");say("queued guide");', ctx);
   assert.deepEqual(spoken, []); assert.ok(cancels);
@@ -58,7 +58,7 @@ test('desktop takeover stops its separate conversation and drops late streamed r
   const takeover = desktop.match(/api\.onCompanionVoiceTakeover\?\.\([^\n]+/)[0];
   let aiEvent, take; let canceled=0, micStopped=0;
   const element = { classList: {add(){},remove(){}} };
-  const ctx = { voiceOn:true, voicePendingAsk:true, voiceNusLine:{}, voiceProposal:{}, voiceStartGeneration:0, speechSynthesis:{cancel(){canceled++;}},
+  const ctx = { voiceOn:true, voicePendingAsk:true, voiceMadaraLine:{}, voiceProposal:{}, voiceStartGeneration:0, speechSynthesis:{cancel(){canceled++;}},
     api:{voiceCancel:()=>Promise.resolve(),onAiEvent:cb=>{aiEvent=cb;},onCompanionVoiceTakeover:cb=>{take=cb;}},
     stopVoiceMic(){micStopped++;}, heroKnot3d:null, $:()=>element, setVoiceState:s=>{ctx.voiceState=s;},
     vadChunks:[],vadPre:[],vadPreSamples:0,vadSpeaking:true,vadHot:1 };

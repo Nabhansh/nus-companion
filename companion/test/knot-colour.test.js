@@ -37,7 +37,7 @@ function fixture(o = {}) {
   const window = { innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1, location: { search: '' }, matchMedia: () => ({ matches: !!o.reduced, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
   const ctx = { window, performance: { now: () => now }, getComputedStyle: () => ({ getPropertyValue: () => '#7890ff' }), requestAnimationFrame: (fn) => { frames.set(++seq, fn); return seq; }, cancelAnimationFrame: (id) => frames.delete(id), setTimeout: (fn, ms) => { timers.push({ fn, at: now + ms }); return timers.length; }, clearTimeout() {}, Math, Number, Object, Array, String, Error, TypeError, Float64Array };
   vm.runInNewContext(specSrc, ctx); vm.runInNewContext(engineSrc, ctx);
-  const e = window.NusKnotEngine.mount({ body: canvas, thread: strand, hooks: { place: (p) => { pos.x = p.x; pos.y = p.y; } } });
+  const e = window.MadaraKnotEngine.mount({ body: canvas, thread: strand, hooks: { place: (p) => { pos.x = p.x; pos.y = p.y; } } });
   const run = (ms) => {
     for (let t = 0; t < ms - 1e-6; t += FRAME) {
       now += FRAME;
@@ -47,7 +47,7 @@ function fixture(o = {}) {
   };
   // Only what the next stretch of time draws.
   const during = (ms) => { body.length = 0; run(ms); return body.slice(); };
-  return { knot: e.knot, thread: e.thread, spec: window.NusKnotSpec, run, during, body, line };
+  return { knot: e.knot, thread: e.thread, spec: window.MadaraKnotSpec, run, during, body, line };
 }
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const colours = (strokes) => new Set(strokes.map((s) => s.style));

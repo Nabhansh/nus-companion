@@ -10,7 +10,7 @@
 // functions, and numbers; nothing from the page's text.
 
 function probe() {
-  if (window.__nusLag) return 'already';
+  if (window.__MadaraLag) return 'already';
   const BOUNDS = [20, 34, 50, 100, 200, 500];
   const fresh = () => ({ lt: { n: 0, sum: 0, max: 0 }, loaf: { n: 0, sum: 0, max: 0, blk: 0, top: [] }, fr: { n: 0, sum: 0, max: 0, b: [0, 0, 0, 0, 0, 0, 0] }, ev: { n: 0, max: 0, delay: 0, what: '' } });
   let acc = fresh();
@@ -46,7 +46,7 @@ function probe() {
       return cb(ts);
     });
   };
-  window.__nusLag = {
+  window.__MadaraLag = {
     drain() {
       const out = acc; acc = fresh();
       const r = (n) => Math.round(n * 10) / 10;
@@ -62,6 +62,6 @@ function probe() {
 }
 
 const SOURCE = '(' + probe.toString() + ')()';
-const DRAIN = 'window.__nusLag ? window.__nusLag.drain() : null';
+const DRAIN = 'window.__MadaraLag ? window.__MadaraLag.drain() : null';
 
 module.exports = { probe, SOURCE, DRAIN };

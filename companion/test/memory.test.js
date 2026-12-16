@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const M = require('../src/memory');
 
-function fresh() { return M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-mem-')), 'memory.json') }); }
+function fresh() { return M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-mem-')), 'memory.json') }); }
 
 test('facts are added by key, deduplicated, and unknown keys become notes', () => {
   const m = fresh();
@@ -67,7 +67,7 @@ test('a pasted AI memory parses into keyed facts and notes; the summary stays wi
 });
 
 test('legacy imports from unsupported assistants stay on disk but do not enter the active memory context', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-mem-legacy-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-mem-legacy-'));
   const file = path.join(dir, 'memory.json');
   const retired = ['cl', 'aude'].join('');
   const original = JSON.stringify({
@@ -97,7 +97,7 @@ test('memory survives a reload from disk, and an empty memory gives an empty sum
 
 test('a correction right after a save replaces the value of that fact', () => {
   let t = 1000;
-  const m = M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-mem-')), 'memory.json'), now: () => t });
+  const m = M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-mem-')), 'memory.json'), now: () => t });
   m.remember('Remember my dorm is Clark Hall, room 211', 'my dorm is Clark Hall, room 211');
   const before = m.facts[0].id;
   t += 6000;
@@ -121,7 +121,7 @@ test('a correction right after a save replaces the value of that fact', () => {
 
 test('with nothing just saved, or words that are not a correction, memory is left alone', () => {
   let t = 1000;
-  const m = M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-mem-')), 'memory.json'), now: () => t });
+  const m = M.createMemory({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-mem-')), 'memory.json'), now: () => t });
   assert.equal(m.correctLast("Sorry, it's room 212").ok, false, 'nothing saved yet');
   m.add('note', 'my dorm is Clark Hall, room 211');
   assert.equal(m.correctLast("Sorry, it's room 212").ok, false, 'an old fact is not the one just saved');

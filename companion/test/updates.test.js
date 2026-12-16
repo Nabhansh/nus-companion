@@ -5,8 +5,8 @@ const { createUpdateCheck, checkChannelThenGithub, newestCompanion, newer, LIST_
 
 const RELEASES = [
   { tag_name: 'v0.2.7', html_url: 'x', draft: false },
-  { tag_name: 'companion-v0.1.4', html_url: 'https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.4', draft: false, prerelease: true, published_at: '2026-10-11T00:00:00Z' },
-  { tag_name: 'companion-v0.1.10', html_url: 'https://github.com/Nabhansh/nus-companion/releases/tag/companion-v0.1.10', draft: false, prerelease: true },
+  { tag_name: 'companion-v0.1.4', html_url: 'https://github.com/Nabhansh/Madara-companion/releases/tag/companion-v0.1.4', draft: false, prerelease: true, published_at: '2026-10-11T00:00:00Z' },
+  { tag_name: 'companion-v0.1.10', html_url: 'https://github.com/Nabhansh/Madara-companion/releases/tag/companion-v0.1.10', draft: false, prerelease: true },
   { tag_name: 'companion-v0.2.0', html_url: 'd', draft: true },
   { tag_name: 'companion-v0.1.3', html_url: 'y', draft: false, prerelease: true },
 ];
@@ -52,7 +52,7 @@ test('on the newest version nothing is offered; offline is quiet and retried tom
   assert.equal(off.calls(), 1, 'a failure is not retried until tomorrow');
 });
 
-test('a disabled signed channel uses the Nabhansh/nus-companion GitHub releases fallback', async () => {
+test('a disabled signed channel uses the Nabhansh/Madara-companion GitHub releases fallback', async () => {
   const { channelConfig, createChannel } = require('../src/channel');
   const prefs = {};
   const channel = createChannel({ current: '0.1.4', cfg: channelConfig(null), store: { get: k => prefs[k], set: (k, v) => { prefs[k] = v; } }, fetchImpl: async () => { throw new Error('disabled channel must not fetch'); } });
@@ -62,6 +62,6 @@ test('a disabled signed channel uses the Nabhansh/nus-companion GitHub releases 
   const result = await checkChannelThenGithub(channel, updates);
   assert.equal(result.disabled, true);
   assert.equal(requested, LIST_URL);
-  assert.equal(requested, 'https://api.github.com/repos/Nabhansh/nus-companion/releases?per_page=20');
+  assert.equal(requested, 'https://api.github.com/repos/Nabhansh/Madara-companion/releases?per_page=20');
   assert.equal(updates.state().available.version, '0.1.10');
 });

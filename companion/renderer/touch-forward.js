@@ -59,5 +59,5 @@
     return { handle };
   }
 
-  root.NusTouchForward = { create, rectsOf };
+  root.MadaraTouchForward = { create, rectsOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -86,7 +86,7 @@ function smallTalk(text) {
   let rest = t.replace(/^(?:(?:and|so|now|also|then|but)[\s,]+)+/i, '').trim();
   // "Good job on the outline" is still praise, not an ask.
   if (/^(?:on|with|for|at|in|there|today|again|guys|everyone)\b/i.test(rest)) rest = '';
-  // A stray word or two left over ("thanks Nūs buddy") is not an ask.
+  // A stray word or two left over ("thanks Madara buddy") is not an ask.
   const words = rest.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w));
   return { line: lineFor(said.kind, said.phrase), rest: words.length >= 2 ? rest : '' };
 }

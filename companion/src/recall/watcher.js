@@ -2,7 +2,7 @@
 // Watches Downloads (and one folder the person chooses) for export archives
 // and imports them by itself: a chat archive, a Google Takeout
 // with Keep, or an Apple data copy with iCloud Notes (ingest.js has the
-// shapes). The person downloads the export as they normally would; Nūs notices
+// shapes). The person downloads the export as they normally would; Madara notices
 // it, reads it, and says "Imported 12 conversations from ChatGPT".
 //
 // - Only .zip files directly in the watched folders; nothing is extracted,

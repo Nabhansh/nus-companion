@@ -7,28 +7,28 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 // Only scripts/update-test/ builds carry this block; a test asserts the release config does not.
-const testBuild = (() => { try { return require('../package.json').nusBuild || {}; } catch { return {}; } })();
+const testBuild = (() => { try { return require('../package.json').MadaraBuild || {}; } catch { return {}; } })();
 function dataDirFromArgv(argv = process.argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = String(argv[i] || '');
     if (arg.startsWith('--data-dir=')) return arg.slice('--data-dir='.length);
     if (arg === '--data-dir' && argv[i + 1]) return argv[i + 1];
   }
-  if (process.env.NUS_COMPANION_DATA_DIR) return process.env.NUS_COMPANION_DATA_DIR;
+  if (process.env.Madara_COMPANION_DATA_DIR) return process.env.Madara_COMPANION_DATA_DIR;
   // A local update test build keeps its own profile, whoever starts it (the
   // installer's restart does not pass our environment on). scripts/update-test.
   return testBuild.dataDir || null;
 }
-app.setName('Nus Companion');
+app.setName('Madara Companion');
 const dir = dataDirFromArgv();
-app.setPath('userData', dir ? path.resolve(dir) : path.join(app.getPath('appData'), 'Nus Companion'));
+app.setPath('userData', dir ? path.resolve(dir) : path.join(app.getPath('appData'), 'Madara Companion'));
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
-// The lag recorder (companion/src/lag): off in a normal install; on in a dev run, with NUS_LAG=1, or
+// The lag recorder (companion/src/lag): off in a normal install; on in a dev run, with Madara_LAG=1, or
 // with a lag-on.txt in the profile. It wraps IPC and timers, so it goes in before anything registers.
 require('../companion/src/lag').install({ version: app.isPackaged ? app.getVersion() : 'dev' });
 let home = null, companion = null, folders = null, databaseReady = false;
 const { createAutostart, isLoginLaunch } = require('./autostart');
-// A second copy the person started (the shortcut, with Nus already in the tray) opens the dashboard
+// A second copy the person started (the shortcut, with Madara already in the tray) opens the dashboard
 // and is a real action. One that Windows started at sign-in is neither: it is ignored (src/autostart.js).
 app.on('second-instance', (_event, argv) => {
   if (isLoginLaunch(argv)) return;
@@ -66,11 +66,11 @@ const SMOKE = process.argv.includes('--smoke');
 // installer they point at is a Windows one), and so is the exam guard (it looks for the Windows
 // LockDown Browser). Off on a Mac with no timer and no request.
 const WINDOWS = process.platform === 'win32';
-// 0.1.38: the uninstaller starts Nūs once with this (companion/installer/uninstall.nsh),
+// 0.1.38: the uninstaller starts Madara once with this (companion/installer/uninstall.nsh),
 // never on an update. That run sends one app_exit {reason: uninstall} row if stats
 // are on and ends: no window, no sign-in, nothing else.
 const UNINSTALLED = process.argv.includes('--uninstalled');
-const ALLOWED_EXTERNAL = new Set(['https://console.groq.com', 'https://github.com/Nabhansh/nus-companion/releases']);
+const ALLOWED_EXTERNAL = new Set(['https://console.groq.com', 'https://github.com/Nabhansh/Madara-companion/releases']);
 function send(channel, value) { if (home && !home.isDestroyed()) home.webContents.send(channel, value); }
 // Packaged: the version electron-builder stamped. A dev run reports Electron's
 // own version from app.getVersion(), so read the build config instead.
@@ -80,9 +80,9 @@ function companionVersion() {
 }
 // Anonymous usage stats (contract: vault growth-os/TELEMETRY-CONTRACT.md). The
 // only server this build talks to besides Groq, and
-// only when packaged (or NUS_STATS=1), switched on, and NUS_STATS is not 0.
+// only when packaged (or Madara_STATS=1), switched on, and Madara_STATS is not 0.
 // Session length (contract 2026-10-15 b): active minutes, sampled against the
-// system idle clock, sent at quit and at each UTC day change. NUS_STATS_DEV=1 or
+// system idle clock, sent at quit and at each UTC day change. Madara_STATS_DEV=1 or
 // <userData>/dev-install.txt marks this as one of Pranav's own installs.
 // Contract (c), 2026-10-17: which feature answered and how it ended, feature
 // timers, the first-run steps, a crash count. Never the words, never the error.
@@ -139,7 +139,7 @@ function lifestyleSnapshot() {
   const keeps = companion ? companion.keeps() : [];
   const grouped = new Map();
   for (const item of keeps) { const name = item.app.process; if (!grouped.has(name)) grouped.set(name, []); grouped.get(name).push(item.task); }
-  return { schema_version: 1, generated_at: new Date().toISOString(), product: 'Nūs Companion',
+  return { schema_version: 1, generated_at: new Date().toISOString(), product: 'Madara Companion',
     folders: (folders ? folders.list() : []).map(f => ({ label: f.label, files: f.files, enabled: f.enabled })),
     routines: routines.load(routinesFile).map(r => ({ name: r.name, steps: r.steps.length })),
     keeps: [...grouped].map(([app, tasks]) => ({ app, tasks })),
@@ -148,7 +148,7 @@ function lifestyleSnapshot() {
 }
 function openHome() {
   if (home && !home.isDestroyed()) { if (home.isMinimized()) home.restore(); home.show(); home.focus(); return home; }
-  home = new BrowserWindow({ width: 1100, height: 720, minWidth: 800, minHeight: 560, backgroundColor: '#0b0d12', title: 'Nūs Dashboard',
+  home = new BrowserWindow({ width: 1100, height: 720, minWidth: 800, minHeight: 560, backgroundColor: '#0b0d12', title: 'Madara Dashboard',
     webPreferences: { preload: path.join(__dirname, '..', 'companion', 'home', 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   home.setMenuBarVisibility(false);
   // The Companion window follows the same "hidden from screen sharing" switch
@@ -179,7 +179,7 @@ function publicSettings() {
   const { apiKeys, ...rest } = s;
   let dictation = { on: false, why: '', keys: 'Ctrl + Win' };
   try { if (companion && companion.dictation) dictation = companion.dictation(); } catch (_) { /* the switch shows off */ }
-  return { ...rest, keys: Object.fromEntries(Object.entries(apiKeys || {}).map(([k,v]) => [k, !!v])), openMic: s.openMic ?? (process.env.NUS_REFLEX_OPENMIC === '1'), _dictation: dictation };
+  return { ...rest, keys: Object.fromEntries(Object.entries(apiKeys || {}).map(([k,v]) => [k, !!v])), openMic: s.openMic ?? (process.env.Madara_REFLEX_OPENMIC === '1'), _dictation: dictation };
 }
 // One key store. The Companion's settings (companion/src/store.js, encrypted)
 // hold every key. Groq is the only own-key AI provider; the key is stored there
@@ -201,6 +201,8 @@ function settingsPatch(patch) {
   if (typeof patch.startWithWindows === 'boolean') clean.startWithWindows = patch.startWithWindows;
   // Dictation (Ctrl + Win): set here, it wins over the install's half of the 0.1.37 test.
   if (typeof patch.dictation === 'boolean') clean.dictation = patch.dictation;
+  // Wake word ("Madara"): explicit opt-in, starts the always-on listener.
+  if (typeof patch.wakeWord === 'boolean') clean.wakeWord = patch.wakeWord;
   // The feed titles the focus guard closes: short words, at most 20, deduplicated.
   if (Array.isArray(patch.focusGuardFeeds) || typeof patch.focusGuardFeeds === 'string') clean.focusGuardFeeds = normalizeFeeds(patch.focusGuardFeeds);
   // The Knot's voice: the system one, or a named local voice (companion/src/voice).
@@ -276,17 +278,17 @@ function registerHomeIpc() {
     hotkeys: { ptt: companion.status().ptt.accelerator, assist: store.getSettings().shortcuts.assist, ...(process.platform === 'darwin' ? { select: 'Control+Shift+T', toggle: 'Control+Shift+Space', panic: 'Control+Shift+X' } : { select: 'Ctrl+Shift+T', toggle: 'Ctrl+Shift+Space', panic: 'Ctrl+Shift+X' }) },
     displays: screen.getAllDisplays().map(d => ({ id: d.id, label: d.label || d.size.width + ' × ' + d.size.height })),
     contentProtection: companion.status().captureHidden !== false,
-    captureForcedOff: Boolean(process.env.JARVIS_NO_PROTECT || process.env.NUS_NO_PROTECT),
+    captureForcedOff: Boolean(process.env.JARVIS_NO_PROTECT || process.env.Madara_NO_PROTECT),
     stats: stats.status(),
     usage: companion.usage ? companion.usage(1) : null,
     update: (() => { const u = updateState(); if (u.available && !u.dismissed) stats.updateOffered('card', u.available.version); return u; })(),
     voice: companion.voiceStatus ? companion.voiceStatus() : null,
-    assignmentSpend: solveBudget.summary(process.env.NUS_ASSIGNMENT_BUDGET_FILE || path.join(userData, 'companion', 'assignment-budget.json')) }));
+    assignmentSpend: solveBudget.summary(process.env.Madara_ASSIGNMENT_BUDGET_FILE || path.join(userData, 'companion', 'assignment-budget.json')) }));
   handle('home:settings:get', publicSettings);
   handle('home:settings:set', settingsPatch);
-  // "Where did you hear about Nūs?": one click, one event, then the row is gone for good.
+  // "Where did you hear about Madara?": one click, one event, then the row is gone for good.
   // Share my week: the picture the dashboard drew, to the clipboard and to
-  // Pictures\Nūs. Only a PNG data URL is accepted; nothing is uploaded.
+  // Pictures\Madara. Only a PNG data URL is accepted; nothing is uploaded.
   handle('home:share-card', dataUrl => {
     const url = String(dataUrl || '');
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(url) || url.length > 12e6) return { ok: false };
@@ -295,11 +297,11 @@ function registerHomeIpc() {
     if (img.isEmpty()) return { ok: false };
     clipboard.writeImage(img);
     let file = '';
-    try { const dir = path.join(app.getPath('pictures'), 'Nūs'); fs.mkdirSync(dir, { recursive: true }); file = path.join(dir, 'my-week-' + new Date().toISOString().slice(0, 10) + '.png'); fs.writeFileSync(file, img.toPNG()); } catch (_) { file = ''; }
+    try { const dir = path.join(app.getPath('pictures'), 'Madara'); fs.mkdirSync(dir, { recursive: true }); file = path.join(dir, 'my-week-' + new Date().toISOString().slice(0, 10) + '.png'); fs.writeFileSync(file, img.toPNG()); } catch (_) { file = ''; }
     stats.hookUsed('share_card');
     return { ok: true, file };
   });
-  handle('home:my-nus', () => { const s = companion.myNus(); stats.hookShown('my_nus'); return s; });
+  handle('home:my-Madara', () => { const s = companion.myMadara(); stats.hookShown('my_Madara'); return s; });
   handle('home:stats:source', source => { stats.sourceAnswer(String(source || 'skipped')); return stats.status(); });
   handle('home:keys:test', which => testKeys(String(which || '')));
   // Feedback page: the person's words, a kind, and an optional reply address,
@@ -329,16 +331,16 @@ function registerHomeIpc() {
     const picked = await dialog.showOpenDialog(home, { properties: ['openDirectory'] });
     if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
     const root = fs.realpathSync(picked.filePaths[0]);
-    const file = path.resolve(root, 'nus-session-' + session.id + '-' + Date.now() + '.md');
+    const file = path.resolve(root, 'Madara-session-' + session.id + '-' + Date.now() + '.md');
     if (!inside(root, file) || path.dirname(file) !== root) throw new Error('Export is outside the chosen folder.');
-    const text = '# ' + (session.title || 'Nūs Companion session') + '\n\n' + session.started_at + '\n\n' + api.listCompanionMessages(session.id).map(m => '**' + m.channel + '** (' + m.ts + ')\n\n' + m.text).join('\n\n');
+    const text = '# ' + (session.title || 'Madara Companion session') + '\n\n' + session.started_at + '\n\n' + api.listCompanionMessages(session.id).map(m => '**' + m.channel + '** (' + m.ts + ')\n\n' + m.text).join('\n\n');
     fs.writeFileSync(file, text + '\n', { encoding: 'utf8', flag: 'wx' });
     return { ok: true, path: file };
   });
   handle('home:keeps:list', () => companion.keeps());
   handle('home:keeps:forget', key => { companion.forgetKeep(String(key)); return companion.keeps(); });
   handle('home:tasks:delete', () => companion.deleteTaskData());
-  // What Nūs knows about the person: list, add, drop, paste-import (src/memory.js).
+  // What Madara knows about the person: list, add, drop, paste-import (src/memory.js).
   handle('home:memory:panel', () => companion.memoryPanel());
   handle('home:memory:add', (key, value) => { companion.memoryAdd(String(key || 'note').slice(0, 40), String(value || '').slice(0, 500)); return companion.memoryPanel(); });
   handle('home:memory:remove', id => { companion.memoryRemove(String(id || '')); return companion.memoryPanel(); });
@@ -380,7 +382,7 @@ function registerHomeIpc() {
     if (patch.when === 'morning' || patch.auto === true) { try { companion.routineSet(); } catch (_) { /* older host */ } }
     return routines.load(routinesFile);
   });
-  // The diary: what the person asked and what Nūs did, kept on this computer.
+  // The diary: what the person asked and what Madara did, kept on this computer.
   // They can read it, delete a line or all of it, and switch it off.
   handle('home:diary:panel', () => companion.diaryPanel());
   handle('home:diary:remove', id => companion.diaryRemove(String(id || '').slice(0, 80)));
@@ -442,12 +444,12 @@ function registerHomeIpc() {
   });
 }
 const guardQuit = createQuitGuard({ flush: () => databaseReady ? api.flushPersist() : { ok: true },
-  ask: async outcome => { const result = await dialog.showMessageBox({ type: 'warning', title: 'Nūs Companion could not save', message: 'Your latest changes have not been saved.', detail: outcome.message || 'Keep the app open and check available disk space.', buttons: ['Keep open','Quit without saving'], defaultId: 0, cancelId: 0 }); return result.response === 1 ? 'quit_without_saving' : 'stay'; },
+  ask: async outcome => { const result = await dialog.showMessageBox({ type: 'warning', title: 'Madara Companion could not save', message: 'Your latest changes have not been saved.', detail: outcome.message || 'Keep the app open and check available disk space.', buttons: ['Keep open','Quit without saving'], defaultId: 0, cancelId: 0 }); return result.response === 1 ? 'quit_without_saving' : 'stay'; },
   retryQuit: () => setImmediate(() => app.quit()) });
 // Proctored exams: say it once, then close. The box is not waited on because
 // a lockdown browser can cover it; the quit happens either way.
 function standDown(name) {
-  console.log('[nus-companion] ' + name + ' is open, standing down');
+  console.log('[Madara-companion] ' + name + ' is open, standing down');
   noteExit('exam');
   try { companion?.hide(); companion?.unregisterShortcuts(); } catch {}
   dialog.showMessageBox({ type: 'info', buttons: ['OK'], ...EXAM_MESSAGE }).then(() => app.quit(), () => app.quit());
@@ -461,7 +463,7 @@ app.on('before-quit', event => { if (companion?.isCapturing()) companion.setCapt
 // after a prevented will-quit is ignored by Electron and left the process
 // running; before-quit and will-quit have both run by then, so exit is safe.
 // 0.1.38: why this run is ending, for the app_exit row (stats.js EXIT_REASONS).
-// The first reason given stands: Quit Nūs, an update, an exam. Windows signing
+// The first reason given stands: Quit Madara, an update, an exam. Windows signing
 // out or shutting down is sent the moment it is known (session-end), because
 // the process may not live to reach will-quit.
 let exitReason = '';
@@ -491,14 +493,14 @@ app.whenReady().then(async () => {
   if (exam) { standDown(exam); return; }
   // Anonymous stats are fire-and-forget; they never gate startup or require an account.
   if (!SMOKE) stats.boot({ via: process.argv.includes('--autostart') ? 'login' : 'manual' });
-  // Fable comes with Nūs (resources/voice). Its engine loads while the app starts.
+  // Fable comes with Madara (resources/voice). Its engine loads while the app starts.
   if (!SMOKE) {
     try {
       const { createVoice } = require('../companion/src/voice');
-      global.__nusVoice = createVoice({ userData, settings: { get: () => store.getSettings() }, log: (m) => console.log('[voice]', m) });
-      const st = global.__nusVoice.status();
-      console.log('[voice] at start: ' + st.voice + (st.installed ? ', on disk at ' + global.__nusVoice.modelDir() : ', not on disk'));
-      if (st.installed && st.voice !== 'system') { const t0 = Date.now(); global.__nusVoice.warm().then(() => console.log('[voice] Fable loaded ' + (Date.now() - t0) + ' ms after start, ready ' + global.__nusVoice.status().ready)); }
+      global.__MadaraVoice = createVoice({ userData, settings: { get: () => store.getSettings() }, log: (m) => console.log('[voice]', m) });
+      const st = global.__MadaraVoice.status();
+      console.log('[voice] at start: ' + st.voice + (st.installed ? ', on disk at ' + global.__MadaraVoice.modelDir() : ', not on disk'));
+      if (st.installed && st.voice !== 'system') { const t0 = Date.now(); global.__MadaraVoice.warm().then(() => console.log('[voice] Fable loaded ' + (Date.now() - t0) + ' ms after start, ready ' + global.__MadaraVoice.status().ready)); }
     } catch (e) { console.log('[voice] at start: ' + e.message); }
   }
   if (WINDOWS) examGuard.watch();
@@ -509,7 +511,7 @@ app.whenReady().then(async () => {
   companion = companionApp.initCompanion({ standalone: true,
     audioRoot: () => path.join(userData,'companion','audio'), showDesktop: openHome,
     showFeedback: () => { const w = openHome(); const go = () => send('home:view', { view: 'feedback' }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
-    showMyNus: () => { const w = openHome(); const go = () => send('home:view', { view: 'mynus' }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
+    showMyMadara: () => { const w = openHome(); const go = () => send('home:view', { view: 'myMadara' }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
     showSettings: section => { const w = openHome(); const go = () => send('home:view', { view: 'settings', section: String(section || '') }); if (w.webContents.isLoading()) w.webContents.once('did-finish-load', go); else go(); },
     onCapturePolicy: () => { /* the dashboard stays visible to shares; the Knot alone follows the switch */ },
     onVoiceState: s => send('home:voice', s),
@@ -525,7 +527,7 @@ app.whenReady().then(async () => {
       stats.ask(mode, feature, outcome);
     },
     // Contract amendment 2026-11-06 (e): a task that really worked, and a day
-    // the person actually used Nus (not just left it running).
+    // the person actually used Madara (not just left it running).
     onWin: feature => stats.win(feature),
     onEngaged: () => stats.engaged(),
     // Dictation (0.1.37): its own feature name, never a first ask or a first win,
@@ -587,7 +589,7 @@ app.whenReady().then(async () => {
       said: item => { getChannel().said(item); if (item.kind === 'update') stats.updateOffered('bubble', item.version); else stats.noticeShown(item.id); },
       canUpdate: () => getOneClick().available(),
       update: () => getOneClick().run(),
-      openPage: () => { const u = getChannel().update(); const url = safeLink(u && u.url) || 'https://github.com/Nabhansh/nus-companion/releases'; shell.openExternal(url).catch(() => {}); },
+      openPage: () => { const u = getChannel().update(); const url = safeLink(u && u.url) || 'https://github.com/Nabhansh/Madara-companion/releases'; shell.openExternal(url).catch(() => {}); },
       openNotice: item => { const url = safeLink(item && item.link); if (!url) return; stats.noticeClicked(item.id); shell.openExternal(url).catch(() => {}); },
     },
     onSessionStart: meta => store.getSettings().persistTranscripts === false ? null : api.addCompanionSession(meta),
@@ -617,8 +619,8 @@ app.whenReady().then(async () => {
   const firstRun = !atLogin && !api.getPreferences().home_seen;
   if ((!atLogin && !api.getPreferences().home_seen) || tourMod.shouldShow(api.getPreferences()) || SMOKE) openHome();
   // The first run: the Knot types its hello into Notepad, then asks to show more (companion/src/hello.js).
-  // NUS_HELLO=0 turns it off for scripted checks and benches that start a fresh profile.
-  if (firstRun && !SMOKE && process.env.NUS_HELLO !== '0') setTimeout(() => { try { companion.helloFirstRun(); } catch (e) { console.log('[hello] ' + e.message); } }, 4000);
+  // Madara_HELLO=0 turns it off for scripted checks and benches that start a fresh profile.
+  if (firstRun && !SMOKE && process.env.Madara_HELLO !== '0') setTimeout(() => { try { companion.helloFirstRun(); } catch (e) { console.log('[hello] ' + e.message); } }, 4000);
   // Mac: the permissions card asked for a restart (or macOS's own Quit & Reopen came while it was up):
   // the tour carries on by itself (companion/index.js tourPermsCard, the tour_resume preference).
   if (process.platform === 'darwin' && !SMOKE && !firstRun && api.getPreferences().tour_resume === true && api.getPreferences().tour_done !== true) setTimeout(() => { try { companion.startTour('home'); } catch (e) { console.log('[tour] ' + e.message); } }, 4000);
@@ -629,12 +631,12 @@ app.whenReady().then(async () => {
   else if (!SMOKE) autostart.cleanup();
   // Windows ties notifications to this id (the build's appId). (stats.boot now runs at the top,
   // before the sign-in gate.)
-  if (process.platform === 'win32') { try { app.setAppUserModelId('com.nus.companion'); } catch (_) { /* notifications only */ } }
+  if (process.platform === 'win32') { try { app.setAppUserModelId('com.Madara.companion'); } catch (_) { /* notifications only */ } }
   // Notes left waiting (offline, or the server not answering yet) go a
   // minute after start and every half hour after.
   if (!SMOKE) { setTimeout(() => feedback.flush().catch(() => {}), 60000); setInterval(() => feedback.flush().catch(() => {}), 30 * 60000).unref(); }
-  if (SMOKE && process.env.NUS_HANDS_SMOKE) {
+  if (SMOKE && process.env.Madara_HANDS_SMOKE) {
     // Hands smoke: the agent builds and one screen read comes back. It never acts.
-    setTimeout(() => companion.handsCheck().then(r => console.log('[nus-companion] hands smoke ' + JSON.stringify(r))).catch(e => console.log('[nus-companion] hands smoke FAILED: ' + e.message)).finally(() => app.quit()), Number(process.env.NUS_HANDS_SMOKE_MS) || 5000);
-  } else if (SMOKE) { console.log('[nus-companion] smoke ok: overlay up, home up'); setTimeout(() => app.quit(),1600); }
-}).catch(error => { console.error('[nus-companion] startup failed:',error.message); app.exit(1); });
+    setTimeout(() => companion.handsCheck().then(r => console.log('[Madara-companion] hands smoke ' + JSON.stringify(r))).catch(e => console.log('[Madara-companion] hands smoke FAILED: ' + e.message)).finally(() => app.quit()), Number(process.env.Madara_HANDS_SMOKE_MS) || 5000);
+  } else if (SMOKE) { console.log('[Madara-companion] smoke ok: overlay up, home up'); setTimeout(() => app.quit(),1600); }
+}).catch(error => { console.error('[Madara-companion] startup failed:',error.message); app.exit(1); });

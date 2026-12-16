@@ -46,7 +46,7 @@ function createProbe(opts = {}) {
   const pingTries = Array.isArray(opts.pingTriesMs) && opts.pingTriesMs.length ? opts.pingTriesMs.slice() : PING_TRIES_MS;
   const slowRetryMs = Number.isFinite(opts.slowRetryMs) ? opts.slowRetryMs : SLOW_RETRY_MS;
   let slowStarts = 0;             // starts in a row that missed their ping
-  // A native helper speaking the same JSON lines (the Mac's Hands, companion/src/mac/nus-hands):
+  // A native helper speaking the same JSON lines (the Mac's Hands, companion/src/mac/Madara-hands):
   // started directly, on any platform that can run it.
   const exe = opts.exe || null;
 

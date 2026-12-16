@@ -24,13 +24,13 @@ const DEFAULTS = {
   sparPath: '',
   // Read replies aloud. On for rehearsal, off during a real call.
   speakReplies: false,
-  // Explicit opt-in. When false, the Companion can show that Nūs is linked but
+  // Explicit opt-in. When false, the Companion can show that Madara is linked but
   // never sends the shared semester snapshot to an external model provider.
-  shareNusContextWithProvider: false,
+  shareMadaraContextWithProvider: false,
   // Explicit opt-in. When true, finished answers (and whether a screenshot was
-  // used) are appended to the local companion-events outbox for the Nūs desktop
+  // used) are appended to the local companion-events outbox for the Madara desktop
   // app to ingest. Never leaves the machine.
-  reportToNus: false,
+  reportToMadara: false,
   // assist = "What should I do?"; ptt = hold to talk to the Knot.
   // ptt default since 2026-11-02: hold Ctrl and Alt, no third key.
   shortcuts: { assist: 'CommandOrControl+Return', ptt: 'Control+Alt' },
@@ -43,7 +43,7 @@ const DEFAULTS = {
   audioRetentionDays: 30,
   // Full stealth: hiding the overlay also hides the tray icon, leaving no
   // on-screen sign of the Companion. Capture keeps running. The Companion pane
-  // in the Nus desktop app is always the way back.
+  // in the Madara desktop app is always the way back.
   stealth: false,
   // The desktop Knot pane can hide just the Knot mark; persisted so it survives
   // restarts and the pane can always show the true state and restore it.
@@ -71,7 +71,7 @@ const DEFAULTS = {
   // the dashboard always shows. Off by default since 2026-11-03: a first recording
   // of the Knot showed nothing. The tour's screen sharing card offers the switch.
   hideFromCapture: false,
-  // Messages from Nūs (companion/src/channel.js): the Knot saying a new version is
+  // Messages from Madara (companion/src/channel.js): the Knot saying a new version is
   // ready, and short notes from the signed channel file, at most one a day. Off
   // keeps the bubble quiet; the dashboard card still shows a new version.
   channelMessages: true,
@@ -101,7 +101,7 @@ const DEFAULTS = {
   greetingSpoken: true,
   // Start with Windows (plan 2026-11-06): null = never asked. The Knot offers
   // it after the first thing that worked; Settings has the switch. On, Windows
-  // starts Nus at sign-in with --autostart, quietly, without the dashboard.
+  // starts Madara at sign-in with --autostart, quietly, without the dashboard.
   startWithWindows: null,
   // Focus guard ("keep me off Reels for 20 minutes"): closes feed tabs in the
   // browser while the person asked it to. null = never used (the first ask
@@ -112,9 +112,13 @@ const DEFAULTS = {
   // Hands (companion/src/hands): the Knot clicks, types and opens things when
   // asked to do something. Off until the Home switch turns it on.
   hands: false,
+  // Wake word ("Madara"): the mic stays open and the assistant wakes when it
+  // hears its name. Explicit opt-in; off until Settings turns it on. Windows
+  // microphone permission is required and is asked for at first enable.
+  wakeWord: false,
   // The task system (companion/src/tasks): a Hands ask becomes a task with a
   // journal, a supervisor and the task list in the pill. Off until the Home
-  // switch or NUS_TASKS=1 turns it on; off, the routing is as it always was.
+  // switch or Madara_TASKS=1 turns it on; off, the routing is as it always was.
   tasks: false,
   // The person's notes folder (an Obsidian-style vault): searched on this
   // machine for "what's in my vault about ...", their brief, and guide asks
@@ -148,7 +152,7 @@ const DEFAULTS = {
   models: {
     // Groq is the only own-key AI provider, reached directly at Groq's
     // chat-completions endpoint. Both tiers use a current Groq model.
-    groq: { fast: 'llama-3.1-8b-instant', smart: 'llama-3.3-70b-versatile' }
+    groq: { fast: 'qwen/qwen3.8-27b', smart: 'qwen/qwen3.8-27b' }
   }
 };
 
@@ -158,9 +162,14 @@ function normalizeAISettings(settings) {
   const oldModels = settings.models || {};
   const key = typeof oldKeys.groq === 'string' ? oldKeys.groq : '';
   const groqModels = oldModels.groq || {};
+  const retiredModels = new Set([
+    'llama-3.1-8b-instant',
+    'llama-3.3-70b-versatile',
+    'qwen/qwen3.6-27b',
+  ]);
   const nextModels = {
-    fast: typeof groqModels.fast === 'string' && groqModels.fast ? groqModels.fast : DEFAULTS.models.groq.fast,
-    smart: typeof groqModels.smart === 'string' && groqModels.smart ? groqModels.smart : DEFAULTS.models.groq.smart,
+    fast: typeof groqModels.fast === 'string' && groqModels.fast && !retiredModels.has(groqModels.fast) ? groqModels.fast : DEFAULTS.models.groq.fast,
+    smart: typeof groqModels.smart === 'string' && groqModels.smart && !retiredModels.has(groqModels.smart) ? groqModels.smart : DEFAULTS.models.groq.smart,
   };
   const changed = settings.provider !== 'groq' || Object.keys(oldKeys).some((name) => name !== 'groq') ||
     Object.keys(oldModels).some((name) => name !== 'groq') || settings.deepQueryUrl !== undefined ||
@@ -189,8 +198,8 @@ function reason(e) { return e instanceof SyntaxError ? 'not valid JSON' : String
 
 // Where the vault lives. Auto-discovery of briefing packs is a dev-machine
 // convenience and ONLY runs when a vault is set explicitly: a user who
-// downloads Nūs must never inherit someone else's personal briefing.
-const VAULT = process.env[['JAR', 'VIS_VAULT'].join('')] || process.env.NUS_JARVIS_VAULT || null;
+// downloads Madara must never inherit someone else's personal briefing.
+const VAULT = process.env[['JAR', 'VIS_VAULT'].join('')] || process.env.Madara_JARVIS_VAULT || null;
 
 /** Newest briefings/<slug>/ that has both a pack.md and a spar.md. */
 function findLatestBriefing() {

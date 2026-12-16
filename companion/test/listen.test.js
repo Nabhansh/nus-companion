@@ -82,10 +82,10 @@ test('a final that ends mid-phrase waits for the next one and they go out as one
   const c = joinRig();
   c.joinFinal('Draft an email to...', { reason: 'pause', heardAt: 111, seg: 1 });
   assert.deepEqual(c.routed, []);
-  c.joinFinal('lee@nus.edu,', { reason: 'pause', heardAt: 222, seg: 2 });
+  c.joinFinal('lee@Madara.edu,', { reason: 'pause', heardAt: 222, seg: 2 });
   assert.deepEqual(c.routed, [], 'an address, a comma: still open');
   c.joinFinal("saying the demo is Thursday, don't send.", { reason: 'pause', heardAt: 333, seg: 3 });
-  assert.deepEqual(c.routed.map(r => r[0]), ["Draft an email to... lee@nus.edu, saying the demo is Thursday, don't send."]);
+  assert.deepEqual(c.routed.map(r => r[0]), ["Draft an email to... lee@Madara.edu, saying the demo is Thursday, don't send."]);
   assert.equal(c.routed[0][1], 111, 'timed from the first words');
   await sleep(70);
   assert.equal(c.routed.length, 1, 'nothing goes out twice');
@@ -156,7 +156,7 @@ test('trimCutOff: the words leading nowhere go; a finished ask or too little lef
 
 test('endsMidPhrase: prepositions, addresses, a trailing comma and a whisper ellipsis; finished asks do not', () => {
   const { endsMidPhrase } = require('../src/reflex/rules');
-  for (const t of ['Draft an email to', 'Draft an email to...', 'Meet me at', 'send it to Lee and', 'Write to the', 'lee@nus.edu', '1@gmail. com,', 'Remove my...', 'Email Lee,', 'Add this to my', 'a message saying']) assert.equal(endsMidPhrase(t), true, t);
+  for (const t of ['Draft an email to', 'Draft an email to...', 'Meet me at', 'send it to Lee and', 'Write to the', 'lee@Madara.edu', '1@gmail. com,', 'Remove my...', 'Email Lee,', 'Add this to my', 'a message saying']) assert.equal(endsMidPhrase(t), true, t);
   for (const t of ['Open Notepad.', 'What is the Nyquist rate?', 'open mic on', 'rewrite this', 'turn it up', 'Thanks.', 'Close tab.', '']) assert.equal(endsMidPhrase(t), false, t);
   assert.equal(endsMidPhrase('Open Notepad,', { keyUp: true }), false, 'whisper ends finished commands in a comma');
   assert.equal(endsMidPhrase('Open Notepad,'), true, 'with the key still down the next words are near');

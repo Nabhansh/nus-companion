@@ -18,9 +18,9 @@
 //   - Mute means silent within 20 ms.
 (() => {
   'use strict';
-  const S = window.NusKnotSpec;
-  if (!S) { window.NusCues = { play() { return false; }, setEnabled() {}, isEnabled() { return false; }, setGate() {}, quiet() {}, active() { return 0; }, names: [], samples: [] }; return; }
-  const SND = S.sound, IN = S.inline.sound, CUES = S.character.cues, SAMPLER = window.NusCueSamples;
+  const S = window.MadaraKnotSpec;
+  if (!S) { window.MadaraCues = { play() { return false; }, setEnabled() {}, isEnabled() { return false; }, setGate() {}, quiet() {}, active() { return 0; }, names: [], samples: [] }; return; }
+  const SND = S.sound, IN = S.inline.sound, CUES = S.character.cues, SAMPLER = window.MadaraCueSamples;
   let ctx = null, master = null, sampleGain = null, enabled = true, lastStart = -10, live = 0;
   let gate = () => false;   // host says true while the mic is live or it is speaking
 
@@ -112,7 +112,7 @@
     return true;
   }
 
-  window.NusCues = {
+  window.MadaraCues = {
     play,
     setEnabled(v) { enabled = v !== false; level(enabled ? SND.master : 0); sampleLevel(enabled ? CUES.level : 0); },
     isEnabled() { return enabled; },

@@ -47,13 +47,13 @@ test('when the resident whisper cannot answer, whisper-cli does, and every press
 });
 
 test('key up stops a whisper-cli partial that heard less than was said, instead of waiting for it', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-listen-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-listen-'));
   fs.writeFileSync(path.join(dir, 'whisper-cli.exe'), '');
   fs.writeFileSync(path.join(dir, 'whisper-cli'), '');   // the Mac name (companion/src/reflex/listen.js CLI_NAME)
   fs.mkdirSync(path.join(dir, 'whisper-models'));
   fs.writeFileSync(path.join(dir, 'whisper-models', 'ggml-base.en-q5_1.bin'), '');
-  const prev = process.env.NUS_WHISPER_DIR;
-  process.env.NUS_WHISPER_DIR = dir;
+  const prev = process.env.Madara_WHISPER_DIR;
+  process.env.Madara_WHISPER_DIR = dir;
   const children = [];
   const spawn = () => {
     const c = new EventEmitter();
@@ -81,7 +81,7 @@ test('key up stops a whisper-cli partial that heard less than was said, instead 
     assert.deepEqual(finals, ['open word and type hello']);
     assert.ok(logs.some(m => /stale partial stopped/.test(m)));
   } finally {
-    if (prev == null) delete process.env.NUS_WHISPER_DIR; else process.env.NUS_WHISPER_DIR = prev;
+    if (prev == null) delete process.env.Madara_WHISPER_DIR; else process.env.Madara_WHISPER_DIR = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

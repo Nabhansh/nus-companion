@@ -9,9 +9,9 @@
 //
 //   Windows, Azure Trusted Signing (recommended, ~$10/mo):
 //     AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
-//     NUS_SIGN_ENDPOINT   e.g. https://eus.codesigning.azure.net
-//     NUS_SIGN_ACCOUNT    the Trusted Signing account name
-//     NUS_SIGN_PROFILE    the certificate profile name
+//     Madara_SIGN_ENDPOINT   e.g. https://eus.codesigning.azure.net
+//     Madara_SIGN_ACCOUNT    the Trusted Signing account name
+//     Madara_SIGN_PROFILE    the certificate profile name
 //
 //   Windows, classic PFX / OV / EV certificate:
 //     WIN_CSC_LINK (path or base64) and WIN_CSC_KEY_PASSWORD, which
@@ -31,7 +31,7 @@
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const azure = ['AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET', 'NUS_SIGN_ENDPOINT', 'NUS_SIGN_ACCOUNT', 'NUS_SIGN_PROFILE']
+const azure = ['AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET', 'Madara_SIGN_ENDPOINT', 'Madara_SIGN_ACCOUNT', 'Madara_SIGN_PROFILE']
   .every((name) => Boolean(process.env[name]));
 const appleSigned = ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID']
   .every((name) => Boolean(process.env[name]));
@@ -53,8 +53,8 @@ function adHocSignMac(context) {
 
 /** @type {import('electron-builder').Configuration} */
 const config = {
-  appId: 'com.nus.companion',
-  productName: 'Nus Companion',
+  appId: 'com.Madara.companion',
+  productName: 'Madara Companion',
   copyright: 'Copyright 2026 Pranav Desu',
   directories: { output: 'dist', buildResources: 'build' },
   files: [
@@ -69,10 +69,10 @@ const config = {
     '!supabase/**',
     '!electron-builder.config.js',
   ],
-  // nus-desktop:// carries the OAuth callback, the billing return, and the
+  // Madara-desktop:// carries the OAuth callback, the billing return, and the
   // acquisition token. Windows registers it at runtime (src/protocol.js);
   // macOS only honours CFBundleURLTypes in Info.plist, which this produces.
-  protocols: [{ name: 'Nus', schemes: ['nus-desktop'] }],
+  protocols: [{ name: 'Madara', schemes: ['Madara-desktop'] }],
   afterPack: adHocSignMac,
   win: {
     target: [
@@ -80,7 +80,7 @@ const config = {
       { target: 'portable', arch: ['x64'] },
     ],
     icon: 'build/icon.ico',
-    artifactName: 'Nus-Setup.${ext}',
+    artifactName: 'Madara-Setup.${ext}',
     // whisper.cpp lives outside the asar so it can be spawned as a real exe.
     // The model is NOT bundled: it downloads to userData on first use. These
     // are Windows binaries, so only the Windows target carries them.
@@ -93,31 +93,31 @@ const config = {
     ...(azure ? {
       azureSignOptions: {
         publisherName: 'Pranav Desu',
-        endpoint: process.env.NUS_SIGN_ENDPOINT,
-        codeSigningAccountName: process.env.NUS_SIGN_ACCOUNT,
-        certificateProfileName: process.env.NUS_SIGN_PROFILE,
+        endpoint: process.env.Madara_SIGN_ENDPOINT,
+        codeSigningAccountName: process.env.Madara_SIGN_ACCOUNT,
+        certificateProfileName: process.env.Madara_SIGN_PROFILE,
       },
     } : {}),
   },
-  portable: { artifactName: 'Nus-Portable.${ext}' },
+  portable: { artifactName: 'Madara-Portable.${ext}' },
   nsis: {
     oneClick: true,
     perMachine: false,
     runAfterFinish: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
-    shortcutName: 'Nus',
-    uninstallDisplayName: 'Nūs',
+    shortcutName: 'Madara',
+    uninstallDisplayName: 'Madara',
     deleteAppDataOnUninstall: false,
   },
   mac: {
     // Two downloads with stable names, so the site can link
-    // releases/latest/download/Nus-arm64.dmg and Nus-x64.dmg forever.
+    // releases/latest/download/Madara-arm64.dmg and Madara-x64.dmg forever.
     target: [{ target: 'dmg', arch: ['arm64', 'x64'] }],
     // 1024px PNG; electron-builder renders the .icns from it.
     icon: 'build/icon.png',
     category: 'public.app-category.education',
-    artifactName: 'Nus-${arch}.${ext}',
+    artifactName: 'Madara-${arch}.${ext}',
     darkModeSupport: true,
     // No zip target and no latest-mac.yml on purpose: the updater is off on
     // macOS until the build is notarized (src/updater.js).
@@ -131,19 +131,19 @@ const config = {
       identity: null,
     }),
     extendInfo: {
-      NSMicrophoneUsageDescription: 'Nūs listens only while you hold the voice button or while the Companion is on, and transcribes on this device.',
-      NSCameraUsageDescription: 'Nūs does not use the camera. macOS asks because screen sharing shares the permission group.',
+      NSMicrophoneUsageDescription: 'Madara listens only while you hold the voice button or while the Companion is on, and transcribes on this device.',
+      NSCameraUsageDescription: 'Madara does not use the camera. macOS asks because screen sharing shares the permission group.',
       NSAudioCaptureUsageDescription: 'The Companion can hear the audio of a lecture or meeting you are in, only while you turn it on.',
     },
   },
   dmg: {
-    artifactName: 'Nus-${arch}.${ext}',
+    artifactName: 'Madara-${arch}.${ext}',
     contents: [
       { x: 130, y: 220 },
       { x: 410, y: 220, type: 'link', path: '/Applications' },
     ],
   },
-  publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'nus-companion' }],
+  publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'Madara-companion' }],
 };
 
 if (azure) console.log('[electron-builder] Azure Trusted Signing is configured; the Windows installer will be signed.');

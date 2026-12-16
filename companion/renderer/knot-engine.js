@@ -24,7 +24,7 @@
 //     glow behind that follows the strand's own shape.
 (() => {
   'use strict';
-  const S = window.NusKnotSpec;
+  const S = window.MadaraKnotSpec;
   if (!S) return;
   const { SPEC, inline: IN, host: HOST, character: CH, PARAMS, clamp, smooth, bezierEase, hexRgb } = S;
   const TAU = Math.PI * 2, EPS = 1e-6;
@@ -1412,5 +1412,5 @@
     return api;
   }
 
-  window.NusKnotEngine = { mount, paths: { bowedPath, pathTable, pathAt, prefix, blendPoints, roundedOutline } };
+  window.MadaraKnotEngine = { mount, paths: { bowedPath, pathTable, pathAt, prefix, blendPoints, roundedOutline } };
 })();

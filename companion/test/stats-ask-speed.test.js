@@ -12,7 +12,7 @@ const { askFromLedger, SPEED_FEATURE } = require('../src/ask-speed');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', '..', rel), 'utf8').replace(/\r\n/g, '\n');
 function rig(opts = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-stats-speed-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-stats-speed-'));
   const calls = [];
   let settings = { sendStats: opts.off ? false : true };
   const fetch = async (url, init) => { calls.push(JSON.parse(init.body)); return { status: 204 }; };

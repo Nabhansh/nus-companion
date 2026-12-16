@@ -8,3 +8,8 @@ vendor
 *.log
 .env
 companion/debug/
+
+# Generated Windows installers
+Nus-Companion-Setup.exe
+Madara-Companion-Setup.exe
+Madara-Companion-Portable.exe

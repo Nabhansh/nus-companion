@@ -184,7 +184,7 @@ test('snapshot rules: fresh is used, older needs the same window, stale is dropp
   assert.equal(await s.take({}), null, 'too old');
 
   // Our own window in front: a capture, no walk.
-  calls.length = 0; fgNow = { hwnd: 1, title: 'Nūs', process: 'electron', pid: 999 };
+  calls.length = 0; fgNow = { hwnd: 1, title: 'Madara', process: 'electron', pid: 999 };
   s = make(); s.kick('t');
   got = await s.take({});
   assert.equal(got.fg, null);

@@ -12,7 +12,7 @@ const DAY = 86400000;
 // A feedback instance on a throwaway folder with a recording fetch; packaged
 // by default so the default case is the one a real install sees.
 function rig(opts = {}) {
-  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'nus-feedback-'));
+  const dir = opts.dir || fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-feedback-'));
   const calls = [];
   const responder = opts.responder || (() => ({ status: 200 }));
   const fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body), init }); const r = responder(calls.length); if (r instanceof Error) throw r; return r; };
@@ -25,7 +25,7 @@ function rig(opts = {}) {
 test('tellText finds words addressed to Pranav and nothing else', () => {
   assert.equal(tellText('Tell Pranav the voice is too slow'), 'the voice is too slow');
   assert.equal(tellText('tell pranav that it crashed when I opened Word'), 'it crashed when I opened Word');
-  assert.equal(tellText('hey Nūs, can you tell Pranav: dark mode please'), 'dark mode please');
+  assert.equal(tellText('hey Madara, can you tell Pranav: dark mode please'), 'dark mode please');
   assert.equal(tellText('let the founder know the Knot covers my button'), 'the Knot covers my button');
   assert.equal(tellText('Message Pranab I love it'), 'I love it');
   assert.equal(tellText('feedback: answers are too long'), 'answers are too long');
@@ -92,15 +92,15 @@ test('a 400 drops the note for good; a 429 keeps it', async () => {
   assert.equal(r.outbox().length, 0);
 });
 
-test('a dev run never sends unless NUS_FEEDBACK=1, and NUS_FEEDBACK=0 stops a packaged one', async () => {
+test('a dev run never sends unless Madara_FEEDBACK=1, and Madara_FEEDBACK=0 stops a packaged one', async () => {
   const dev = rig({ packaged: false });
   await dev.fb.tell('dev note');
   assert.equal(dev.calls.length, 0);
   assert.equal(dev.outbox().length, 1);
-  const opted = rig({ packaged: false, env: { NUS_FEEDBACK: '1' } });
+  const opted = rig({ packaged: false, env: { Madara_FEEDBACK: '1' } });
   await opted.fb.tell('dev note');
   assert.equal(opted.calls.length, 1);
-  const off = rig({ env: { NUS_FEEDBACK: '0' } });
+  const off = rig({ env: { Madara_FEEDBACK: '0' } });
   await off.fb.tell('note');
   assert.equal(off.calls.length, 0);
 });

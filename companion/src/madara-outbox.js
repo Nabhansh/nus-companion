@@ -1,7 +1,7 @@
-// One-way outbox: copilot -> Nūs desktop brain. Opt-in (reportToNus setting).
+// One-way outbox: copilot -> Madara desktop brain. Opt-in (reportToMadara setting).
 // Appends bounded event records to <userData>/companion-events.json so the
 // desktop app can ingest what the overlay saw and answered. Mirror of
-// nus-context.js, pointed the other direction.
+// Madara-context.js, pointed the other direction.
 const fs = require('fs');
 const path = require('path');
 
@@ -33,7 +33,7 @@ function appendEvent(baseDir, event) {
   if (events.length > MAX_EVENTS) events = events.slice(-MAX_EVENTS);
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ schema_version: 1, product: 'Nūs', source: 'companion', events }, null, 2));
+    fs.writeFileSync(file, JSON.stringify({ schema_version: 1, product: 'Madara', source: 'companion', events }, null, 2));
     return true;
   } catch {
     return false;

@@ -1,5 +1,5 @@
 'use strict';
-// The one ask for an email, so Nūs has a way to reach the people who use it.
+// The one ask for an email, so Madara has a way to reach the people who use it.
 // Built for Pranav to rule on (2026-11-11, docs/contact-ask.md); nothing here
 // is an account: no password, no sign-in, one address.
 //
@@ -25,7 +25,7 @@ const path = require('path');
 const LINK_INSTALL = false;
 const WAIT_AFTER_WIN_MS = 3 * 60 * 1000;
 const MAX_BUBBLES = 2;
-const NOTE = 'Updates list: email me when something new ships in Nūs.';
+const NOTE = 'Updates list: email me when something new ships in Madara.';
 const COLLECTOR = 'contact';
 const EMAIL_MAX = 200;
 
@@ -37,7 +37,7 @@ const WORDS = {
   no: 'No thanks',
   placeholder: 'Your email, then Enter',
   saved: 'Saved. One email when there is news, nothing else.',
-  savedLater: 'Saved. It goes to Pranav as soon as Nūs can reach him.',
+  savedLater: 'Saved. It goes to Pranav as soon as Madara can reach him.',
   bad: 'That email does not look right. Try once more.',
   cardTitle: 'Want a heads-up when something new ships?',
   cardBody: LINK_INSTALL

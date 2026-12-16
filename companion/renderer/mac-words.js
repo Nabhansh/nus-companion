@@ -10,7 +10,7 @@
 //
 // The keys on a Mac (companion/index.js registerShortcuts and PTT_FALLBACKS): show or hide, hide
 // now, and select-and-ask are Control+Shift (Space, X, T); the talk key is Control+Option+Space;
-// CommandOrControl is Command. The tray is the Nūs icon in the menu bar.
+// CommandOrControl is Command. The tray is the Madara icon in the menu bar.
 (function (root) {
   const SWAPS = [
     [/Ctrl\+Alt held together is the default\. Typed chords also work: Ctrl\+Alt\+Space, Ctrl\+Shift\+M, Alt\+Shift\+Space, Ctrl\+Alt\+M\./g, 'On a Mac the default is Control+Option+Space: hold it to talk, let go to send. Typed chords also work: Control+Option+K, Command+Shift+M.'],
@@ -21,7 +21,7 @@
     [/Windows Settings, Privacy, Microphone/g, 'System Settings, Privacy & Security, Microphone'],
     [/Windows Settings, System, Sound, Input/g, 'System Settings, Sound, Input'],
     [/Windows is blocking/g, 'macOS is blocking'],
-    [/Check Windows capture permissions and try again\./g, 'Allow Screen Recording for Nus Companion in System Settings, Privacy & Security, then try again.'],
+    [/Check Windows capture permissions and try again\./g, 'Allow Screen Recording for Madara Companion in System Settings, Privacy & Security, then try again.'],
     [/the Windows voice/g, 'the Mac voice'],
     [/The Windows voice/g, 'The Mac voice'],
     [/The Windows default/g, 'The Mac default'],
@@ -32,10 +32,10 @@
     [/asks Windows/g, 'asks macOS'],
     [/your PC/g, 'your Mac'],
     [/this PC/g, 'this Mac'],
-    [/\bthe tray icon\b/g, 'the Nūs icon in the menu bar'],
-    [/\bThe tray icon\b/g, 'The Nūs icon in the menu bar'],
-    [/\bthe tray\b/g, 'the Nūs icon in the menu bar'],
-    [/\bThe tray\b/g, 'The Nūs icon in the menu bar'],
+    [/\bthe tray icon\b/g, 'the Madara icon in the menu bar'],
+    [/\bThe tray icon\b/g, 'The Madara icon in the menu bar'],
+    [/\bthe tray\b/g, 'the Madara icon in the menu bar'],
+    [/\bThe tray\b/g, 'The Madara icon in the menu bar'],
     [/\btray icon\b/g, 'menu bar icon'],
     // Hands on a Mac (2026-11-17): its plain text editor is TextEdit.
     [/\bNotepad\b/g, 'TextEdit'],
@@ -72,7 +72,7 @@
   const nav = (typeof navigator !== 'undefined' && navigator) || {};
   const MAC = /Mac/.test(nav.platform || '') || /Mac OS X/.test(nav.userAgent || '');
   const api = { mac: MAC, text: (t) => (MAC ? macText(t) : t) };
-  root.NusMacWords = api;
+  root.MadaraMacWords = api;
   if (!MAC) return;
   const fixNode = (n) => { if (n.nodeValue && MAYBE.test(n.nodeValue)) { const v = macText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } };
   function fixTree(el) {

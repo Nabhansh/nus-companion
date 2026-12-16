@@ -15,7 +15,7 @@ test('add: with the verb said', () => {
   assert.deepEqual(parseListAsk("I'd like to add milk to my list"), add('milk'));
   assert.deepEqual(parseListAsk('I want to add renew passport to my to-do list please'), add('renew passport'));
   assert.deepEqual(parseListAsk('add buy charger to my list'), add('buy charger'));
-  assert.deepEqual(parseListAsk('hey nus, can you add call the dentist to my todo list'), add('call the dentist'));
+  assert.deepEqual(parseListAsk('hey Madara, can you add call the dentist to my todo list'), add('call the dentist'));
   assert.deepEqual(parseListAsk('and add milk to my list'), add('milk'));
   assert.deepEqual(parseListAsk("I'd add milk to my list"), add('milk'));
   assert.deepEqual(parseListAsk('add email the TA to my to-dos'), add('email the TA'));
@@ -98,7 +98,7 @@ test('done: a list verb is sure', () => {
     'cross off the lab': 'lab', 'check off the lab': 'lab', 'tick off the lab': 'lab',
     'tick the lab off': 'lab', 'cross the lab off': 'lab', 'check the lab off': 'lab',
     'cross the lab off my list': 'lab', 'check off the lab on my list': 'lab', 'tick the lab off the list': 'lab',
-    'hey nus, can you mark the lab done please': 'lab', 'Mark the lab done.': 'lab',
+    'hey Madara, can you mark the lab done please': 'lab', 'Mark the lab done.': 'lab',
   };
   for (const [t, words] of Object.entries(sure)) assert.deepEqual(parseListAsk(t), done(words, true), t);
 });

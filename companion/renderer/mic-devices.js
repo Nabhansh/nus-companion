@@ -96,5 +96,5 @@
 
   const api = { inputs, choose, constraints, react, verdict, helpLine, failLine, LISTEN_MS, DEAD_PEAK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusMic = api;
+  else root.MadaraMic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

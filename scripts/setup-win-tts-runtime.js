@@ -55,7 +55,7 @@ async function main() {
     return;
   }
   await fetchArchive();
-  const stage = path.join(ROOT, 'node_modules', '.nus-' + PACKAGE + '-' + process.pid);
+  const stage = path.join(ROOT, 'node_modules', '.Madara-' + PACKAGE + '-' + process.pid);
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
   try {

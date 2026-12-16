@@ -3,9 +3,9 @@
 // Windows keeps a login item under a name. Electron's default name is the
 // app's AppUserModelID, which changes when app.setAppUserModelId runs. Until
 // 0.1.29 the Companion wrote the item at startup before setting that id
-// ("electron.app.Nus Companion") and again from the Knot's "yes" after it
-// ("com.nus.companion"), so anyone who said yes ended up with two items.
-// Windows then started Nus twice at sign-in; the second copy handed over to the
+// ("electron.app.Madara Companion") and again from the Knot's "yes" after it
+// ("com.Madara.companion"), so anyone who said yes ended up with two items.
+// Windows then started Madara twice at sign-in; the second copy handed over to the
 // first, which opened the dashboard and counted the day as engaged.
 //
 // So: the item is written under one fixed name, the old default name is
@@ -14,7 +14,7 @@
 //
 // Electron-free on purpose so it runs under node --test: the host passes app.
 
-const ENTRY = 'com.nus.companion';   // the build's appId
+const ENTRY = 'com.Madara.companion';   // the build's appId
 const ARG = '--autostart';
 
 function legacyEntry(appName) { return 'electron.app.' + String(appName || ''); }

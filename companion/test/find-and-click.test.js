@@ -25,7 +25,7 @@ test('the asks that mean "act on that thing on the screen", and the ones that st
   assert.deepEqual(actAsk('can you click on the Submit button').tokens, ['submit']);
   assert.equal(actAsk('double click the readme').double, true);
   assert.equal(actAsk('tap Settings').verb, 'tap', 'a click needs no kind of thing named');
-  // Commands with their own paths: an app to open, Nūs Settings, music, keys, select all.
+  // Commands with their own paths: an app to open, Madara Settings, music, keys, select all.
   for (const t of ['open Spotify', 'open settings', 'open a new tab', 'play some music', 'play lofi', 'watch the video', 'press enter', 'hit the enter key', 'press ctrl s', 'select all', 'click here', 'click it', 'play the first video', 'open the next one', 'press space bar']) assert.equal(actAsk(t), null, t);
   // A find is still a find, and nothing a find took before is changed.
   assert.equal(actAsk('where is the save button'), null);

@@ -63,9 +63,9 @@ test('wiring: the typed name counts, moves on, and no card can hold the tour', (
 test('the microphone card says what it saw in route.log, so a tester can send it', () => {
   const idx = read('companion/index.js'), r = read('companion/renderer/renderer.js');
   assert.match(idx, /if \(\/\^\(mic\[: \]\|tour mic\|voice: \(said\|not said\)\)\/\.test\(String\(msg \|\| ''\)\)\) routeLog\(String\(msg\)\.slice\(0, 300\)\);/);
-  assert.match(r, /nus\.log\('mic: ' \+ found\.list\.length \+ ' input device\(s\), default '/);
-  assert.match(r, /nus\.log\('tour mic: failed \('/);
-  assert.match(r, /nus\.log\('tour mic: ' \+ kind \+ ' after '/);
+  assert.match(r, /Madara\.log\('mic: ' \+ found\.list\.length \+ ' input device\(s\), default '/);
+  assert.match(r, /Madara\.log\('tour mic: failed \('/);
+  assert.match(r, /Madara\.log\('tour mic: ' \+ kind \+ ' after '/);
 });
 
 test('the hello line is spoken, in Fable, and the log says how (Pranav\'s try of 0.1.20: not heard)', () => {
@@ -84,7 +84,7 @@ test('the hello line is spoken, in Fable, and the log says how (Pranav\'s try of
   assert.match(r, /vlog\('voice: said in Fable: "'/);
   assert.match(r, /vlog\('voice: said in the Windows voice \('/);
   assert.match(r, /vlog\('voice: not said \('/);
-  assert.match(r, /function vlog\(m\) \{ try \{ if \(nus\.log\) nus\.log\(m\); \} catch/, 'a log line never stops the speech');
+  assert.match(r, /function vlog\(m\) \{ try \{ if \(Madara\.log\) Madara\.log\(m\); \} catch/, 'a log line never stops the speech');
   assert.match(idx, /voice: \(said\|not said\)\)\/\.test\(String\(msg \|\| ''\)\)\) routeLog/);
 });
 

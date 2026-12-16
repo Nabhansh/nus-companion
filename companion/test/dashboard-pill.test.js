@@ -119,7 +119,7 @@ test('the menu has home first, the switches, the dashboard and quit; home is one
   m.show('knot');
   await new Promise((r) => setImmediate(r));
   const buttons = m.el.all().filter((n) => n.tag === 'button').map((b) => b.textContent);
-  assert.deepEqual(buttons, ['Free', 'Island', 'Hands', 'Task list', 'Hide from sharing', 'Sound cues', 'Open mic', 'Open the dashboard', 'Quit Nūs']);
+  assert.deepEqual(buttons, ['Free', 'Island', 'Hands', 'Task list', 'Hide from sharing', 'Sound cues', 'Open mic', 'Open the dashboard', 'Quit Madara']);
   const seg = m.el.children[0];
   seg.children.find((b) => b.textContent === 'Island').click();
   assert.deepEqual(writes, [{ knotIsland: true }], 'one tap');
@@ -235,7 +235,7 @@ test('whatever the pill hands down sits on the screen\'s centre line', () => {
   const slot = r.slice(r.indexOf('function placeSlot(el)'), r.indexOf('function placeByKnot(el)'));
   assert.match(slot, /Math\.round\(\(W - bw\) \/ 2\)/, 'the cards');
   assert.doesNotMatch(slot.slice(0, slot.indexOf('const a = knotAnchor()')), /b\.right/, 'not hung from the Knot');
-  const menu = r.slice(r.indexOf('function placeMenu(el, source)'), r.indexOf('const knotMenu = window.NusKnotMenu'));
+  const menu = r.slice(r.indexOf('function placeMenu(el, source)'), r.indexOf('const knotMenu = window.MadaraKnotMenu'));
   assert.match(menu, /clampX\(Math\.round\(\(W - mw\) \/ 2\)\)/, 'the menu');
 });
 
@@ -267,7 +267,7 @@ test('between Hands\' moves the pill may take the mouse, never during one', () =
   assert.match(main, /if \(!v && agent && agent\.active\(\) && !agent\.asking\(\) && !\(why === 'pill' && pillMayTakeMouse\(\)\)\) return;/);
   assert.match(main, /function pillMayTakeMouse\(\) \{ return handsMouseOps === 0 && Date\.now\(\) - handsMouseAt > 800; \}/);
   assert.match(main, /overlayMouse\.set\(true\); handsMouseOps\+\+;/, 'a move makes the overlay click-through first');
-  assert.match(r, /if \(pillReady && handsState\.active && overPillAt\(x \/ z, y \/ z\)\) nus\.setIgnoreMouse\(false, 'pill'\);/);
+  assert.match(r, /if \(pillReady && handsState\.active && overPillAt\(x \/ z, y \/ z\)\) Madara\.setIgnoreMouse\(false, 'pill'\);/);
   assert.match(read('companion/preload.js'), /why === 'pill' \? 'pill' : undefined/, 'one word from the page, nothing else passes');
   assert.match(css, /#island \{\s*position: fixed; top: 8px;[^}]*pointer-events: none;/, 'idle, the pill is still not a target');
   assert.match(read('companion/renderer/pill.css'), /#island\.live \{ pointer-events: auto; \}/);
@@ -445,11 +445,11 @@ test('with the task list off the home view says so and offers the switch', async
 test('the page: the live view first, the rail kept, and nothing calls itself Home', () => {
   const html = read('companion/home/index.html'), home = read('companion/home/home.js');
   const rail = html.slice(html.indexOf('<nav'), html.indexOf('</nav>'));
-  assert.deepEqual([...rail.matchAll(/data-view="(\w+)"/g)].map((m) => m[1]), ['start', 'mynus', 'saved', 'map', 'folders', 'settings', 'feedback']);
+  assert.deepEqual([...rail.matchAll(/data-view="(\w+)"/g)].map((m) => m[1]), ['start', 'myMadara', 'saved', 'map', 'folders', 'settings', 'feedback']);
   assert.match(rail, />Dashboard<\/button>/);
   assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ''), />[^<]*\bHome\b[^<]*</, 'the window is the dashboard');
-  // Night (0.1.16): the rail carries the site's NŪS wordmark.
-  assert.match(html, /<h1>NŪS<\/h1>/);
+  // Night (0.1.16): the rail carries the site's Madara wordmark.
+  assert.match(html, /<h1>Madara<\/h1>/);
   assert.match(html, /<link rel="stylesheet" href="now\.css" \/>/);
   assert.match(home, /await setView\('start'\);\}\);/, 'every window opens on it');
   assert.match(home, /\$\('#tour-card'\)\.hidden=!\(st&&\(st\.show\|\|st\.running\)\)/, 'the tour is one line until it is done');

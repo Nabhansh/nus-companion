@@ -1,5 +1,5 @@
 'use strict';
-// My Nus: the page about the person (plan 2026-11-06, section 5). Worked out
+// My Madara: the page about the person (plan 2026-11-06, section 5). Worked out
 // here, on this computer, from the local record (companion/src/retention.js)
 // and counts of what the person keeps. Nothing in it is sent anywhere.
 //
@@ -34,7 +34,7 @@ function addDays(t, n) { const d = new Date(t); d.setDate(d.getDate() + n); retu
 function hourWords(h) { const pm = h >= 12; const x = h % 12 || 12; return x + (pm ? ' PM' : ' AM'); }
 function sumOver(byDay, from, to) { let n = 0; for (const [k, v] of Object.entries(byDay || {})) if (k >= from && k <= to) n += Number(v) || 0; return n; }
 
-// The workday streak: weekdays in a row with Nus used, counted back from
+// The workday streak: weekdays in a row with Madara used, counted back from
 // today. Weekends never break it, today not used yet never breaks it, and one
 // missed weekday in a run is forgiven by itself (Duolingo's weekend amulet and
 // streak freeze, Apple's paused rings: no punishment for a normal life).

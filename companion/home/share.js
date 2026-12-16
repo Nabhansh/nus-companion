@@ -1,8 +1,8 @@
 // "Share my week" (plan 2026-11-06, wave 2): a picture of the person's own
-// week with Nus, drawn here on a canvas in the site's look. Only these numbers
+// week with Madara, drawn here on a canvas in the site's look. Only these numbers
 // and the Knot, never the screen or anything the person asked. The host copies
 // it to the clipboard and keeps a copy in Pictures; nothing is uploaded.
-// window.NusShare.draw(summary, firstName) -> a 1080 x 1350 canvas.
+// window.MadaraShare.draw(summary, firstName) -> a 1080 x 1350 canvas.
 (() => {
   'use strict';
   const W = 1080, H = 1350;
@@ -31,7 +31,7 @@
     g.textBaseline = 'alphabetic';
     g.fillStyle = COBALT; g.font = "500 26px 'JetBrains Mono', monospace";
     const spaced = (t, x, y, gap) => { let cx = x; for (const ch of t) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + gap; } };
-    spaced('MY WEEK WITH NŪS', pad, 190, 7);
+    spaced('MY WEEK WITH Madara', pad, 190, 7);
     g.fillStyle = CREAM; g.font = "400 76px 'Instrument Serif', serif";
     const who = name ? name + "'s week," : 'My week,';
     g.fillText(who, pad, 300);
@@ -54,8 +54,8 @@
       y += 96;
     }
     g.fillStyle = MIST; g.font = "500 24px 'JetBrains Mono', monospace";
-    spaced('NŪS · NABHANSH.GITHUB.IO/NUS', pad, H - 80, 5);
+    spaced('Madara · NABHANSH.GITHUB.IO/Madara', pad, H - 80, 5);
     return c;
   }
-  window.NusShare = { draw, W, H };
+  window.MadaraShare = { draw, W, H };
 })();

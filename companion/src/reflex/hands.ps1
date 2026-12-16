@@ -1,4 +1,4 @@
-# Nus reflex hands: the only process in the Companion that presses keys.
+# Madara reflex hands: the only process in the Companion that presses keys.
 # Kept apart from win/probe.ps1 on purpose: the probe's promise is that it only
 # ever reads the screen, and that promise is tested. This sidecar is started
 # only when the deterministic reflex layer is on.
@@ -23,7 +23,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class NusHands {
+public static class MadaraHands {
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
@@ -158,14 +158,14 @@ function Ensure-Target($req) {
   # Notepad landed in the chat window that was still in front).
   if ($req.hwnd) {
     $h = [IntPtr][int64]$req.hwnd
-    if ([NusHands]::IsWindow($h) -and [NusHands]::GetForegroundWindow() -ne $h) {
-      [void][NusHands]::Activate($h); Start-Sleep -Milliseconds 80; $refocused = $true
+    if ([MadaraHands]::IsWindow($h) -and [MadaraHands]::GetForegroundWindow() -ne $h) {
+      [void][MadaraHands]::Activate($h); Start-Sleep -Milliseconds 80; $refocused = $true
     }
   }
-  $fg = [NusHands]::GetForegroundWindow()
+  $fg = [MadaraHands]::GetForegroundWindow()
   $name = ''; $type = ''
   try { $f = $AE::FocusedElement; if ($f) { $name = [string]$f.Current.Name; $type = [string]$f.Current.LocalizedControlType } } catch {}
-  return @{ ours = ($self -ne 0 -and [NusHands]::FgPid() -eq $self); window = [NusHands]::Title($fg); focus = $name; focusType = $type; refocused = $refocused }
+  return @{ ours = ($self -ne 0 -and [MadaraHands]::FgPid() -eq $self); window = [MadaraHands]::Title($fg); focus = $name; focusType = $type; refocused = $refocused }
 }
 
 # What is on the clipboard (text, an image, or copied files), so it can be put
@@ -216,7 +216,7 @@ function Handle($req) {
       $vks = @($req.keys | ForEach-Object { [int]$_ })
       if ($vks.Count -lt 1 -or $vks.Count -gt 4) { return @{ ok=$false; error='1 to 4 keys' } }
       foreach ($v in $vks) { if ($AllowedVk -notcontains $v) { return @{ ok=$false; error=('key not allowed: ' + $v) } } }
-      [NusHands]::Chord([int[]]$vks)
+      [MadaraHands]::Chord([int[]]$vks)
       return @{ ok=$true }
     }
     'win.activate' {
@@ -227,13 +227,13 @@ function Handle($req) {
       # away from between the poll and the press is left alone.
       if ($req.hwnd) {
         $h = [IntPtr][int64]$req.hwnd
-        if (-not [NusHands]::IsWindow($h)) { return @{ ok=$false; found=$false; error='no such window' } }
-        $t = [NusHands]::Title($h)
+        if (-not [MadaraHands]::IsWindow($h)) { return @{ ok=$false; found=$false; error='no such window' } }
+        $t = [MadaraHands]::Title($h)
         $must = [string]$req.mustContain
         if (-not $must -or $must.Trim().Length -lt 2) { return @{ ok=$false; found=$true; refused='no title check'; title=$t } }
         if (-not ([regex]::IsMatch($t, '(?i)(?:^|[^a-z0-9])' + [regex]::Escape($must.Trim()) + '(?![a-z0-9])'))) { return @{ ok=$false; found=$true; refused='title changed'; title=$t } }
-        $front = [NusHands]::Activate($h)
-        if ($front) { $t2 = [NusHands]::Title($h); if ($t2 -ne $t) { return @{ ok=$false; found=$true; refused='title changed'; title=$t2 } } }
+        $front = [MadaraHands]::Activate($h)
+        if ($front) { $t2 = [MadaraHands]::Title($h); if ($t2 -ne $t) { return @{ ok=$false; found=$true; refused='title changed'; title=$t2 } } }
         return @{ ok=[bool]$front; found=$true; title=$t; hwnd=[int64]$h }
       }
       # Bring an app that is ALREADY running to the front. Launching it again from
@@ -249,7 +249,7 @@ function Handle($req) {
       # A window with a title first: Windows 11 runs extra Notepad processes whose main window is
       # hidden, and activating one of those brought nothing forward (walk 2026-11-11).
       if (-not $hit) { return @{ ok=$false; found=$false } }
-      $front = [NusHands]::Activate([IntPtr]$hit.MainWindowHandle)
+      $front = [MadaraHands]::Activate([IntPtr]$hit.MainWindowHandle)
       return @{ ok=[bool]$front; found=$true; process=$hit.ProcessName; hwnd=[int64]$hit.MainWindowHandle }
     }
     # Hands: pointer operations, physical pixel coordinates. A click on a
@@ -260,18 +260,18 @@ function Handle($req) {
       try { $el = $AE::FromPoint((New-Object System.Windows.Point($x, $y))); if ($el) { $secure = [bool]$el.Current.IsPassword } } catch {}
       if ($secure) { return @{ ok=$false; refused='password' } }
       $button = [string]$req.button; if (-not $button) { $button = 'left' }
-      [NusHands]::Click($x, $y, $button, [bool]$req.double)
+      [MadaraHands]::Click($x, $y, $button, [bool]$req.double)
       return @{ ok=$true; x=$x; y=$y; button=$button }
     }
-    'mouse.move' { [NusHands]::Move([int]$req.x, [int]$req.y); return @{ ok=$true } }
+    'mouse.move' { [MadaraHands]::Move([int]$req.x, [int]$req.y); return @{ ok=$true } }
     'mouse.scroll' {
       $dy = [int]$req.dy; $dx = [int]$req.dx
       if ([math]::Abs($dy) -gt 20 -or [math]::Abs($dx) -gt 20) { return @{ ok=$false; error='scroll too far' } }
-      [NusHands]::Scroll([int]$req.x, [int]$req.y, $dy, $dx)
+      [MadaraHands]::Scroll([int]$req.x, [int]$req.y, $dy, $dx)
       return @{ ok=$true }
     }
     'mouse.drag' {
-      [NusHands]::Drag([int]$req.x0, [int]$req.y0, [int]$req.x1, [int]$req.y1, 20)
+      [MadaraHands]::Drag([int]$req.x0, [int]$req.y0, [int]$req.x1, [int]$req.y1, 20)
       return @{ ok=$true }
     }
     'keys.press' {
@@ -281,13 +281,13 @@ function Handle($req) {
       if ($vks.Count -lt 1 -or $vks.Count -gt 4) { return @{ ok=$false; error='1 to 4 keys' } }
       foreach ($v in $vks) { if ($PressVk -notcontains $v) { return @{ ok=$false; error=('key not allowed: ' + $v) } } }
       $where = Ensure-Target $req
-      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Nus itself'; window=$where.window } }
-      [NusHands]::Chord([int[]]$vks)
+      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Madara itself'; window=$where.window } }
+      [MadaraHands]::Chord([int[]]$vks)
       return @{ ok=$true; window=$where.window; focus=$where.focus; focusType=$where.focusType; refocused=$where.refocused }
     }
     'keys.text' {
       $where = Ensure-Target $req
-      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Nus itself'; window=$where.window } }
+      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Madara itself'; window=$where.window } }
       $secret = $false
       try { $f = $AE::FocusedElement; if ($f) { $secret = [bool]$f.Current.IsPassword } } catch {}
       if ($secret) { return @{ ok=$false; refused='password' } }
@@ -323,7 +323,7 @@ function Handle($req) {
           $before = Read-FocusedText
           $CB::SetText($t, [System.Windows.Forms.TextDataFormat]::UnicodeText)
           Start-Sleep -Milliseconds 30
-          [NusHands]::Chord([int[]]@(0x11, 0x56))
+          [MadaraHands]::Chord([int[]]@(0x11, 0x56))
           # A browser reads the clipboard a moment after the key, so the old
           # clipboard goes back only once the field shows the words (live
           # 2026-10-13: YouTube's search box got an empty paste and Enter
@@ -382,7 +382,7 @@ function Handle($req) {
       }
       # Enter only once the words are in (or could not be checked); a box that
       # plainly does not hold them is not submitted empty.
-      if ($req.enter -and $verified -ne $false) { Start-Sleep -Milliseconds 80; [NusHands]::Chord([int[]]@(0x0D)) }
+      if ($req.enter -and $verified -ne $false) { Start-Sleep -Milliseconds 80; [MadaraHands]::Chord([int[]]@(0x0D)) }
       return @{ ok=$true; chars=$t.Length; how=$how; verified=$verified; submitted=[bool]($req.enter -and $verified -ne $false); window=$where.window; focus=$where.focus; focusType=$where.focusType; refocused=$where.refocused }
     }
     'keys.slow' {
@@ -392,8 +392,8 @@ function Handle($req) {
       # how far it got. requireEmpty: nothing is typed unless the document is empty (a restored
       # Notepad tab holds the person's own text).
       $h = [IntPtr][int64]$req.hwnd
-      if (-not $req.hwnd -or -not [NusHands]::IsWindow($h)) { return @{ ok=$false; stopped='gone'; typed=0 } }
-      if ([NusHands]::GetForegroundWindow() -ne $h) { return @{ ok=$false; stopped='focus'; typed=0 } }
+      if (-not $req.hwnd -or -not [MadaraHands]::IsWindow($h)) { return @{ ok=$false; stopped='gone'; typed=0 } }
+      if ([MadaraHands]::GetForegroundWindow() -ne $h) { return @{ ok=$false; stopped='focus'; typed=0 } }
       try { $f = $AE::FocusedElement; if ($f -and [bool]$f.Current.IsPassword) { return @{ ok=$false; refused='password'; typed=0 } } } catch {}
       $empty = $null
       if ($req.requireEmpty) {
@@ -407,14 +407,14 @@ function Handle($req) {
       if ($req.delayMs) { $delay = [math]::Max(15, [math]::Min(200, [int]$req.delayMs)) }
       $n = 0
       foreach ($c in $t.ToCharArray()) {
-        if (-not [NusHands]::IsWindow($h)) { return @{ ok=$false; stopped='gone'; typed=$n; empty=$empty } }
-        if ([NusHands]::GetForegroundWindow() -ne $h) { return @{ ok=$false; stopped='focus'; typed=$n; empty=$empty } }
-        if ([NusHands]::PersonActive()) { return @{ ok=$false; stopped='person'; typed=$n; empty=$empty } }
-        [NusHands]::OneChar($c)
+        if (-not [MadaraHands]::IsWindow($h)) { return @{ ok=$false; stopped='gone'; typed=$n; empty=$empty } }
+        if ([MadaraHands]::GetForegroundWindow() -ne $h) { return @{ ok=$false; stopped='focus'; typed=$n; empty=$empty } }
+        if ([MadaraHands]::PersonActive()) { return @{ ok=$false; stopped='person'; typed=$n; empty=$empty } }
+        [MadaraHands]::OneChar($c)
         $n++
         Start-Sleep -Milliseconds $delay
       }
-      return @{ ok=$true; typed=$n; empty=$empty; window=[NusHands]::Title($h) }
+      return @{ ok=$true; typed=$n; empty=$empty; window=[MadaraHands]::Title($h) }
     }
     'keys.copy' {
       # "Make this friendlier" in an app whose selection UI Automation cannot
@@ -422,7 +422,7 @@ function Handle($req) {
       # the copied words back, and the clipboard put back as it was. Never in
       # a password field.
       $where = Ensure-Target $req
-      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Nus itself'; window=$where.window } }
+      if ($where.ours) { return @{ ok=$false; error='the keys would have gone to Madara itself'; window=$where.window } }
       $secret = $false
       try { $f = $AE::FocusedElement; if ($f) { $secret = [bool]$f.Current.IsPassword } } catch {}
       if ($secret) { return @{ ok=$false; refused='password' } }
@@ -432,7 +432,7 @@ function Handle($req) {
       try {
         $CB::Clear()
         Start-Sleep -Milliseconds 30
-        [NusHands]::Chord([int[]]@(0x11, 0x43))
+        [MadaraHands]::Chord([int[]]@(0x11, 0x43))
         for ($i = 0; $i -lt 12; $i++) { Start-Sleep -Milliseconds 50; if ($CB::ContainsText()) { break } }
         if ($CB::ContainsText()) { $got = [string]$CB::GetText() }
       } catch { $got = '' }

@@ -9,7 +9,7 @@ const path = require('path');
 const { runnableCopy } = require('../../src/whisper-server');
 
 function fixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nus-wr-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-wr-'));
   const app = path.join(root, 'Resources', 'whisper'); fs.mkdirSync(app, { recursive: true });
   fs.writeFileSync(path.join(app, 'whisper-cli'), 'cli-v1');
   fs.writeFileSync(path.join(app, 'whisper-server'), 'server-v1');

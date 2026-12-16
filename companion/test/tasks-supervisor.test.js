@@ -12,7 +12,7 @@ const { builtinModules } = require('node:module');
 const { createJournal } = require('../src/tasks/journal');
 const { createSupervisor, TRANSIENT, BACKOFF_MS } = require('../src/tasks/supervisor');
 
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-super-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-super-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 4) { for (let i = 0; i < n; i++) await tick(); }
 

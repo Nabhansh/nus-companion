@@ -2,7 +2,7 @@
 // The model still reads the screenshot and confirms the step. Irreversible and
 // sensitive controls are never quick-pointed.
 
-// Modes (NUS_GUIDE_FASTPOINT): '0' off, 'shadow' compute and log only, '1' live.
+// Modes (Madara_GUIDE_FASTPOINT): '0' off, 'shadow' compute and log only, '1' live.
 'use strict';
 
 const { choice, noul } = require('../reflex/rules');

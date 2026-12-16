@@ -8,10 +8,10 @@ const { createChats, parseChatGptExport } = require('../src/recall/chats');
 const { chatgptExport } = require('./helpers/chatgpt-export');
 const { createVault } = require('../src/recall/vault');
 const { createRecall, PROMPT_CAP } = require('../src/recall/recall');
-const { MAX_CONTEXT_CHARS } = require('../src/nus-context');
+const { MAX_CONTEXT_CHARS } = require('../src/madara-context');
 
 const NOW = Date.parse('2026-10-16T15:00:00Z');
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'nus-recall-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-recall-'));
 
 function setup({ vault = true, chats = true } = {}) {
   const root = tmp();

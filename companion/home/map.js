@@ -11,11 +11,11 @@ function renderMap() {
   const stage=$('#map-stage'); if(!stage)return;
   let shouldFitViewport=false;
   const nodes=[]; const edges=[];
-  nodes.push({id:'nus',type:'core',label:'Nūs',meta:'Your Companion',status:'ready',tone:'ok'});
-  state.data.folders.forEach(f=>{const id='folder-'+f.id;nodes.push({id,type:'folder',label:f.label,meta:f.files+' files',status:f.enabled?'on':'off',tone:'ok',folderId:f.id});edges.push(['nus',id]);(f.topFiles||[]).forEach(s=>{const sid='file-'+s.id;nodes.push({id:sid,type:'source',label:s.title,meta:'File',status:'indexed',tone:'ok',folderId:f.id});edges.push([id,sid]);});});
-  state.data.routines.forEach((r,i)=>{const id='routine-'+i;nodes.push({id,type:'routine',label:r.name,meta:r.steps.length+' steps',status:'saved',tone:'ok',savedAt:r.savedAt});edges.push(['nus',id]);});
-  [...new Set(state.data.keeps.map(k=>k.app.process))].forEach((app,i)=>{const id='app-'+i;nodes.push({id,type:'app',label:app,meta:state.data.keeps.filter(k=>k.app.process===app).length+' keeps',status:'kept',tone:'ok',app});edges.push(['nus',id]);});
-  state.data.sessions.slice(0,6).forEach(s=>{const id='session-'+s.id;nodes.push({id,type:'session',label:s.title||s.first_line||'Session',meta:new Date(s.started_at).toLocaleDateString(),status:'saved',tone:'ok',sessionId:s.id});edges.push(['nus',id]);});
+  nodes.push({id:'Madara',type:'core',label:'Madara',meta:'Your Companion',status:'ready',tone:'ok'});
+  state.data.folders.forEach(f=>{const id='folder-'+f.id;nodes.push({id,type:'folder',label:f.label,meta:f.files+' files',status:f.enabled?'on':'off',tone:'ok',folderId:f.id});edges.push(['Madara',id]);(f.topFiles||[]).forEach(s=>{const sid='file-'+s.id;nodes.push({id:sid,type:'source',label:s.title,meta:'File',status:'indexed',tone:'ok',folderId:f.id});edges.push([id,sid]);});});
+  state.data.routines.forEach((r,i)=>{const id='routine-'+i;nodes.push({id,type:'routine',label:r.name,meta:r.steps.length+' steps',status:'saved',tone:'ok',savedAt:r.savedAt});edges.push(['Madara',id]);});
+  [...new Set(state.data.keeps.map(k=>k.app.process))].forEach((app,i)=>{const id='app-'+i;nodes.push({id,type:'app',label:app,meta:state.data.keeps.filter(k=>k.app.process===app).length+' keeps',status:'kept',tone:'ok',app});edges.push(['Madara',id]);});
+  state.data.sessions.slice(0,6).forEach(s=>{const id='session-'+s.id;nodes.push({id,type:'session',label:s.title||s.first_line||'Session',meta:new Date(s.started_at).toLocaleDateString(),status:'saved',tone:'ok',sessionId:s.id});edges.push(['Madara',id]);});
   const STOPWORDS=new Set(['the','and','for','with','from','into','your','this','that','week','weekly','chapter','exam','homework','assignment','review','study','notes','file','import','course']);
   const nodeTokens=(node)=>new Set(String(node.label).toLowerCase().split(/[^a-z0-9]+/).filter((w)=>w.length>3&&!STOPWORDS.has(w)));
   const structural=new Set(edges.map(([a,b])=>`${a}|${b}`).concat(edges.map(([a,b])=>`${b}|${a}`)));

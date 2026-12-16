@@ -18,7 +18,7 @@ const { createSurface, snapshot } = require('../src/tasks/surface');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-tasks-hands-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-tasks-hands-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 6) { for (let i = 0; i < n; i++) await tick(); }
 
@@ -65,7 +65,7 @@ function rig(replies, opts = {}) {
 
 test('1. with the flag off the shipped routing is untouched: Hands takes the ask straight, and agent.js is not required by the adapter for anything new', () => {
   const main = read('companion/index.js');
-  assert.match(main, /function tasksOn\(\) \{ return store\.getSettings\(\)\.tasks === true \|\| process\.env\.NUS_TASKS === '1'; \}/);
+  assert.match(main, /function tasksOn\(\) \{ return store\.getSettings\(\)\.tasks === true \|\| process\.env\.Madara_TASKS === '1'; \}/);
   assert.match(main, /if \(tasksOn\(\)\) \{ submitHandsTask\(kind\.text, source\); return; \}\n\s*getAgent\(\)\.run\(kind\.text, source === 'typed' \? 'typed' : 'voice', \{ askedAt: heardAt \}\); return;/, 'off, the very next line is the old call');
   assert.match(main, /agent\.active\(\) && tasksOn\(\) && handsOn\(\) && !roomMic && isTask\(kind\.text\)/, 'a second ask queues only with the flag on, and never from the open mic');
   assert.match(read('companion/src/store.js'), /\n  tasks: false,/, 'off by default');
@@ -316,10 +316,10 @@ test('7. step lines name the control, never the words typed; the surface paints 
   s.onEvent({ type: 'started', id: 't1', data: {}, state: 'running' }, task);
   assert.deepEqual(out.map(([c]) => c), ['tasks:event', 'guide:state', 'guide:hint']);
   assert.equal(out[2][1].text, 'On it: make npm test pass');
-  s.onEvent({ type: 'needs_input', id: 't1', data: { id: 'q1', kind: 'consent', text: 'Work in nus-site?', options: [{ id: 'yes', label: 'Yes', primary: true }, { id: 'no', label: 'Not now' }] }, state: 'needs_input' }, task);
+  s.onEvent({ type: 'needs_input', id: 't1', data: { id: 'q1', kind: 'consent', text: 'Work in Madara-site?', options: [{ id: 'yes', label: 'Yes', primary: true }, { id: 'no', label: 'Not now' }] }, state: 'needs_input' }, task);
   const card = last(out, 'guide:bubble');
   assert.deepEqual(card.actions, [{ id: 'task-yes', label: 'Yes', primary: true }, { id: 'task-no', label: 'Not now', primary: false }]);
-  assert.equal(card.sessionId, 'task:t1'); assert.equal(card.speak, 'Work in nus-site?');
+  assert.equal(card.sessionId, 'task:t1'); assert.equal(card.speak, 'Work in Madara-site?');
   s.onEvent({ type: 'review', id: 't1', data: { summary: 'Changed 2 files.' }, state: 'review' }, task);
   assert.deepEqual(last(out, 'guide:bubble').actions.map((a) => a.id), ['task-apply', 'task-discard']);
   s.onEvent({ type: 'failed', id: 't1', data: { class: 'auth', detail: 'not signed in' }, state: 'failed' }, task);

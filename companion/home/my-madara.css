@@ -1,8 +1,8 @@
-/* My Nūs: the page's layout in the dashboard's own colours and fonts (home.css
+/* My Madara: the page's layout in the dashboard's own colours and fonts (home.css
    tokens). The Night look that first carried these rules waits for a later
    release. */
-#view-mynus .n-head { margin-bottom: 6px; }
-body.mynus-view #view-title { visibility: hidden; }
+#view-myMadara .n-head { margin-bottom: 6px; }
+body.myMadara-view #view-title { visibility: hidden; }
 .n-eyebrow { font: 600 11px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--tx-mut); margin-top: 6px; }
 .n-title { font: 600 40px/1.05 var(--font); letter-spacing: -.02em; margin: 10px 0 6px; color: var(--tx-1); }
 .n-title em { font-style: normal; color: var(--accent); }

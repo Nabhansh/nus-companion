@@ -365,5 +365,5 @@
 
   const api = { create };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusPlayFx = api;
+  else root.MadaraPlayFx = api;
 })(typeof window !== 'undefined' ? window : globalThis);

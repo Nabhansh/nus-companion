@@ -32,7 +32,7 @@ const REACTION_AT = [1, 5, 25];
 const CHECKIN_AFTER_DAYS = 3;
 // The thank-you (0.1.22): once, when this computer has asked this many times. The install ledger of
 // 2026-11-11 puts the 99th percentile of lifetime asks at 47 to 62, so "among the people who use
-// Nūs the most" is true from here. The count never leaves the computer for this.
+// Madara the most" is true from here. The count never leaves the computer for this.
 const THANKS_AT = 50;
 const OUTBOX_MAX = 50;
 const OUTBOX_MAX_AGE_MS = 30 * DAY_MS;
@@ -52,17 +52,17 @@ function writeJson(file, value) {
 // ask ("give feedback on my essay"), so it needs the colon or his name. Returns
 // null when the words are not addressed to him; '' when they are but nothing
 // follows ("tell Pranav").
-const NAME = '(?:pranav|pranab|pranov|pranaav|the founder|the nus team|the nūs team|nus team|nūs team)';
-const LEAD = '^(?:hey\\s+)?(?:nus|nūs)?[\\s,]*(?:can you\\s+|please\\s+|could you\\s+)*';
+const NAME = '(?:pranav|pranab|pranov|pranaav|the founder|the Madara team|the madara team|Madara team|madara team)';
+const LEAD = '^(?:hey\\s+)?(?:Madara|madara)?[\\s,]*(?:can you\\s+|please\\s+|could you\\s+)*';
 const REST = '(?:\\s+that)?(?:[\\s,:.\\-]+(.*))?$';
 const TELL_RE = new RegExp(LEAD + '(?:(?:tell|message)\\s+' + NAME + '|let\\s+' + NAME + '\\s+know)' + REST, 'i');
-const SEND_RE = new RegExp(LEAD + '(?:send|give|leave)\\s+(?:some\\s+)?feedback\\s+(?:to|for)\\s+(?:' + NAME.slice(3, -1) + '|nus|nūs)' + REST, 'i');
+const SEND_RE = new RegExp(LEAD + '(?:send|give|leave)\\s+(?:some\\s+)?feedback\\s+(?:to|for)\\s+(?:' + NAME.slice(3, -1) + '|Madara|madara)' + REST, 'i');
 const COLON_RE = /^feedback\s*:\s*(.*)$/i;
 
 // Pure: the thank-you's words.
 function thanksText(asks) {
   const n = Math.max(THANKS_AT, Math.floor(Number(asks) || 0));
-  return 'You have asked Nūs ' + n + ' times on this computer. That puts you among the people who use it the most. I build Nūs by myself, and I wanted to say thank you.';
+  return 'You have asked Madara ' + n + ' times on this computer. That puts you among the people who use it the most. I build Madara by myself, and I wanted to say thank you.';
 }
 function tellText(text) {
   const t = String(text || '').trim().replace(/\s+/g, ' ');
@@ -79,7 +79,7 @@ function tellText(text) {
  * @param {string} [o.platform]
  * @param {string} [o.arch]
  * @param {() => string|null} [o.installId]  the stats install id, or null when stats are off
- * @param {boolean} o.packaged          app.isPackaged; a dev run never sends unless NUS_FEEDBACK=1
+ * @param {boolean} o.packaged          app.isPackaged; a dev run never sends unless Madara_FEEDBACK=1
  * @param {object} [o.env]
  * @param {Function} [o.fetch]
  * @param {() => number} [o.now]
@@ -108,8 +108,8 @@ function createFeedback(o) {
   // A dev run sends nothing unless asked to; the outbox still fills, so the
   // whole path can be watched without a single request leaving the machine.
   function canSend() {
-    if (String(env.NUS_FEEDBACK || '') === '0') return false;
-    if (!o.packaged && String(env.NUS_FEEDBACK || '') !== '1') return false;
+    if (String(env.Madara_FEEDBACK || '') === '0') return false;
+    if (!o.packaged && String(env.Madara_FEEDBACK || '') !== '1') return false;
     return typeof fetchFn === 'function';
   }
 

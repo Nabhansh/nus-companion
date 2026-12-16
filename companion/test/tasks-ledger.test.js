@@ -12,7 +12,7 @@ const { createSupervisor } = require('../src/tasks/supervisor');
 const { createLedger, activityView, taskTimings } = require('../src/usage-ledger');
 
 const root = path.resolve(__dirname, '..', '..');
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-tasks-ledger-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-tasks-ledger-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 8) { for (let i = 0; i < n; i++) await tick(); }
 

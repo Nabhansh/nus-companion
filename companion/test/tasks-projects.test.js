@@ -19,7 +19,7 @@ const { createProjects, parseProjectAsk, claimedWithListOff, hasSavedProject, LI
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-projects-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-projects-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 14) { for (let i = 0; i < n; i++) await tick(); }
 
@@ -236,9 +236,9 @@ test('7. the Knot\'s thread goes to the open windows that are the project\'s; th
   assert.match(read('companion/preload.js'), /'tasks:windows'/);
   assert.match(read('companion/src/win/probe.ps1'), /'win\.list' \{/);
   const r = read('companion/renderer/renderer.js');
-  assert.match(r, /nus\.on\('tasks:windows'/);
+  assert.match(r, /Madara\.on\('tasks:windows'/);
   assert.match(r, /strand\.setTarget\(dipRectToCss\(list\[i\+\+\]\), \{ task: 'hands' \}\);/, 'the one existing thread, reused');
-  assert.match(r, /nus\.on\('guide:target', \(p\) => \{ stopWindowTour\(false\); onGuideTarget\(p\); \}\);/, 'Hands takes the thread over');
+  assert.match(r, /Madara\.on\('guide:target', \(p\) => \{ stopWindowTour\(false\); onGuideTarget\(p\); \}\);/, 'Hands takes the thread over');
   assert.match(r, /isReduced\(\) \? rects\.slice\(0, 1\) : rects/, 'reduced motion: the first window only');
   assert.match(read('companion/renderer/knot-spec.js'), /projectWindows: \{ holdMs: \d+ \}/);
 });
@@ -296,7 +296,7 @@ test('a finished project says so and asks; it reaches Hands only with something 
   assert.ok(!/'continue ' \+ p\.name/.test(fn));
   assert.equal(isFinished({ state: 'applied', nextStep: '' }), true);
   assert.equal(isFinished({ state: 'applied', nextStep: 'Keep going from the last step' }), false, 'out of steps is not finished');
-  assert.equal(isFinished({ state: 'interrupted', nextStep: 'Carry on from where Nūs closed' }), false);
+  assert.equal(isFinished({ state: 'interrupted', nextStep: 'Carry on from where Madara closed' }), false);
   assert.equal(isFinished({ state: 'running', nextStep: '' }), false);
 });
 
@@ -372,7 +372,7 @@ function routeRig({ on = false, handsBusy = false, dir = null, tryAnswer = true,
     require: (p) => require(path.join(root, 'companion', p)),
     tasksOn: () => on,
     tryProjectAsk: (...a) => { calls.tried.push(a); return tryAnswer; },
-    tasksDirPath: () => dir || path.join(os.tmpdir(), 'nus-no-such-dir-for-this-test'),
+    tasksDirPath: () => dir || path.join(os.tmpdir(), 'Madara-no-such-dir-for-this-test'),
     routeLog: (m) => calls.log.push(m),
     applySettingsPatch: (p) => calls.patches.push(p),
     sayShort: (...a) => calls.said.push(a),

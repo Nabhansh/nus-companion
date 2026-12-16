@@ -2,7 +2,7 @@
 // A windowless Electron process keeps Windows desktop enumeration off the UI thread.
 const { app } = require('electron');
 const path = require('path');
-app.setPath('userData', path.join(app.getPath('temp'), 'nus-assignment-capture-' + process.pid));
+app.setPath('userData', path.join(app.getPath('temp'), 'Madara-assignment-capture-' + process.pid));
 const { captureDisplay } = require('../screen');
 const { captureForModel } = require('./capture-model');
 let queue = Promise.resolve();

@@ -73,6 +73,13 @@ function inspect(root = ROOT) {
       && existsFile(path.join(winTts, 'sherpa-onnx.node'));
   } catch (_) { /* reported below */ }
   if (!winTtsReady) missing.push({ item: 'node_modules/sherpa-onnx-win-x64/sherpa-onnx.node', command: 'npm run setup:win:tts-runtime' });
+
+  const wakeModel = path.join(vendor, 'wake-word', 'wake-word-model');
+  for (const name of ['encoder-epoch-12-avg-2-chunk-16-left-64.onnx', 'decoder-epoch-12-avg-2-chunk-16-left-64.onnx', 'joiner-epoch-12-avg-2-chunk-16-left-64.onnx', 'tokens.txt', 'keywords.txt']) {
+    if (!existsFile(path.join(wakeModel, name))) {
+      missing.push({ item: path.join('vendor', 'wake-word', 'wake-word-model', name), command: 'npm run setup:wake-word' });
+    }
+  }
   for (const name of ['model_quantized.onnx', 'vocab.txt']) {
     if (!existsFile(path.join(vendor, 'embed-models', 'all-MiniLM-L6-v2', name))) {
       missing.push({ item: path.join('vendor', 'embed-models', 'all-MiniLM-L6-v2', name), command: 'npm run setup:embed' });
@@ -90,7 +97,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  console.log('Windows Companion build resources are present: Fable model, WAV lines, Whisper, and embeddings.');
+  console.log('Windows Companion build resources are present: Fable model, WAV lines, Whisper, embeddings, and wake-word model + keywords.');
 }
 
 if (require.main === module) main();

@@ -13,8 +13,8 @@ const candidates = explicitArchive
   : companionProfile ? [path.join(root, 'dist-companion', 'win-unpacked', 'resources', 'app.asar')]
   : [
     path.join(root, 'dist', 'win-unpacked', 'resources', 'app.asar'),
-    path.join(root, 'dist', 'mac-arm64', 'Nus.app', 'Contents', 'Resources', 'app.asar'),
-    path.join(root, 'dist', 'mac', 'Nus.app', 'Contents', 'Resources', 'app.asar'),
+    path.join(root, 'dist', 'mac-arm64', 'Madara.app', 'Contents', 'Resources', 'app.asar'),
+    path.join(root, 'dist', 'mac', 'Madara.app', 'Contents', 'Resources', 'app.asar'),
   ];
 const archive = candidates.find((candidate) => fs.existsSync(candidate));
 

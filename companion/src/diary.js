@@ -1,5 +1,5 @@
 'use strict';
-// The diary: what the person did with Nus, kept on this computer only, so the
+// The diary: what the person did with Madara, kept on this computer only, so the
 // Knot can pick up where they left off ("where did I leave off", the morning
 // greeting) and notice what they do the same way every day.
 //
@@ -9,12 +9,12 @@
 //
 // The dashboard says this about it, and this file has to keep it true:
 //   "Kept on this computer only. It is never sent to us and never put in
-//   front of an AI. When Nus types for you, the words it typed are not kept.
+//   front of an AI. When Madara types for you, the words it typed are not kept.
 //   If you set a watch, the lines it finds are listed here too."
 // So nothing here is sent anywhere, and nothing here is put in any prompt,
 // system or user turn (recall.js reads it out with no model, or not at all).
-// An ask that has Nus type keeps only the words before the typing part, and
-// when the host saw Nus type for an ask whose words did not say so plainly,
+// An ask that has Madara type keeps only the words before the typing part, and
+// when the host saw Madara type for an ask whose words did not say so plainly,
 // it calls typedFor() and the words of that ask go. Dictation (Ctrl + Win) is
 // never an ask, so it never comes here. The only words read off a screen that
 // are kept are the lines a watch found, and never one that reads like a
@@ -48,7 +48,7 @@ const LAUNCHES = new Set(['open_app', 'open_site']);
 // one of these verbs is typing, and nothing from there on is kept.
 const TYPE_VERBS = ['type', 'write', 'enter', 'dictate'];
 // Words that can come before the verb without making it a different ask.
-const POLITE = /^(?:hey|ok|okay|so|um|uh|please|nus|can you|could you|would you|will you|now|just|also|and|then)\b[\s,]*/i;
+const POLITE = /^(?:hey|ok|okay|so|um|uh|please|Madara|can you|could you|would you|will you|now|just|also|and|then)\b[\s,]*/i;
 // Where a new part of an ask can start: after a comma or the end of a
 // sentence, and after "and" or "then" ("and then" is both, one after the other).
 const CLAUSE_BREAK = /[,.;:!?]+|\b(?:and|then)\b/gi;
@@ -156,7 +156,7 @@ function typingStart(t) {
 }
 
 // What is kept of an ask: the words, cut; nothing of a sensitive one; and of
-// an ask that had Nus type, only the words before the typing part ("open
+// an ask that had Madara type, only the words before the typing part ("open
 // notepad and type my address is 12 Main Street" keeps "open notepad").
 function askText(raw) {
   const t = tidy(raw);
@@ -165,7 +165,7 @@ function askText(raw) {
   const typing = typingStart(t);
   if (typing >= 0) {
     const before = tidy(t.slice(0, typing)).replace(/[\s,;:.!?&]+$/, '');
-    // "hey nus. dictate this": only polite words are left, so nothing is kept.
+    // "hey Madara. dictate this": only polite words are left, so nothing is kept.
     return { text: stripPolite(before) ? cutText(before) : '', typed: true };
   }
   return { text: cutText(t) };
@@ -262,7 +262,7 @@ function createDiary({ file, now = () => Date.now(), enabled = () => true, log =
       entry.text = a.text;
       if (a.private) entry.private = true;
       if (a.typed) entry.typed = true;
-      // The host already saw Nus type for this ask, and the words did not
+      // The host already saw Madara type for this ask, and the words did not
       // say so in a way askText could cut: none of them are kept.
       else if (e.typed && !a.private) { entry.text = ''; entry.typed = true; }
     } else if (e.kind === 'action') {
@@ -298,7 +298,7 @@ function createDiary({ file, now = () => Date.now(), enabled = () => true, log =
     rewrite();
     return true;
   }
-  // Nus just typed something for the person. The ask that led to it (the
+  // Madara just typed something for the person. The ask that led to it (the
   // newest one, in the last withinMs) keeps no words unless askText already
   // cut it at the typing part. -> true when an entry changed.
   function typedFor({ withinMs = 60000 } = {}) {

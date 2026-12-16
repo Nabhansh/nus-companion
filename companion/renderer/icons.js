@@ -1,4 +1,4 @@
-// Inlined Lucide icon paths (MIT, lucide.dev) + the Nūs logo mark.
+// Inlined Lucide icon paths (MIT, lucide.dev) + the Madara logo mark.
 // icon(name, {size, stroke, fill}) -> SVG markup string.
 (function () {
   const P = {
@@ -22,8 +22,8 @@
     play: '<path d="M6 4.5v15a1 1 0 0 0 1.5.87l12-7.5a1 1 0 0 0 0-1.74l-12-7.5A1 1 0 0 0 6 4.5z"/>',
     'stop-square': '<rect x="5" y="5" width="14" height="14" rx="3.5"/>'
   };
-  // Nūs logo: the Nūs statue mark (renderer/logo.png), served from the app bundle.
-  const LOGO = '<img src="logo.png" width="SIZE" height="SIZE" alt="Nūs" style="border-radius:50%;display:block" />';
+  // Madara logo: the Madara statue mark (renderer/logo.png), served from the app bundle.
+  const LOGO = '<img src="logo.png" width="SIZE" height="SIZE" alt="Madara" style="border-radius:50%;display:block" />';
 
   function icon(name, opts) {
     opts = opts || {};

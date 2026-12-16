@@ -46,7 +46,7 @@ test('Groq is the only key and provider accepted by the answer client', () => {
     provider: legacyProvider,
     apiKeys: { groq: 'gsk_only_key', [legacyProvider]: 'legacy_key', [removedProvider]: 'another_legacy_key' },
     models: {
-      groq: { fast: 'llama-3.1-8b-instant', smart: 'llama-3.3-70b-versatile' },
+      groq: { fast: 'qwen/qwen3.8-27b', smart: 'qwen/qwen3.8-27b' },
       [legacyProvider]: { fast: 'legacy-model' },
       [removedProvider]: { fast: 'another-model' },
     },
@@ -54,7 +54,7 @@ test('Groq is the only key and provider accepted by the answer client', () => {
   assert.equal(GROQ_BASE_URL, 'https://api.groq.com/openai/v1');
   assert.equal(llm.provider, 'groq');
   assert.equal(llm.apiKey, 'gsk_only_key');
-  assert.equal(llm.model, 'llama-3.1-8b-instant');
+  assert.equal(llm.model, 'qwen/qwen3.8-27b');
   assert.equal(llm.ready, true);
 });
 

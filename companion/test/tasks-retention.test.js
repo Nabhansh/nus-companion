@@ -17,7 +17,7 @@ const { createSurface } = require('../src/tasks/surface');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'nus-retain-')); }
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-retain-')); }
 const tick = () => new Promise((r) => setImmediate(r));
 async function settle(n = 12) { for (let i = 0; i < n; i++) await tick(); }
 const DAY = 24 * 3600 * 1000;

@@ -17,7 +17,7 @@ test('the words to type start after the verb, however whisper wrote the breath a
     ['Type, I just built an app.', 'I just built an app'],
     ['Type I just built an app', 'I just built an app'],
     ['Type. I just built an app.', 'I just built an app'],
-    ['Type: hello from Nus', 'hello from Nus'],
+    ['Type: hello from Madara', 'hello from Madara'],
     ['Type "I built an app"', 'I built an app'],
     ['Can you type? I just wrote an app.', 'I just wrote an app'],
     ['Type in, I just built an app.', 'I just built an app'],
@@ -37,7 +37,7 @@ test('where to type is not what to type', () => {
     ['Type in Notepad, I just built an app.', 'I just built an app'],
     ['Type in notepad. I just built an app. That lets you type at the speed light.', 'I just built an app. That lets you type at the speed light'],
     ['Type in this notepad. I just built a app that lets you right at the speed of light.', 'I just built a app that lets you right at the speed of light'],
-    ['type in notepad hello from Nus', 'hello from Nus'],
+    ['type in notepad hello from Madara', 'hello from Madara'],
     ['write in Notepad, hello', 'hello'],
     ['type into the document hello there', 'hello there'],
     ['type in the text box my name is Pranav', 'my name is Pranav'],
@@ -77,8 +77,8 @@ test('through the talk key the classifier\'s guess about the sentence does not d
   // The place is cut for the classifier's own type_text too.
   assert.equal(decide('Type in Notepad, I just built an app.', A('type_text', 0.9), { final: true, apps: APPS }).text, 'I just built an app');
   // "called" and "says" inside a typed sentence are its words, not where it starts.
-  assert.equal(decide('type my app is called Nus and it says hello', A('type_text', 0.9), { final: true, apps: APPS }).text, 'my app is called Nus and it says hello');
-  assert.equal(decide('make the title say hello from nus', A('type_text', 0.9), { final: true, apps: APPS }).text, 'hello from nus', 'no "type" opening: the old rule still reads it');
+  assert.equal(decide('type my app is called Madara and it says hello', A('type_text', 0.9), { final: true, apps: APPS }).text, 'my app is called Madara and it says hello');
+  assert.equal(decide('make the title say hello from Madara', A('type_text', 0.9), { final: true, apps: APPS }).text, 'hello from Madara', 'no "type" opening: the old rule still reads it');
 });
 
 test('a sentence being typed is never cut at the command words inside it', () => {
@@ -150,13 +150,13 @@ test('a held "type" waits fifteen seconds for its sentence, a held "open" six', 
   await a.reflex.start();
   await a.reflex.handle('open notepad and type', { final: true, keyed: true });
   t.mock.timers.tick(12000);   // live: the sentence came 12 s later, once Notepad was up
-  await a.reflex.handle('Hello from Nus.', { final: true, keyed: true });
-  assert.deepEqual(a.ops.filter((o) => o.startsWith('keys.text')), ['keys.text:Hello from Nus']);
+  await a.reflex.handle('Hello from Madara.', { final: true, keyed: true });
+  assert.deepEqual(a.ops.filter((o) => o.startsWith('keys.text')), ['keys.text:Hello from Madara']);
   const b = rig();
   await b.reflex.start();
   await b.reflex.handle('type', { final: true, keyed: true });
   t.mock.timers.tick(16000);
-  await b.reflex.handle('Hello from Nus.', { final: true, keyed: true });
+  await b.reflex.handle('Hello from Madara.', { final: true, keyed: true });
   assert.deepEqual(b.ops.filter((o) => o.startsWith('keys.text')), [], 'too late: not typed');
   const c = rig();
   await c.reflex.start();
@@ -226,13 +226,13 @@ test('a typed line waits for the whole press to be heard again, and the careful 
 });
 
 test('the fast words stand when the careful pass has no answer, or one that is no longer the same ask', async () => {
-  for (const [better, why] of [['', /gave no answer/], ['Tai hello from Nus.', /not kept: "Tai hello from Nus\."/], ['Type hello from Nus.', /heard the same/]]) {
+  for (const [better, why] of [['', /gave no answer/], ['Tai hello from Madara.', /not kept: "Tai hello from Madara\."/], ['Type hello from Madara.', /heard the same/]]) {
     const c = joinRig({ whole: async () => better });
     c.ptt.held = false; c.ptt.flushing = true;
-    c.joinFinal('Type hello from Nus.', { reason: 'flush', heardAt: 5, seg: 1 });
+    c.joinFinal('Type hello from Madara.', { reason: 'flush', heardAt: 5, seg: 1 });
     c.ptt.flushing = false;
     await c.hearWholePress(Buffer.from('pcm'), 7);
-    assert.deepEqual(c.routed, [['Type hello from Nus.', 5]], better);
+    assert.deepEqual(c.routed, [['Type hello from Madara.', 5]], better);
     assert.match(c.log[0], why);
   }
   // A whisper that throws is no answer either.
@@ -271,7 +271,7 @@ test('a command is not held for the careful pass, and words from another press a
 test('key up runs the flush, then the careful pass, then routes what is still held', () => {
   const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(main, /ptt\.flushing = true;\s+try \{ await getListener\(\)\.flush\(\); \} catch \(e\) \{[^}]+\} finally \{ ptt\.flushing = false; \}\s+await hearWholePress\(pcm, press\);\s+routeHeldOnRelease\(\);/);
-  assert.match(main, /function wholePressWanted\(text\) \{ return process\.env\.NUS_WHOLE_PRESS !== '0' && !OPEN_MIC && carriesText\(text\); \}/);
+  assert.match(main, /function wholePressWanted\(text\) \{ return process\.env\.Madara_WHOLE_PRESS !== '0' && !OPEN_MIC && carriesText\(text\); \}/);
 });
 
 // ---- the listener: the whole press, and a flush that waits ----
@@ -288,7 +288,7 @@ test('the whole press goes to the resident whisper once, as a careful decode wit
   const l = createListener({ transcribe: async () => 'fast', server, vocabulary: () => ['Professor Lee'] });
   assert.equal(await l.whole(pcm(3000)), 'Type, I just built an app.');
   const ask = server.asked.find((a) => a.careful);
-  assert.equal(ask.prompt, 'Nūs Companion, Professor Lee.');
+  assert.equal(ask.prompt, 'Madara Companion, Professor Lee.');
   assert.equal(ask.audioCtx, undefined, 'the encoder keeps its whole context');
   assert.equal(ask.timeoutMs, l.CFG.wholeBudgetMs);
   assert.ok(ask.bytes > 3000 * 32, 'the press as one WAV');
@@ -303,8 +303,8 @@ test('no answer worth having is an empty string: the caller keeps the fast words
   assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper(() => { throw new Error('reset'); }) }).whole(pcm(2000)), '');
   assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('words') }).whole(Buffer.alloc(0)), '');
   // The hint list said back, a decoder loop, more words than the audio could hold.
-  assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('Nūs Companion.') }).whole(pcm(2000)), '');
-  assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('Nūs Companion, Professor Lee.'), vocabulary: () => ['Professor Lee'] }).whole(pcm(2000)), '');
+  assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('Madara Companion.') }).whole(pcm(2000)), '');
+  assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('Madara Companion, Professor Lee.'), vocabulary: () => ['Professor Lee'] }).whole(pcm(2000)), '');
   assert.equal(await createListener({ transcribe: async () => 'fast', server: residentWhisper('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty') }).whole(pcm(1500)), '');
   // A new press began while it was decoding: its answer belongs to nobody.
   let l; const late = residentWhisper(() => { l.reset(); return 'Type hello.'; });
@@ -313,16 +313,16 @@ test('no answer worth having is an empty string: the caller keeps the fast words
 });
 
 test('the hint list said back is told from speech that only uses its words', () => {
-  const prompt = 'Nūs Companion, CS 2110, Professor Lee.';
-  for (const echo of ['Nūs Companion, CS 2110, Professor Lee.', 'nūs companion cs 2110 professor lee', 'Nūs Companion, CS 2110, Professor Lee, Nūs Companion']) assert.equal(echoesPrompt(echo, prompt), true, echo);
+  const prompt = 'Madara Companion, CS 2110, Professor Lee.';
+  for (const echo of ['Madara Companion, CS 2110, Professor Lee.', 'madara companion cs 2110 professor lee', 'Madara Companion, CS 2110, Professor Lee, Madara Companion']) assert.equal(echoesPrompt(echo, prompt), true, echo);
   // Most of a longer list, in the order it was sent, is still the list.
-  assert.equal(echoesPrompt('Nūs Companion, CS 2110, Professor Lee', 'Nūs Companion, CS 2110, Professor Lee, Akrit.'), true);
+  assert.equal(echoesPrompt('Madara Companion, CS 2110, Professor Lee', 'Madara Companion, CS 2110, Professor Lee, Akrit.'), true);
   // Two of three entries is under the bar: a person may well say just that.
-  assert.equal(echoesPrompt('Nūs Companion, CS 2110.', prompt), false);
-  for (const speech of ['Type, I just built an app.', 'Email Professor Lee about CS 2110 tomorrow', 'Professor Lee', 'open Nūs Companion settings', '']) assert.equal(echoesPrompt(speech, prompt), false, speech);
+  assert.equal(echoesPrompt('Madara Companion, CS 2110.', prompt), false);
+  for (const speech of ['Type, I just built an app.', 'Email Professor Lee about CS 2110 tomorrow', 'Professor Lee', 'open Madara Companion settings', '']) assert.equal(echoesPrompt(speech, prompt), false, speech);
   // One phrase in the prompt: it can loop whole; saying part of it is speech.
-  assert.equal(echoesPrompt('Nūs Companion. Nūs Companion.', 'Nūs Companion.'), true);
-  assert.equal(echoesPrompt('Nūs', 'Nūs Companion.'), false);
+  assert.equal(echoesPrompt('Madara Companion. Madara Companion.', 'Madara Companion.'), true);
+  assert.equal(echoesPrompt('Madara', 'Madara Companion.'), false);
 });
 
 test('a flush with nothing buffered still waits for the final a pause started', async () => {

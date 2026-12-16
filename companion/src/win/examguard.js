@@ -5,8 +5,8 @@ const { execFile } = require('child_process');
 // Respondus LockDown Browser, campus and OEM builds.
 const EXAM_PROCESSES = /^lockdownbrowser(oem)?\.exe$/i;
 const MESSAGE = {
-  title: 'Nūs Companion is off',
-  message: 'Nūs Companion does not run during proctored exams.',
+  title: 'Madara Companion is off',
+  message: 'Madara Companion does not run during proctored exams.',
   detail: 'LockDown Browser is open, so the Companion has closed. Open it again after your exam.',
 };
 
@@ -22,7 +22,7 @@ function examProcess(csv) {
 // Only LockDown Browser's own rows, filtered inside tasklist. The full list
 // cost about 1.1 s of CPU per call on a PC with 420 processes (measured
 // 2026-11-07), every 5 s, in a tasklist.exe that Task Manager does not show
-// under Nūs. Filtered it is about 0.1 s. The wildcard keeps the OEM build.
+// under Madara. Filtered it is about 0.1 s. The wildcard keeps the OEM build.
 const LIST_ARGS = ['/FI', 'IMAGENAME eq lockdownbrowser*', '/FO', 'CSV', '/NH'];
 function listProcesses() {
   return new Promise((resolve) => {

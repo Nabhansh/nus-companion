@@ -1,7 +1,7 @@
 const base = require('./electron-builder.config.js');
 
 // The Companion is a Windows x64 build. Keep other ONNX platforms and the
-// unused DirectML GPU libraries out of its asar on every build host.
+// uMadaraed DirectML GPU libraries out of its asar on every build host.
 const ONNX_KEEP = [
   '!node_modules/onnxruntime-node/bin/napi-v*/darwin/**',
   '!node_modules/onnxruntime-node/bin/napi-v*/linux/**',
@@ -11,14 +11,14 @@ const ONNX_KEEP = [
 ];
 
 module.exports = {
-  appId: 'com.nus.companion',
-  productName: 'Nus Companion',
+  appId: 'com.Madara.companion',
+  productName: 'Madara Companion',
   copyright: base.copyright,
   extraMetadata: {
-    name: 'nus-companion',
-    version: '0.1.47',
+    name: 'Madara-companion',
+    version: '0.1.48',
     main: 'src/main-companion.js',
-    description: 'Nūs Companion: the Knot that hears you and acts, on its own.',
+    description: 'Madara Companion: the Knot that hears you and acts, on its own.',
   },
   directories: { output: 'dist-companion', buildResources: 'build' },
   // companion/** carries anonymous usage stats through plain fetch, with no SDK.
@@ -40,7 +40,7 @@ module.exports = {
     '!companion/test/**',
     '!docs/**',
     '!scripts/**',
-    // Developer-only checks, installer hooks, and the unused 3D Knot stay out of the asar.
+    // Developer-only checks, installer hooks, and the uMadaraed 3D Knot stay out of the asar.
     '!companion/verify-focus-guard.cjs',
     '!companion/renderer/knot3d.js',
     '!companion/installer/**',
@@ -65,7 +65,7 @@ module.exports = {
   win: {
     target: base.win.target,
     icon: 'build/icon.ico',
-    artifactName: 'Nus-Companion-Setup.${ext}',
+    artifactName: 'Madara-Companion-Setup.${ext}',
     extraResources: [
       ...base.win.extraResources,
       { from: 'companion/src/reflex', to: 'win', filter: ['hands.ps1'] },
@@ -83,14 +83,22 @@ module.exports = {
         to: 'embed-models',
         filter: ['all-MiniLM-L6-v2/model_quantized.onnx', 'all-MiniLM-L6-v2/vocab.txt'],
       },
+      // Wake-word model (GigaSpeech) and its tokenized keywords file; kept
+      // outside the asar so the sherpa-onnx spotter can load them as real files.
+      {
+        from: 'vendor/wake-word/wake-word-model',
+        to: 'wake-word',
+        filter: ['*.onnx', 'tokens.txt', 'keywords.txt'],
+      },
     ],
   },
-  portable: { artifactName: 'Nus-Companion-Portable.${ext}' },
+  portable: { artifactName: 'Madara-Companion-Portable.${ext}' },
   nsis: {
     ...base.nsis,
-    shortcutName: 'Nus Companion',
-    uninstallDisplayName: 'Nūs Companion',
+    shortcutName: 'Madara Companion',
+    uninstallDisplayName: 'Madara Companion',
     include: 'companion/installer/uninstall.nsh',
   },
-  publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'nus-companion' }],
-};
+  publish: [
+  { provider: 'github', owner: 'Nabhansh', repo: 'Madara-companion' }
+];

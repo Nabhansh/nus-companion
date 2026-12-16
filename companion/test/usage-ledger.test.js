@@ -7,7 +7,7 @@ const path = require('node:path');
 const { createLedger, estimateCost, textTokens, imageTokens } = require('../src/usage-ledger');
 
 test('rows are appended as JSON lines and retain only API-reported cost', () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-ledger-')), 'usage.jsonl');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-ledger-')), 'usage.jsonl');
   let t = Date.parse('2026-10-09T12:00:00Z');
   const l = createLedger({ file, now: () => t });
   const row = l.record({ feature: 'guide', provider: 'groq', model: 'llama-3.3-70b-versatile', ms: 2100, timings: { first_token: 900, first_point: 1400 }, usage: { input_tokens: 2000, output_tokens: 60 }, costUsd: 0.0007, warm: true });

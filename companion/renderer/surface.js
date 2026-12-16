@@ -14,7 +14,7 @@
 // out still has the hidden class removed.
 (() => {
   'use strict';
-  const spec = window.NusKnotSpec || null;
+  const spec = window.MadaraKnotSpec || null;
   const T = spec ? spec.surfaces : { open: .32, close: .13, textIn: .18, textOut: .09, openBezier: [.22, 1.12, .36, 1], closeBezier: [.4, 0, 1, 1] };
   const A = spec ? spec.inline.surface : { openFrom: .05, closeTo: .93, textRise: 3 };
   const bez = (v) => 'cubic-bezier(' + v.join(',') + ')';
@@ -110,5 +110,5 @@
   // How long a hide takes for this element, for callers that sequence after it.
   const leaveMs = (el, speak) => (!el || reduced() ? 0 : Math.round((projected(el) && speak ? T.textOut * 1000 : 0) + T.close * 1000));
 
-  window.NusSurface = { showSurface, hideSurface, isShown, reveal, leaveMs, LEAVE_MS };
+  window.MadaraSurface = { showSurface, hideSurface, isShown, reveal, leaveMs, LEAVE_MS };
 })();

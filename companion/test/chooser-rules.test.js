@@ -101,7 +101,7 @@ test('no-key rules, 2026-10-29: sites by name, exact apps early, tabs before nex
   const d1 = await go('open youtube'); assert.equal(d1.intent, 'open_site'); assert.equal(d1.url, SITES.youtube[0]); assert.equal(d1.fire, true);
   const d2 = await go('pull up gmail'); assert.equal(d2.intent, 'open_site', 'a site named in full beats the fuzzy Outlook match');
   const d3 = await go('open spotify'); assert.equal(d3.intent, 'open_app'); assert.equal(d3.app.name, 'Spotify', 'an installed app beats its web player');
-  const d4 = await go('hey nus open calculator'); assert.equal(d4.fire, true); assert.equal(d4.app.name, 'Calculator');
+  const d4 = await go('hey Madara open calculator'); assert.equal(d4.fire, true); assert.equal(d4.app.name, 'Calculator');
   const d5 = await go('open the browser'); assert.equal(d5.fire, true); assert.equal(d5.app.name, 'Google Chrome');
   const d6 = await go('open canvas'); assert.equal(d6.fire, true); assert.equal(d6.app.name, 'Canvas Student');
   assert.equal((await go('next tab')).intent, 'next_tab');

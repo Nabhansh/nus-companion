@@ -1,7 +1,7 @@
 {
-  "name": "nus-companion",
-  "version": "0.1.47",
-  "description": "Nūs Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
+  "name": "Madara-companion",
+  "version": "0.1.48",
+  "description": "Madara Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
   "main": "src/main-companion.js",
   "private": true,
   "scripts": {
@@ -12,12 +12,13 @@
     "setup:tts": "npm run setup:voice",
     "setup:win:tts-runtime": "node scripts/setup-win-tts-runtime.js",
     "setup:whisper": "node scripts/setup-whisper.js",
+    "setup:wake-word": "node scripts/setup-wake-word.js",
     "setup:embed": "node scripts/setup-embed.js",
     "start:companion": "electron src/main-companion.js",
     "smoke:companion": "electron src/main-companion.js --smoke",
     "voice:lines": "node scripts/make-voice-lines.js",
     "check:assets:companion": "node scripts/check-companion-build-assets.js",
-    "prepare:companion": "npm run setup:voice && npm run setup:whisper && npm run setup:embed && npm run voice:lines && npm run setup:win:tts-runtime && npm run check:assets:companion",
+    "prepare:companion": "npm run setup:voice && npm run setup:whisper && npm run setup:embed && npm run setup:wake-word && npm run voice:lines && npm run setup:win:tts-runtime && npm run check:assets:companion",
     "dist:companion": "npm run prepare:companion && electron-builder --win --config electron-builder.companion.config.js --publish never",
     "dist:check:companion": "node scripts/package-security-check.js --profile=companion"
   },
@@ -28,7 +29,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Nabhansh/nus-companion.git"
+    "url": "https://github.com/Nabhansh/Madara-companion.git"
   },
   "dependencies": {
     "electron-updater": "^6.8.9",

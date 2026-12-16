@@ -63,7 +63,7 @@
         el.appendChild(row);
       }
       el.appendChild(make('div', 'm-sep'));
-      for (const [id, label, dim] of [['menu-dashboard', 'Open the dashboard', false], ['menu-quit', 'Quit Nūs', true]]) {
+      for (const [id, label, dim] of [['menu-dashboard', 'Open the dashboard', false], ['menu-quit', 'Quit Madara', true]]) {
         const row = make('button', dim ? 'm-row m-dim' : 'm-row', label);
         row.type = 'button';
         row.dataset.action = id;
@@ -116,5 +116,5 @@
 
   const api = { create, LEAVE_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.NusKnotMenu = api;
+  else root.MadaraKnotMenu = api;
 })(typeof window !== 'undefined' ? window : globalThis);

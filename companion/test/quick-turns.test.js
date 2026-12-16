@@ -122,7 +122,7 @@ test('size is wired from the words to the overlay and kept like the spot', () =>
   // The screenshot mask grows with a bigger Knot.
   assert.match(main, /KNOT_MASK_DIP \* Math\.max\(1, KNOT_SCALE\[knotSize\(\)\]/);
   assert.match(preload, /'knot:size'/);
-  assert.match(js, /nus\.on\('knot:size'/);
+  assert.match(js, /Madara\.on\('knot:size'/);
   assert.match(js, /applyKnotSize\(settings\.knotSize, false\)/, 'restored at boot');
   assert.match(css, /scale: var\(--knot-scale, 1\)/);
 });

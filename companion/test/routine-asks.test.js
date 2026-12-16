@@ -10,7 +10,7 @@ test('save: "remember how I did that" and named saves', () => {
   assert.deepEqual(parseRoutineAsk('remember how I did that as my morning routine'), { kind: 'save', name: 'morning', when: 'morning', auto: false });
   assert.deepEqual(parseRoutineAsk('save that as my study setup'), { kind: 'save', name: 'study setup', when: null, auto: false });
   assert.deepEqual(parseRoutineAsk('Remember how I just did that.'), { kind: 'save', name: '', when: null, auto: false });
-  assert.deepEqual(parseRoutineAsk('hey nus, save how I did this as my gym routine please'), { kind: 'save', name: 'gym', when: null, auto: false });
+  assert.deepEqual(parseRoutineAsk('hey Madara, save how I did this as my gym routine please'), { kind: 'save', name: 'gym', when: null, auto: false });
   assert.deepEqual(parseRoutineAsk('call this my gym routine'), { kind: 'save', name: 'gym', when: null, auto: false });
   assert.deepEqual(parseRoutineAsk('make that my morning routine'), { kind: 'save', name: 'morning', when: 'morning', auto: false });
   assert.deepEqual(parseRoutineAsk('save those steps as my study routine'), { kind: 'save', name: 'study', when: null, auto: false });
@@ -25,7 +25,7 @@ test('run: a named routine', () => {
   assert.deepEqual(parseRoutineAsk('run my study setup'), { kind: 'run', name: 'study setup' });
   assert.deepEqual(parseRoutineAsk('start my usual morning routine'), { kind: 'run', name: 'morning' });
   assert.deepEqual(parseRoutineAsk('can you kick off my study routine'), { kind: 'run', name: 'study' });
-  assert.deepEqual(parseRoutineAsk('hey nus, do my morning routine please'), { kind: 'run', name: 'morning' }, 'please is not part of the name');
+  assert.deepEqual(parseRoutineAsk('hey Madara, do my morning routine please'), { kind: 'run', name: 'morning' }, 'please is not part of the name');
   assert.deepEqual(parseRoutineAsk('Run the morning flow!'), { kind: 'run', name: 'morning' });
   assert.deepEqual(parseRoutineAsk('start my morning workout routine'), { kind: 'run', name: 'morning workout' });
 });
@@ -105,7 +105,7 @@ test('null: memory facts, the bare replay, and everyday commands', () => {
 test('setup: the morning by name, asked plainly or politely, and never "plan my morning"', () => {
   for (const t of ['set up my morning', 'setup my morning', 'change my morning routine', 'make a morning routine', 'redo my morning', 'set up my start of the day',
     'I want to set up my morning', 'help me set up my morning', 'help me set up my morning routine', 'set my morning up', 'set my morning routine up',
-    'hey nus, can you help me set up my morning please', 'I' + String.fromCharCode(8217) + 'd like to set up my morning routine', 'I need to change my morning routine', 'Set my morning up.']) {
+    'hey Madara, can you help me set up my morning please', 'I' + String.fromCharCode(8217) + 'd like to set up my morning routine', 'I need to change my morning routine', 'Set my morning up.']) {
     assert.deepEqual(parseRoutineAsk(t), { kind: 'setup' }, t);
   }
   const nulls = [
@@ -117,7 +117,7 @@ test('setup: the morning by name, asked plainly or politely, and never "plan my 
 });
 
 test('run: "run my morning" and "start my day", in those shapes only', () => {
-  for (const t of ['run my morning', 'start my morning', 'do my morning', 'start my day', 'Start my day.', 'hey nus, can you start my day please', 'ok run my morning now', 'do my morning for me']) {
+  for (const t of ['run my morning', 'start my morning', 'do my morning', 'start my day', 'Start my day.', 'hey Madara, can you start my day please', 'ok run my morning now', 'do my morning for me']) {
     assert.deepEqual(parseRoutineAsk(t), { kind: 'run', name: 'morning' }, t);
   }
   const nulls = [

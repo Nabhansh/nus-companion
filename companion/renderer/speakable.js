@@ -5,13 +5,13 @@
 // the written text; only speech goes through here.
 //
 // Pure and conservative: only what a voice reads badly is changed. Shared by
-// the renderer (window.NusSpeakable) and tests (module.exports).
+// the renderer (window.MadaraSpeakable) and tests (module.exports).
 (function (root) {
   'use strict';
 
   const GREEK = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta', 'iota', 'kappa', 'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma', 'tau', 'phi', 'chi', 'psi', 'omega'];
   const WORDS = {
-    times: ' times ', cdot: ' times ', div: ' divided by ', pm: ' plus or minus ', mp: ' minus or plus ',
+    times: ' times ', cdot: ' times ', div: ' divided by ', pm: ' plus or miMadara ', mp: ' miMadara or plus ',
     le: ' is at most ', leq: ' is at most ', ge: ' is at least ', geq: ' is at least ', lt: ' is less than ', gt: ' is greater than ',
     neq: ' is not equal to ', ne: ' is not equal to ', approx: ' is about ', equiv: ' is equivalent to ', propto: ' is proportional to ',
     infty: ' infinity ', to: ' goes to ', rightarrow: ' goes to ', Rightarrow: ' implies ', implies: ' implies ', iff: ' if and only if ',
@@ -23,7 +23,7 @@
   for (const g of GREEK) { WORDS[g] = ' ' + g + ' '; WORDS[g[0].toUpperCase() + g.slice(1)] = ' ' + g + ' '; }
   const SYMBOLS = [
     [/≤/g, ' is at most '], [/≥/g, ' is at least '], [/≠/g, ' is not equal to '], [/≈/g, ' is about '],
-    [/×/g, ' times '], [/÷/g, ' divided by '], [/±/g, ' plus or minus '], [/√/g, ' the square root of '],
+    [/×/g, ' times '], [/÷/g, ' divided by '], [/±/g, ' plus or miMadara '], [/√/g, ' the square root of '],
     [/∞/g, ' infinity '], [/π/g, ' pi '], [/θ/g, ' theta '], [/Δ/g, ' delta '], [/°/g, ' degrees '],
     [/→|⟶/g, ' to '], [/⇒/g, ' implies '], [/²/g, ' squared'], [/³/g, ' cubed'], [/∑/g, ' the sum of '],
   ];
@@ -84,7 +84,7 @@
       } else if (c === '{' || c === '}') { out += ' '; i++; }
       else if (c === '=') { out += ' equals '; i++; }
       else if (c === '+') { out += ' plus '; i++; }
-      else if (c === '-' && /[\w)}\s]/.test(s[i - 1] || '') && /[\s\w(\\{]/.test(s[i + 1] || '')) { out += ' minus '; i++; }
+      else if (c === '-' && /[\w)}\s]/.test(s[i - 1] || '') && /[\s\w(\\{]/.test(s[i + 1] || '')) { out += ' miMadara '; i++; }
       else if (c === '-') { out += ' negative '; i++; }
       else if (c === '*') { out += ' times '; i++; }
       else if (c === '/') { out += ' over '; i++; }
@@ -136,6 +136,6 @@
   }
 
   const api = { speakable, mathWords };
-  root.NusSpeakable = api;
+  root.MadaraSpeakable = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

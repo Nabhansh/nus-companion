@@ -20,7 +20,8 @@ const CHORDS = {
   volume_down: [[VK.VOL_DOWN], [VK.VOL_DOWN], [VK.VOL_DOWN]],
   mute: [[VK.VOL_MUTE]],
   play_pause: [[VK.PLAY]],
-  screenshot: [[VK.WIN, VK.PRTSC]]
+  screenshot: [[VK.WIN, VK.PRTSC]],
+  switch_window: [[VK.ALT, VK.TAB]]
 };
 
 // How far to turn it: "a bit", "a little", "a notch", "a touch" is one key
@@ -65,7 +66,7 @@ function browserExe(appName) {
 
 // launchApp, openIn: how a Mac opens an app and a named browser (src/hands/mac.js). Without
 // them this is the Windows executor it always was.
-function createExecutor({ probe, hands, shell, log, vaultDir, notesFile, spawnFn, refuseSite, launchApp, openIn }) {
+function createExecutor({ probe, hands, shell, log, vaultDir, notesFile, spawnFn, refuseSite, launchApp, openIn, confirm }) {
   // probe reads (foreground window); hands presses keys. Tests pass one fake for both.
   const keys = hands || probe;
   const say = log || (() => {});
@@ -171,6 +172,43 @@ function createExecutor({ probe, hands, shell, log, vaultDir, notesFile, spawnFn
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.appendFileSync(file, '- ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' ' + d.text + '\n', 'utf8');
         return { ok: true, target: 'note' };
+      }
+      case 'switch_window': {
+        const no = await chords(CHORDS.switch_window);
+        return no ? { ok: false, refused: no.refused } : { ok: true, presses: 1 };
+      }
+      case 'lock_workstation': {
+        const child = start('rundll32.exe', ['user32.dll,LockWorkStation'], { detached: true, stdio: 'ignore', windowsHide: true });
+        if (child.on) child.on('error', (e) => say('[reflex] lock failed: ' + e.message));
+        child.unref();
+        return { ok: true, target: 'lock' };
+      }
+      case 'shutdown':
+      case 'restart': {
+        if (confirm) { const allowed = await confirm(d); if (!allowed) return { ok: false, refused: 'confirmation' }; }
+        const flag = d.intent === 'restart' ? '/r' : '/s';
+        const child = start('shutdown.exe', [flag, '/t', '0'], { detached: true, stdio: 'ignore', windowsHide: true });
+        if (child.on) child.on('error', (e) => say('[reflex] ' + d.intent + ' failed: ' + e.message));
+        child.unref();
+        return { ok: true, target: d.intent };
+      }
+      case 'create_folder': {
+        const name = String(d.text || 'New folder').trim();
+        // PowerShell creates it on the desktop; the path stays out of the command line.
+        const ps = '$env:USERPROFILE + "\\Desktop\\" + $env:Madara_FOLDER_NAME';
+        const child = start('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'New-Item -ItemType Directory -Path $env:Madara_FOLDER_PATH -Force'], {
+          detached: true, stdio: 'ignore', windowsHide: true,
+          env: Object.assign({}, process.env, { Madara_FOLDER_PATH: path.join(process.env.USERPROFILE || '', 'Desktop', name) }),
+        });
+        if (child.on) child.on('error', (e) => say('[reflex] create folder failed: ' + e.message));
+        child.unref();
+        return { ok: true, target: 'folder', folder: name };
+      }
+      case 'empty_recycle_bin':
+      case 'delete_file': {
+        if (confirm) { const allowed = await confirm(d); if (!allowed) return { ok: false, refused: 'confirmation' }; }
+        say('[reflex] ' + d.intent + ' is destructive and was not confirmed by the person.');
+        return { ok: false, refused: 'confirmation' };
       }
       default:
         if (VOLUME_KEYS.has(d.intent)) {

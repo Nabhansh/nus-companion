@@ -54,7 +54,7 @@ async function equivalent(a, b) {
   return normalizeAnswer(a) === normalizeAnswer(b);
 }
 
-async function runLanes({ call, input, cap, signal, fastModel, checkerModel = 'llama-3.3-70b-versatile', hedgeAfterMs = 4000, now = Date.now, onFirstToken = () => {}, onFast = () => {}, onSteps = () => {}, onChecked = () => {}, compare = equivalent }) {
+async function runLanes({ call, input, cap, signal, fastModel, checkerModel = 'qwen/qwen3.8-27b', hedgeAfterMs = 4000, now = Date.now, onFirstToken = () => {}, onFast = () => {}, onSteps = () => {}, onChecked = () => {}, compare = equivalent }) {
   const t0 = now();
   const timing = { fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, fastModel, checkerModel };
   const req = buildSolveRequest(input);

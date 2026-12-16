@@ -2,7 +2,7 @@
 // Play (renderer/play.js, play-fx.js, play-sound.js): the ball, the hoop, the
 // scoring and the rules around them, in plain Node with a stub host. The renderer
 // wiring (a task ends the game, the screen holds the mouse) is checked live; see
-// the Verified notes in ventures/nus/promo/play-1116/BUILD.md.
+// the Verified notes in ventures/Madara/promo/play-1116/BUILD.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -265,18 +265,18 @@ test('one game, started on purpose: the menu row, the tray item, and a task alwa
   const html = read('../renderer/index.html');
   for (const f of ['play-sound.js', 'play-fx.js', 'play.js', 'play.css']) assert.ok(html.includes(f), f);
   const r = read('../renderer/renderer.js');
-  for (const where of ["if (play && play.active && (guideState || busy || acking || listening)) stopPlay('task');", "if (pttHeld && play && play.active) stopPlay('task');", "nus.on('tour:card', () => stopPlay('task'));"]) assert.ok(r.includes(where), where);
+  for (const where of ["if (play && play.active && (guideState || busy || acking || listening)) stopPlay('task');", "if (pttHeld && play && play.active) stopPlay('task');", "Madara.on('tour:card', () => stopPlay('task'));"]) assert.ok(r.includes(where), where);
   assert.match(r, /openQuickAsk\(about, feedback, contact\) \{\n    if \(play && play\.active\) stopPlay\('task'\);/);
   assert.match(r, /function playBlocker\(\) \{[\s\S]*?islandOn[\s\S]*?reducedMotion\(\)[\s\S]*?guideActive\(\) \|\| busy \|\| pttHeld/);
   // Sound follows the Knot's own rules: off with Sound cues, the mic or its voice.
   assert.match(r, /enabled: \(\) => cues\.isEnabled\(\) && !pttHeld && !speakingNow && !captureOn\(\)/);
   // Nothing of the game is made before the first game.
-  assert.match(r, /function makePlay\(\) \{\n    if \(play \|\| !window\.NusPlay\) return play;/);
+  assert.match(r, /function makePlay\(\) \{\n    if \(play \|\| !window\.MadaraPlay\) return play;/);
 });
 
 test('with Reduce motion on, Shoot hoops stays in the menu and says why there is no game', () => {
   const r = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'renderer.js'), 'utf8');
   assert.match(r, /canPlay: \(\) => \{ const why = playBlocker\(\); return why === '' \|\| why === 'reduced-motion'; \}/);
-  assert.match(r, /if \(why === 'reduced-motion'\) showHint\(\{ text: nus\.platform === 'darwin' \? 'Hoops needs motion\. Turn off Reduce motion/);
+  assert.match(r, /if \(why === 'reduced-motion'\) showHint\(\{ text: Madara\.platform === 'darwin' \? 'Hoops needs motion\. Turn off Reduce motion/);
   assert.match(r, /'Hoops needs motion\. Turn on Animation effects in Settings > Accessibility > Visual effects to play\.'/);
 });

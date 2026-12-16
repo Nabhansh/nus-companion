@@ -57,7 +57,7 @@ test('at most the last 50, and broken lines are skipped', () => {
 });
 
 test('it reads the ledger file the Companion writes', () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nus-activity-')), 'usage.jsonl');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'Madara-activity-')), 'usage.jsonl');
   let t = NOW - 60000;
   const l = createLedger({ file, now: () => t });
   l.record({ feature: 'hands', provider: 'groq', outcome: 'ok', ms: 5000, note: 'open Notepad' });
