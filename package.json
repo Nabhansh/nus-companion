@@ -1,6 +1,6 @@
 {
-  "name": "nus-companion",
-  "version": "0.1.47",
+  "name": "Madara-companion",
+  "version": "0.1.48",
   "description": "Nūs Companion: ask about your screen by voice or text. Groq answers, the Knot points, guides and acts.",
   "main": "src/main-companion.js",
   "private": true,
@@ -28,7 +28,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Nabhansh/nus-companion.git"
+    "url": "https://github.com/Nabhansh/Madara-companion.git"
   },
   "dependencies": {
     "electron-updater": "^6.8.9",

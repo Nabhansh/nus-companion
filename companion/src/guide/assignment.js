@@ -438,7 +438,7 @@ const rec = { at: this.d.now(), changeSeenAt: context.changeSeenAt || lookStarte
     this.solving++;
     this.inFlightText = o.text || '';
     const current = () => gen === this.gen && !ctl.signal.aborted;
-    const rec = { at: started, changeSeenAt: o.changeSeenAt || started, auto: !!o.auto, question: o.question || '', lookMs: o.lookMs ?? null, capMs: o.capMs || 0, ocrMs: o.ocrMs ?? null, classifierMs: o.classifierMs ?? null, blockMs: o.blockMs ?? null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, cacheHit: false, fastModel: this.d.fastModel, checkerModel: this.d.checkerModel || 'llama-3.3-70b-versatile' };
+    const rec = { at: started, changeSeenAt: o.changeSeenAt || started, auto: !!o.auto, question: o.question || '', lookMs: o.lookMs ?? null, capMs: o.capMs || 0, ocrMs: o.ocrMs ?? null, classifierMs: o.classifierMs ?? null, blockMs: o.blockMs ?? null, fastFirstTokenMs: null, fastAnswerMs: null, checkerFirstStepMs: null, checkerMs: null, agreed: null, cacheHit: false, fastModel: this.d.fastModel, checkerModel: this.d.checkerModel || 'qwen/qwen3.8-27b' };
     this.d.send('guide:state', { state: 'reading', task: 'solve' });
     let firstStep = false, result;
     try {
