@@ -99,5 +99,6 @@ module.exports = {
     uninstallDisplayName: 'Madara Companion',
     include: 'companion/installer/uninstall.nsh',
   },
-  publish: [{ provider: 'github', owner: 'Nabhansh', repo: 'nus-companion' }],
-};
+  publish: [
+  { provider: 'github', owner: 'Nabhansh', repo: 'Madara-companion' }
+];
